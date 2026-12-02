@@ -358,8 +358,8 @@ export function startApp(defaultLanguage: Language): void {
     game.reset(settings.lang, start?.seed);
     ui.menuClose.hidden = true;
     ui.menu.hidden = true;
-    render();
     roundController.start(kind, start, () => game.start());
+    render();
   }
 
   /**
@@ -426,14 +426,19 @@ export function startApp(defaultLanguage: Language): void {
       if (!rivalDone) rivalTimer = window.setTimeout(() => settleRival('silent'), RIVAL_WAIT_MS);
       else closeMatch(false);
     }
-    result = { kind: roundController.lastKind, timeUp, title };
+    result = { kind: finished.kind, timeUp, title };
     renderResult();
     ui.menu.hidden = false;
     ui.result.showModal();
     // The round goes to the leaderboard (not one against a player); if that fails the game just
     // goes on.
     if (timeUp && roundController.lastKind !== 'match' && roundController.lastKind !== 'pvp') {
-      const report = { kind: roundController.lastKind, lang: settings.lang, words: found, botScore: rivalScore };
+      const report = {
+        kind: roundController.lastKind,
+        lang: settings.lang,
+        words: found,
+        botScore: rivalScore,
+      };
       submitRound(guest, report).catch(() => {});
     }
   }
