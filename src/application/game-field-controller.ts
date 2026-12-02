@@ -8,6 +8,7 @@ export interface GameFieldActions {
   isInWord(tile: Tile): boolean;
   addToWord(tile: Tile): void;
   removeFromWord(tiles: readonly Tile[]): void;
+  removeFromField(tile: Tile): void;
   submitWord(): void;
   clearWord(): void;
   explode(tile: Tile): void;
@@ -44,7 +45,7 @@ export class GameFieldController implements GameHandlers {
       return;
     }
 
-    if (tile.kind === 'ghost') a.removeFromWord([tile]);
+    if (tile.kind === 'ghost') a.removeFromField(tile);
     else tile.selected = true;
     a.addToWord(tile);
     a.playClick();
