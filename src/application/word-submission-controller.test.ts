@@ -128,7 +128,7 @@ describe('WordSubmissionController', () => {
 
     const result = controller.handleClaimed(message);
     expect(result.items.map((item) => item.seq)).toEqual([2]);
-    expect(tracker.word).toBe('CT');
+    expect(tracker.word).toBe('ct');
     expect(controller.score).toBe(50);
   });
 
