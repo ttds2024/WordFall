@@ -10,9 +10,13 @@ function setup(matchActive = false) {
     game: {
       start: () => events.push('game.start'),
       stop: () => events.push('game.stop'),
-      reset: (lang, seed) => events.push(`game.reset:${lang}:${seed ?? 'random'}`),
+      reset: (lang, seed) =>
+        events.push(`game.reset:${lang}:${seed ?? 'random'}`),
     },
-    bot: { start: (enabled) => events.push(`bot.start:${enabled}`), stop: () => events.push('bot.stop') },
+    bot: {
+      start: (enabled) => events.push(`bot.start:${enabled}`),
+      stop: () => events.push('bot.stop'),
+    },
     words: { reset: () => events.push('words.reset'), score: 17 },
     match: {
       active: () => matchActive,
@@ -45,7 +49,11 @@ describe('RoundLifecycleController', () => {
     controller.start('bot', { seed: 42, delay: 0 });
     expect(rounds.round?.kind).toBe('bot');
     expect(events).toEqual([
-      'server.leave', 'match.close:true', 'match.reset', 'words.reset', 'jokers:1',
+      'server.leave',
+      'match.close:true',
+      'match.reset',
+      'words.reset',
+      'jokers:1',
       'bot.stop', 'rival.reset', 'bot.start:true', 'mode:bot', 'game.stop',
       'game.reset:en:42', 'menu.hide', 'game.start',
     ]);
