@@ -1,4 +1,6 @@
 import type { RoundKind } from '../core/round';
+import type { Language } from '../i18n';
+import type { RoundReport as SavedRoundReport, FoundWord } from '../backend/rounds';
 import type { RoundController, RoundState } from './round-controller';
 
 export interface RoundStart {
@@ -6,19 +8,12 @@ export interface RoundStart {
   delay: number;
 }
 
-export interface RoundReport {
-  kind: RoundKind;
-  lang: string;
-  words: readonly unknown[];
-  botScore: number;
-}
-
 export interface RoundLifecycleOptions {
   rounds: RoundController;
   game: {
     start(): void;
     stop(): void;
-    reset(language: string, seed?: number): void;
+    reset(language: Language, seed?: number): void;
   };
   bot: { start(enabled: boolean): void; stop(): void };
   words: { reset(): void; score: number };
@@ -28,7 +23,7 @@ export interface RoundLifecycleOptions {
     finishLocal(score: number): void;
     close(leaving: boolean): void;
   };
-  language(): string;
+  language(): Language;
   opponentName(kind: RoundKind): string;
   setMode(kind: RoundKind, opponentName: string): void;
   leaveServer(): void;
@@ -41,8 +36,8 @@ export interface RoundLifecycleOptions {
   resetRivalScore(): void;
   onFinished(finished: Extract<RoundState, { phase: 'finished' }>, title?: string): void;
   showResult(): void;
-  reportRound(report: RoundReport): void;
-  reportContext(): { words: readonly unknown[]; botScore: number };
+  reportRound(report: SavedRoundReport): void;
+  reportContext(): { words: readonly FoundWord[]; botScore: number };
 }
 
 /** Coordinates the application-level side effects of starting, pausing and finishing a round. */
