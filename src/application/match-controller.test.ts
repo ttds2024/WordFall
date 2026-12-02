@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MatchController } from './match-controller';
-import type { MatchSession } from './match-controller';
+import { MatchController, type MatchSession } from './match-controller';
 
 function fakeMatch(): MatchSession {
   return {
