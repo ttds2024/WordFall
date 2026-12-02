@@ -77,7 +77,12 @@ export class OnlineLobbyController {
       return;
     }
     this.connect();
-    this.send({ type: 'join', code, lang: this.options.language(), name: this.options.playerName() });
+    this.send({
+      type: 'join',
+      code,
+      lang: this.options.language(),
+      name: this.options.playerName(),
+    });
   }
 
   showLobby(status: string, choosing = true, code?: string): void {
