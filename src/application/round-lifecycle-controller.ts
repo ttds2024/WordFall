@@ -15,7 +15,7 @@ export interface RoundLifecycleOptions {
     reset(language: Language, seed?: number): void;
   };
   bot: { start(enabled: boolean): void; stop(): void };
-  words: { reset(): void; score: number };
+  words: { reset(): void };
   language(): Language;
   opponentName(kind: RoundKind): string;
   setMode(kind: RoundKind, opponentName: string): void;
