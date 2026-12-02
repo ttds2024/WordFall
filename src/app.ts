@@ -6,8 +6,9 @@ import { outcome, type Match, type MatchStart } from './backend/match';
 import { setupMatch } from './backend/match-ui';
 import type { FoundWord } from './backend/rounds';
 import { BotController } from './application/bot-controller';
-import { GameHud, type DictionaryState } from './presentation/game-hud';
+import { GameHud, type DictionaryState, wordStatusKey } from './presentation/game-hud';
 import { Dictionary } from './core/dictionary';
+import { RoundTimer, type RoundKind } from './core/round';
 import { wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
 import { WordTracker, type SubmitResult, type WordStatus } from './core/word-tracker';
@@ -18,6 +19,7 @@ import { bumpScore, floatPosition, pointsText, showScoreFloat } from './score-fl
 import type { Tile } from './game/physics';
 import { loadSettings, saveSettings, type Settings, type Theme } from './settings';
 import { Sounds } from './sound';
+import { t, type Language } from './i18n';
 
 const TOAST_MS = 1400;
 /** A joker from the player's stock in the word being built; it is not a tile on the field. */
@@ -294,7 +296,7 @@ export function startApp(defaultLanguage: Language): void {
       sounds.play('success');
       bumpScore(ui.vsYouScore);
     } else {
-      showToast(t(settings.lang, STATUS_TEXT[result.reason]), 'bad');
+      showToast(t(settings.lang, wordStatusKey(result.reason)), 'bad');
     }
     return true;
   }
@@ -536,7 +538,7 @@ export function startApp(defaultLanguage: Language): void {
     if (pendingClaim !== undefined || status === 'empty') return;
     const resolved = tracker.resolved;
     if (status !== 'valid' || !resolved) {
-      showToast(t(settings.lang, STATUS_TEXT[status]), 'bad');
+      showToast(t(settings.lang, wordStatusKey(status)), 'bad');
       return;
     }
     pendingClaim = ++claimId;
