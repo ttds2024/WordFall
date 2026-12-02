@@ -1,0 +1,34 @@
+name: Format refactor branch
+
+on:
+  push:
+    branches:
+      - refactor/architecture-phase-1
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --write src/app.ts src/application/bot-controller.ts src/net/protocol.ts
+      - name: Commit formatting
+        run: |
+          if git diff --quiet; then
+            echo "Already formatted"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/app.ts src/application/bot-controller.ts src/net/protocol.ts
+          git commit -m "style: apply Prettier to refactor files"
+          git push origin HEAD:${{ github.ref_name }}
