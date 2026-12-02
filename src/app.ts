@@ -195,9 +195,6 @@ export function startApp(defaultLanguage: Language): void {
     elements: {
       dialog: ui.online,
       choose: ui.onlineChoose,
-      quick: ui.onlineQuick,
-      create: ui.onlineCreate,
-      join: ui.onlineJoin,
       code: ui.onlineCode,
       status: ui.onlineStatus,
       room: ui.onlineRoom,
