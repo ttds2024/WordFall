@@ -8,6 +8,7 @@ import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
 import { OnlineLobbyController } from './application/online-lobby-controller';
 import { GameHud, type DictionaryState, wordStatusKey } from './presentation/game-hud';
+import { ResultDialog } from './presentation/result-dialog';
 import { Dictionary } from './core/dictionary';
 import { type RoundKind } from './core/round';
 import { RoundController } from './application/round-controller';
@@ -70,15 +71,11 @@ export function startApp(defaultLanguage: Language): void {
     vsBotScore: element('#vs-bot-score'),
     vsBotLabel: element('#vs-bot-label'),
     vsRivalInitial: element('#vs-rival-initial'),
-    resultBotLabel: element('#result-bot-label'),
-    resultAgain: element<HTMLButtonElement>('#result-again'),
     jokerButton: element<HTMLButtonElement>('#joker-button'),
     jokerCount: element('#joker-count'),
     vsRing: element('#vs-ring'),
     vsRingFill: element('#vs-ring-fill'),
     vsSeconds: element('#vs-seconds'),
-    resultBot: element('#result-bot'),
-    resultBotBox: element('#result-bot-box'),
     playOnline: element<HTMLButtonElement>('#play-online'),
     online: element<HTMLDialogElement>('#online'),
     onlineChoose: element('#online-choose'),
@@ -90,9 +87,6 @@ export function startApp(defaultLanguage: Language): void {
     onlineRoom: element('#online-room'),
     fieldWrap: element('.field-wrap'),
     menu: element('#menu'),
-    result: element<HTMLDialogElement>('#result'),
-    resultTitle: element('#result-title'),
-    resultScore: element('#result-score'),
     playTimed: element<HTMLButtonElement>('#play-timed'),
     playBot: element<HTMLButtonElement>('#play-bot'),
     menuButton: element<HTMLButtonElement>('#menu-button'),
@@ -105,6 +99,16 @@ export function startApp(defaultLanguage: Language): void {
     dialog: element<HTMLDialogElement>('#settings'),
     langRu: element<HTMLOptionElement>('#lang-ru'),
   };
+
+  const resultDialog = new ResultDialog({
+    dialog: element<HTMLDialogElement>('#result'),
+    title: element('#result-title'),
+    playerScore: element('#result-score'),
+    rivalScore: element('#result-bot'),
+    rivalLabel: element('#result-bot-label'),
+    rivalBox: element('#result-bot-box'),
+    againButton: element<HTMLButtonElement>('#result-again'),
+  });
 
   const hud = new GameHud({
     word: ui.word,
@@ -395,7 +399,7 @@ export function startApp(defaultLanguage: Language): void {
     result = { kind: finished.kind, timeUp, title };
     renderResult();
     ui.menu.hidden = false;
-    ui.result.showModal();
+    resultDialog.show();
     // The round goes to the leaderboard (not one against a player); if that fails the game just
     // goes on.
     if (timeUp && roundController.lastKind !== 'match' && roundController.lastKind !== 'pvp') {
@@ -424,15 +428,15 @@ export function startApp(defaultLanguage: Language): void {
       rivalScore,
       rivalCompletion: result.kind === 'match' ? matchController.rivalDone : undefined,
     });
-    const title = view.title ?? (view.titleKey ? t(lang, view.titleKey) : '');
-    ui.resultTitle.textContent = title;
-    ui.resultTitle.hidden = !title;
-    ui.resultScore.textContent = String(view.playerScore);
-    ui.resultBot.textContent = String(view.rivalScore);
     const opponentName = result.kind === 'match' ? matchController.opponentName : onlineRivalName;
-    ui.resultBotLabel.textContent = versusPlayer(result.kind) ? opponentName : t(lang, 'bot');
-    ui.resultBotBox.hidden = !view.showOpponent;
-    ui.resultAgain.textContent = t(lang, view.againKey);
+    resultDialog.render(
+      view,
+      {
+        opponent: opponentName,
+        bot: t(lang, 'bot'),
+      },
+      (key) => t(lang, key),
+    );
   }
 
   /** Hangs up the match, telling the friend if we are walking out on it. */
@@ -442,8 +446,8 @@ export function startApp(defaultLanguage: Language): void {
 
   /** Closing the result: "Play again" starts the same kind of round; otherwise the menu stays. */
   function closeResult(): void {
-    const again = ui.result.returnValue === 'again';
-    ui.result.returnValue = '';
+    const again = resultDialog.returnValue === 'again';
+    resultDialog.returnValue = '';
     // Closed while still waiting for the friend's final score: the match is over for us.
     closeMatch(true);
     result = undefined;
@@ -563,7 +567,7 @@ export function startApp(defaultLanguage: Language): void {
       case 'start':
         onlineRivalName = message.opponent || t(settings.lang, 'opponent');
         if (ui.online.open) ui.online.close('started');
-        ui.result.close();
+        resultDialog.close();
         startRound('pvp', { seed: message.seed, delay: 0 });
         jokers = message.stars;
         render();
@@ -737,7 +741,7 @@ export function startApp(defaultLanguage: Language): void {
   });
   ui.online.addEventListener('close', () => online.closeDialog());
   ui.dialog.addEventListener('close', settingsDialog.apply);
-  ui.result.addEventListener('close', closeResult);
+  resultDialog.addEventListener('close', closeResult);
   // Leaving the page leaves the match.
   window.addEventListener('pagehide', () => closeMatch(true));
   window.setInterval(checkMatchClock, 500);
