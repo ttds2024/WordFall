@@ -58,8 +58,8 @@ describe('GameFieldController', () => {
     expect(calls.collect).toHaveBeenCalledTimes(1);
     expect(calls.add).toHaveBeenCalledTimes(2);
     expect(calls.removeField).toHaveBeenCalledTimes(1);
-    expect(calls.click).toHaveBeenCalledTimes(1);
-    expect(calls.render).toHaveBeenCalledTimes(1);
+    expect(calls.click).toHaveBeenCalledTimes(2);
+    expect(calls.render).toHaveBeenCalledTimes(2);
   });
 
   it('blocks bot-picked tiles and pending claims', () => {
