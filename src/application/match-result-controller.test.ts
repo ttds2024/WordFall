@@ -16,7 +16,9 @@ describe('MatchResultController', () => {
     });
 
   it('selects the friend match waiting state until the rival completes', () => {
-    expect(build({ rivalCompletion: undefined }).titleKey).toBe('matchWaitingResult');
+    expect(build({ rivalCompletion: undefined }).titleKey).toBe(
+      'matchWaitingResult',
+    );
   });
 
   it('reports a friend leaving', () => {
@@ -28,7 +30,9 @@ describe('MatchResultController', () => {
     [100, 300, 'friendWins'],
     [200, 200, 'draw'],
   ] as const)('compares friend scores (%i vs %i)', (mine, theirs, expected) => {
-    expect(build({ playerScore: mine, rivalScore: theirs }).titleKey).toBe(expected);
+    expect(build({ playerScore: mine, rivalScore: theirs }).titleKey).toBe(
+      expected,
+    );
   });
 
   it.each([
