@@ -1,4 +1,4 @@
-import type { MatchResultView } from '../application/match-result-controller';
+import type { RoundResultView } from '../application/match-result-controller';
 import type { StringKey } from '../i18n';
 
 export interface ResultDialogElements {
