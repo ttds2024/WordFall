@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { MatchResultView } from '../application/match-result-controller';
+import type { RoundResultView } from '../application/match-result-controller';
 import { ResultDialog } from './result-dialog';
 
 function createDialog() {
@@ -34,21 +34,21 @@ describe('ResultDialog', () => {
   it('renders a localized result and opponent scores', () => {
     const ui = createDialog();
     const result: MatchResultView = {
-      titleKey: 'friendWins',
+      titleKey: 'botWins',
       playerScore: 120,
       rivalScore: 180,
       showOpponent: true,
-      againKey: 'newMatch',
+      againKey: 'playAgain',
     };
 
     ui.view.render(result, { opponent: 'Alex', bot: 'Bot' }, translate);
 
-    expect(ui.title).toEqual({ textContent: 'translated:friendWins', hidden: false });
+    expect(ui.title).toEqual({ textContent: 'translated:botWins', hidden: false });
     expect(ui.playerScore.textContent).toBe('120');
     expect(ui.rivalScore.textContent).toBe('180');
     expect(ui.rivalLabel.textContent).toBe('Alex');
     expect(ui.rivalBox.hidden).toBe(false);
-    expect(ui.againButton.textContent).toBe('translated:newMatch');
+    expect(ui.againButton.textContent).toBe('translated:playAgain');
   });
 
   it('uses the server verdict and hides the opponent for solo play', () => {
