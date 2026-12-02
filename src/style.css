@@ -699,7 +699,7 @@ fieldset small {
   cursor: pointer;
 }
 
-/* A text box (the name on the leaderboard), in the look of the dropdown. */
+/* A text box styled like the dropdown. */
 .field input[type='text'] {
   width: 100%;
   padding: 12px 14px;
