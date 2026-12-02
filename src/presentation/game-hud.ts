@@ -44,6 +44,7 @@ export interface WordDisplayState {
   multiplier: number;
   status: WordStatus;
   dictionaryState: DictionaryState;
+  lang: Language;
   resolved?: string;
 }
 
@@ -52,26 +53,23 @@ export class GameHud {
   constructor(private readonly elements: GameHudElements) {}
 
   renderWord(state: WordDisplayState): void {
-    const { word, multiplier, status, dictionaryState, resolved } = state;
+    const { word, multiplier, status, dictionaryState, lang, resolved } = state;
     this.elements.word.textContent = word;
     this.elements.multiplier.textContent = `×${multiplier}`;
     this.elements.multiplier.hidden = multiplier === 1;
 
     let statusLabel: string;
     if (dictionaryState !== 'ready' && status !== 'short') {
-      statusLabel = t(this.language, DICTIONARY_TEXT[dictionaryState]);
+      statusLabel = t(lang, DICTIONARY_TEXT[dictionaryState]);
     } else {
-      statusLabel = t(this.language, status === 'empty' ? 'statusEmpty' : STATUS_TEXT[status]);
+      statusLabel = t(lang, status === 'empty' ? 'statusEmpty' : STATUS_TEXT[status]);
       if (resolved && word.includes(JOKER)) statusLabel += `: ${resolved.toUpperCase()}`;
     }
     this.elements.status.textContent = statusLabel;
     this.elements.status.dataset.status = dictionaryState === 'ready' ? status : 'empty';
   }
 
-  private language: Language = 'en';
-
   renderJokers(stock: number, inWord: boolean, lang: Language): void {
-    this.language = lang;
     const left = stock - (inWord ? 1 : 0);
     this.elements.jokerCount.textContent = String(left);
     this.elements.jokerButton.classList.toggle('empty', left === 0);
