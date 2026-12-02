@@ -244,6 +244,7 @@ export function startApp(defaultLanguage: Language): void {
     isInWord: (tile) => tracker.includes(tile),
     addToWord: (tile) => tracker.add(tile),
     removeFromWord: (tiles) => tracker.remove(tiles),
+    removeFromField: (tile) => game.removeTiles([tile]),
     submitWord,
     clearWord,
     explode: (tile) => game.explode(tile),
@@ -291,10 +292,6 @@ export function startApp(defaultLanguage: Language): void {
   /** Whether the other side of a round of this kind is a person, shown by name and initial. */
   function versusPlayer(kind: RoundKind): boolean {
     return kind === 'match' || kind === 'pvp';
-  }
-
-  function stopBot(): void {
-    botController?.stop();
   }
 
   const roundLifecycle = new RoundLifecycleController({
