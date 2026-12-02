@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MatchController } from './match-controller';
-import type { Match } from '../backend/match';
+import type { MatchSession } from './match-controller';
 
-function fakeMatch() {
+function fakeMatch(): MatchSession {
   return {
     sendScore: vi.fn(),
     sendFinal: vi.fn(),
     leave: vi.fn(),
     close: vi.fn(),
-  } as unknown as Match;
+  };
 }
 
 beforeEach(() => vi.useFakeTimers());
