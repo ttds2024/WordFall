@@ -54,8 +54,9 @@ describe('MatchController', () => {
   it('waits for the rival final score, then settles as silent after the timeout', () => {
     const onSettled = vi.fn();
     const match = fakeMatch();
+    let roundActive = true;
     const controller = new MatchController({
-      isRoundActive: () => true,
+      isRoundActive: () => roundActive,
       onScore: vi.fn(),
       onLeft: vi.fn(),
       onSettled,
@@ -64,13 +65,35 @@ describe('MatchController', () => {
     controller.attach(match, 'Alex');
 
     controller.finishLocal(200);
+    roundActive = false;
     vi.advanceTimersByTime(499);
     expect(onSettled).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
 
     expect(controller.rivalDone).toBe('silent');
     expect(onSettled).toHaveBeenCalledWith('silent');
-    expect(match.close).not.toHaveBeenCalled();
+    expect(match.close).toHaveBeenCalledOnce();
+    expect(controller.active).toBe(false);
+  });
+
+  it('closes after our round when the rival sends their final score later', () => {
+    const match = fakeMatch();
+    const onScore = vi.fn();
+    const controller = new MatchController({
+      isRoundActive: () => false,
+      onScore,
+      onLeft: vi.fn(),
+      onSettled: vi.fn(),
+    });
+    controller.attach(match, 'Alex');
+
+    controller.finishLocal(200);
+    expect(controller.active).toBe(true);
+    controller.receiveFinal(300);
+
+    expect(onScore).toHaveBeenCalledWith(300);
+    expect(match.close).toHaveBeenCalledOnce();
+    expect(controller.active).toBe(false);
   });
 
   it('closes quietly once both players have finished', () => {
