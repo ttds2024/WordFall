@@ -75,9 +75,13 @@ describe('RoundLifecycleController', () => {
   it('finishes and reports timed solo rounds exactly once', () => {
     const { controller, rounds, events } = setup();
     controller.start('solo');
-    vi.spyOn(rounds, 'finish').mockReturnValue({
-      phase: 'finished', kind: 'solo', timeUp: true,
-    });
+    vi.spyOn(rounds, 'finish')
+      .mockReturnValueOnce({
+        phase: 'finished',
+        kind: 'solo',
+        timeUp: true,
+      })
+      .mockReturnValueOnce(undefined);
     controller.end();
     controller.end();
     expect(events.filter((event) => event === 'result.show')).toHaveLength(1);
