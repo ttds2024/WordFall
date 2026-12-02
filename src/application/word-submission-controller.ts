@@ -25,7 +25,7 @@ export interface ClaimedWordResolution<T> {
   stars: number;
 }
 
-export interface WordSubmissionOptions<T extends { readonly letter: string }> {
+export interface WordSubmissionOptions<T extends { readonly letter: string; readonly kind: string }> {
   isOnline: () => boolean;
   sendClaim: (claim: WordClaim) => void;
   tileSequence: (item: T) => number | undefined;
@@ -36,7 +36,7 @@ export interface WordSubmissionOptions<T extends { readonly letter: string }> {
  * WordTracker assembles letters and validates dictionary words; this controller owns local
  * scoring, round reporting, pending online claims, and authoritative server responses.
  */
-export class WordSubmissionController<T extends { readonly letter: string }> {
+export class WordSubmissionController<T extends { readonly letter: string; readonly kind: string }> {
   private totalScore = 0;
   private readonly scoredWords: FoundWord[] = [];
   private pendingClaimId: number | undefined;
