@@ -16,7 +16,7 @@ import {
   type RoundStart,
 } from './application/round-lifecycle-controller';
 import { GameFieldController } from './application/game-field-controller';
-import { MatchResultController } from './application/match-result-controller';
+import { RoundResultController } from './application/match-result-controller';
 import { wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
 import { WordTracker } from './core/word-tracker';
@@ -94,7 +94,7 @@ export function startApp(defaultLanguage: Language): void {
   // The other side's score: the bot's, or the friend's in a match.
   let rivalScore = 0;
   let onlineRivalName = '';
-  const matchResultController = new MatchResultController();
+  const roundResultController = new RoundResultController();
   // Online on a shared field: the other player's name and the picks last shown to the other player.
   let sentPicks = '';
 
@@ -324,7 +324,7 @@ export function startApp(defaultLanguage: Language): void {
   function renderResult(): void {
     if (!result) return;
     const lang = settings.lang;
-    const view = matchResultController.build({
+    const view = roundResultController.build({
       kind: result.kind,
       timeUp: result.timeUp,
       title: result.title,
