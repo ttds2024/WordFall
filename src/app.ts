@@ -2,7 +2,6 @@ import { setupAuth } from './auth/ui';
 import { setupBoard } from './backend/board-ui';
 import { submitRound } from './backend/client';
 import { defaultName, loadGuest, saveGuest } from './backend/guest';
-import { type MatchStart } from './backend/match';
 import { setupMatch } from './backend/match-ui';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
@@ -16,6 +15,8 @@ import { OnlineGameMessageController } from './application/online-game-message-c
 import { Dictionary } from './core/dictionary';
 import { type RoundKind } from './core/round';
 import { RoundController } from './application/round-controller';
+import { RoundLifecycleController } from './application/round-lifecycle-controller';
+import { GameFieldController } from './application/game-field-controller';
 import { MatchController } from './application/match-controller';
 import { MatchResultController } from './application/match-result-controller';
 import { wordMultiplier } from './core/scoring';
@@ -237,62 +238,25 @@ export function startApp(defaultLanguage: Language): void {
     tileSequence: (item) => (isTile(item) ? item.seq : undefined),
   });
 
-  const game = new Game(ui.field, settings.lang, {
-    onTap(tile) {
-      // Bombs and magic hats carry no letter; they act by themselves. Letters the bot has picked
-      // are its own; online the other player's picks are fair game, whoever claims the word first
-      // gets them.
-      if (tile.kind === 'bomb' || tile.kind === 'hat') return;
-      if (tile.bot && roundController.round?.kind !== 'pvp') return;
-      // Online, the word sent to the server stays as it is until the server answers.
-      if (wordSubmission.pending !== undefined) return;
-      // A green pumpkin blows up, with the tiles around it.
-      if (tile.kind === 'green') {
-        game.explode(tile);
-        return;
-      }
-      // A star goes into the player's stock, to be used from the top bar whenever they like.
-      if (tile.kind === 'joker') {
-        collectJoker(tile);
-        return;
-      }
-      // Tapping a letter already in the word checks the word.
-      if (tracker.includes(tile)) {
-        submitWord();
-        return;
-      }
-      // A ghost is used up by the tap: it vanishes, and its letter stays in the word.
-      if (tile.kind === 'ghost') game.removeTiles([tile]);
-      else tile.selected = true;
-      tracker.add(tile);
-      sounds.play('clicked');
-      render();
-    },
-    onTapEmpty: clearWord,
-    onExplode(destroyed) {
-      tracker.remove(destroyed);
-      render();
-    },
-    onSpell(hat, changed) {
-      if (changed.length === 0) return;
-      // The bot's word is not what it picked any more: it gives up on it.
-      botController?.invalidate(changed);
-      // Online the other player's letters change too.
-      if (roundController.round?.kind === 'pvp')
-        online.send({ type: 'hat', hat, tiles: changed.map((tile) => tile.seq) });
-      render();
-    },
-    onFrame(_now, elapsed) {
-      if (!roundController.round) return;
-      // Online the server ends the round, and says who won.
-      if (roundController.advance(elapsed) && roundController.round!.kind !== 'pvp') {
-        endRound();
-        return;
-      }
-      botController?.update(elapsed);
-      render();
-    },
+  const fieldController = new GameFieldController({
+    roundKind: () => roundController.round?.kind,
+    hasPendingWord: () => wordSubmission.pending !== undefined,
+    isInWord: (tile) => tracker.includes(tile),
+    addToWord: (tile) => tracker.add(tile),
+    removeFromWord: (tiles) => tracker.remove(tiles),
+    submitWord,
+    clearWord,
+    explode: (tile) => game.explode(tile),
+    collectJoker,
+    playClick: () => sounds.play('clicked'),
+    render,
+    invalidateBot: (changed) => botController?.invalidate(changed),
+    sendSpell: (hat, changed) => online.send({ type: 'hat', hat, tiles: changed.map((tile) => tile.seq) }),
+    advanceRound: (elapsed) => roundController.advance(elapsed),
+    updateBot: (elapsed) => botController?.update(elapsed),
+    endRound: () => endRound(),
   });
+  const game = new Game(ui.field, settings.lang, fieldController);
 
   const botController = new BotController(
     game,
@@ -333,110 +297,76 @@ export function startApp(defaultLanguage: Language): void {
     botController?.stop();
   }
 
-  /**
-   * Starts a round. Against another player the round is the same for both: it drops the tiles
-   * start.seed gives, starts after start.delay, and runs on the clock rather than on play time.
-   */
-  function startRound(kind: RoundKind, start?: MatchStart): void {
-    // Any other round ends a game against a player that is still open.
-    if (kind !== 'pvp') leaveServer();
-    if (kind !== 'match') closeMatch(true);
-    matchController.resetRound();
-    // RoundController owns the round timer and synchronized start delay.
-    wordSubmission.reset();
-    jokers = START_JOKERS;
-    stopBot();
-    rivalScore = 0;
-    botController?.start(kind === 'bot');
-    // Against the bot or a friend the top bar also shows their score, under their name.
-    document.getElementById('app')!.dataset.mode = kind;
-    const opponentName = kind === 'match' ? matchController.opponentName : onlineRivalName;
-    ui.vsBotLabel.textContent = versusPlayer(kind) ? opponentName : t(settings.lang, 'bot');
-    ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
-    ui.vsAvatar.textContent = (auth.name() ?? t(settings.lang, 'you')).charAt(0).toUpperCase();
-    sentPicks = '';
-    game.stop();
-    game.reset(settings.lang, start?.seed);
-    ui.menuClose.hidden = true;
-    ui.menu.hidden = true;
-    roundController.start(kind, start, () => game.start());
-    render();
-  }
-
-  /**
-   * A match's time runs out on the clock even while the game is not drawing (the tab is in the
-   * background), so the friend is not left waiting for this player's final score.
-   */
-  function checkMatchClock(): void {
-    if (roundController.round?.kind === 'match' && roundController.advance(0)) endRound();
-  }
-
-  /** ☰ during a round: pauses it (timer and bot included) and opens the menu, with ✕ to resume. */
-  function pauseRound(): void {
-    if (!roundController.round) return;
-    // A match cannot wait: ☰ leaves it, and the friend is told.
-    if (matchController.active) {
-      closeMatch(true);
-      dropRound();
-      game.stop();
-      ui.menu.hidden = false;
-      return;
-    }
-    // An online round cannot wait either: it goes on behind the menu.
-    if (roundController.round!.kind !== 'pvp') {
-      roundController.pause();
-      game.stop();
-    }
-    ui.menuClose.hidden = false;
-    ui.menu.hidden = false;
-  }
-
-  /** ✕ (or Esc) on the menu of a paused round: back to the game where it was left. */
-  function resumeRound(): void {
-    if (!roundController.round || ui.menuClose.hidden) return;
-    ui.menuClose.hidden = true;
-    ui.menu.hidden = true;
-    roundController.resume();
-    game.start();
-  }
-
-  /** Drops a paused round without a result, e.g. when the language changes under it. */
-  function dropRound(): void {
-    leaveServer();
-    roundController.drop();
-    stopBot();
-    clearWord();
-    ui.menuClose.hidden = true;
-  }
-
-  /**
-   * Stops play and shows the result in its own window, over the start menu. Online, `title` is
-   * set from the server's verdict.
-   */
-  function endRound(title?: string): void {
-    const finished = roundController.finish(title);
-    if (!finished) return;
-    const timeUp = finished.timeUp;
-    ui.menuClose.hidden = true;
-    game.stop();
-    stopBot();
-    clearWord();
-    if (matchController.active) matchController.finishLocal(wordSubmission.score);
-    result = { kind: finished.kind, timeUp, title };
-    renderResult();
-    ui.menu.hidden = false;
-    resultDialog.show();
-    // The round goes to the leaderboard (not one against a player); if that fails the game just
-    // goes on.
-    if (timeUp && roundController.lastKind !== 'match' && roundController.lastKind !== 'pvp') {
-      const report = {
-        kind: roundController.lastKind,
-        lang: settings.lang,
-        words: [...wordSubmission.foundWords],
-        botScore: rivalScore,
-      };
+  const roundLifecycle = new RoundLifecycleController({
+    rounds: roundController,
+    game,
+    bot: botController,
+    words: wordSubmission,
+    match: {
+      active: () => matchController.active,
+      resetRound: () => matchController.resetRound(),
+      finishLocal: (score) => matchController.finishLocal(score),
+      close: (leaving) => closeMatch(leaving),
+    },
+    language: () => settings.lang,
+    opponentName: (kind) => kind === 'match' ? matchController.opponentName : onlineRivalName,
+    setMode(kind, opponentName) {
+      document.getElementById('app')!.dataset.mode = kind;
+      ui.vsBotLabel.textContent = versusPlayer(kind) ? opponentName : t(settings.lang, 'bot');
+      ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
+      ui.vsAvatar.textContent = (auth.name() ?? t(settings.lang, 'you')).charAt(0).toUpperCase();
+      sentPicks = '';
+    },
+    leaveServer,
+    clearWord,
+    menuCloseVisible: () => !ui.menuClose.hidden,
+    setMenu(visible, closeVisible) {
+      ui.menuClose.hidden = !closeVisible;
+      ui.menu.hidden = !visible;
+    },
+    hideMenu() {
+      ui.menuClose.hidden = true;
+      ui.menu.hidden = true;
+    },
+    hideMenuClose: () => { ui.menuClose.hidden = true; },
+    setJokers: (count) => { jokers = count; },
+    resetRivalScore: () => { rivalScore = 0; },
+    onFinished(finished, title) {
+      result = { kind: finished.kind, timeUp: finished.timeUp, title };
+      renderResult();
+    },
+    showResult: () => resultDialog.show(),
+    reportRound(report) {
       submitRound(guest, report).catch(() => {});
-    }
+    },
+    reportContext: () => ({
+      words: [...wordSubmission.foundWords],
+      botScore: rivalScore,
+    }),
+  });
+
+  function startRound(kind: RoundKind, start?: { seed: number; delay: number }): void {
+    roundLifecycle.start(kind, start);
+  }
+
+  function checkMatchClock(): void {
+    roundLifecycle.checkMatchClock();
+  }
+
+  function pauseRound(): void {
+    roundLifecycle.pause();
+  }
+
+  function resumeRound(): void {
+    roundLifecycle.resume();
+  }
+
+  function dropRound(): void {
+    roundLifecycle.drop();
+  }
+
+  function endRound(title?: string): void {
+    roundLifecycle.end(title);
   }
 
   /**
