@@ -7,7 +7,7 @@ import type { ServerMessage } from '../net/protocol';
 interface Item {
   letter: string;
   seq?: number;
-  kind?: string;
+  kind: string;
 }
 
 const dictionary = new Dictionary(['cat', 'dog', 'zoo']);
@@ -22,7 +22,7 @@ const makeController = (online = false) => {
   return { controller, tracker, sendClaim };
 };
 const addWord = (tracker: WordTracker<Item>, word: string) => {
-  for (const [index, letter] of [...word].entries()) tracker.add({ letter, seq: index + 1 });
+  for (const [index, letter] of [...word].entries()) tracker.add({ letter, seq: index + 1, kind: 'letter' });
 };
 
 describe('WordSubmissionController', () => {
