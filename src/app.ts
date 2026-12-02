@@ -11,7 +11,7 @@ import { Dictionary } from './core/dictionary';
 import { RoundTimer, type RoundKind } from './core/round';
 import { wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
-import { WordTracker, type SubmitResult, type WordStatus } from './core/word-tracker';
+import { WordTracker, type SubmitResult } from './core/word-tracker';
 import { Game } from './game/game';
 import { MatchConnection, serverUrl } from './net/match';
 import { normalizeCode, ROOM_CODE, type ServerMessage } from './net/protocol';
@@ -301,7 +301,6 @@ export function startApp(defaultLanguage: Language): void {
     return true;
   }
 
-  /** Advances the bot: starts a try when it is due, and checks the word once it has "thought". */
   /** Whether the other side of a round of this kind is a person, shown by name and initial. */
   function versusPlayer(kind: RoundKind): boolean {
     return kind === 'match' || kind === 'pvp';
@@ -770,7 +769,9 @@ export function startApp(defaultLanguage: Language): void {
       lang: settings.lang,
       resolved: tracker.resolved,
     });
-    if (remaining !== undefined) hud.renderBar(remaining, score, rivalScore, settings.theme, settings.lang);
+    if (remaining !== undefined) {
+      hud.renderBar(remaining, score, rivalScore, settings.theme, settings.lang);
+    }
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
     sendPicks();
   }
