@@ -2,7 +2,7 @@ import { setupAuth } from './auth/ui';
 import { setupBoard } from './backend/board-ui';
 import { submitRound } from './backend/client';
 import { defaultName, loadGuest, saveGuest } from './backend/guest';
-import { outcome, type Match, type MatchStart } from './backend/match';
+import { type MatchStart } from './backend/match';
 import { setupMatch } from './backend/match-ui';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
@@ -11,6 +11,7 @@ import { GameHud, type DictionaryState, wordStatusKey } from './presentation/gam
 import { Dictionary } from './core/dictionary';
 import { type RoundKind } from './core/round';
 import { RoundController } from './application/round-controller';
+import { MatchController } from './application/match-controller';
 import { wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
 import { WordTracker } from './core/word-tracker';
@@ -34,9 +35,6 @@ const MAX_JOKERS = 3;
 function isTile(item: WordItem): item is Tile {
   return item !== HAND_JOKER;
 }
-
-/** After our time is up, how long to wait for a friend's final score before settling without it. */
-const RIVAL_WAIT_MS = 10_000;
 
 function element<T extends HTMLElement>(selector: string): T {
   const el = document.querySelector<T>(selector);
@@ -148,35 +146,38 @@ export function startApp(defaultLanguage: Language): void {
   let dictionary: Dictionary | undefined;
   // The other side's score: the bot's, or the friend's in a match.
   let rivalScore = 0;
-  // A match against a friend: the connection, their name, and how their round ended (their time
-  // ran out, they left, or nothing was heard of them for too long after ours).
-  let match: Match | undefined;
   let rivalName = '';
-  let rivalDone: 'final' | 'left' | 'silent' | undefined;
-  let rivalTimer = 0;
+  const matchController = new MatchController({
+    isRoundActive: () => Boolean(roundController.round),
+    onScore(points) {
+      rivalScore = points;
+      renderResult();
+    },
+    onLeft() {
+      if (roundController.round) showToast(t(settings.lang, 'friendLeft'), 'bad');
+    },
+    onSettled() {
+      renderResult();
+    },
+  });
   /** Holds the field back until a match's round starts, at the same moment for both players. */
   const matchUi = setupMatch({
     language: () => settings.lang,
     name: () => guest.name,
     start(started, opponentName, start) {
-      match = started;
       rivalName = opponentName || t(settings.lang, 'friend');
+      matchController.attach(started, rivalName);
       startRound('match', start);
     },
     // Once the friend's round is over their score stands.
     score(points) {
-      if (rivalDone) return;
-      rivalScore = points;
-      renderResult();
+      matchController.receiveScore(points);
     },
     final(points) {
-      if (rivalDone) return;
-      rivalScore = points;
-      settleRival('final');
+      matchController.receiveFinal(points);
     },
     left() {
-      if (roundController.round) showToast(t(settings.lang, 'friendLeft'), 'bad');
-      settleRival('left');
+      matchController.receiveLeft();
     },
   });
   // Online on a shared field: the other player's name and the picks last shown to the other player.
@@ -309,8 +310,7 @@ export function startApp(defaultLanguage: Language): void {
     // Any other round ends a game against a player that is still open.
     if (kind !== 'pvp') leaveServer();
     if (kind !== 'match') closeMatch(true);
-    window.clearTimeout(rivalTimer);
-    rivalDone = undefined;
+    matchController.resetRound();
     // RoundController owns the round timer and synchronized start delay.
     wordSubmission.reset();
     jokers = START_JOKERS;
@@ -343,7 +343,7 @@ export function startApp(defaultLanguage: Language): void {
   function pauseRound(): void {
     if (!roundController.round) return;
     // A match cannot wait: ☰ leaves it, and the friend is told.
-    if (match) {
+    if (matchController.active) {
       closeMatch(true);
       dropRound();
       game.stop();
@@ -389,12 +389,7 @@ export function startApp(defaultLanguage: Language): void {
     game.stop();
     stopBot();
     clearWord();
-    if (match) {
-      match.sendFinal(wordSubmission.score);
-      // If the friend's own time is not up yet, wait a little for their final score.
-      if (!rivalDone) rivalTimer = window.setTimeout(() => settleRival('silent'), RIVAL_WAIT_MS);
-      else closeMatch(false);
-    }
+    if (matchController.active) matchController.finishLocal(wordSubmission.score);
     result = { kind: finished.kind, timeUp, title };
     renderResult();
     ui.menu.hidden = false;
@@ -424,9 +419,9 @@ export function startApp(defaultLanguage: Language): void {
       title = result.title;
     } else if (result.kind === 'match') {
       const won = { win: 'youWin', loss: 'friendWins', draw: 'draw' } as const;
-      title = !rivalDone
+      title = !matchController.rivalDone
         ? t(lang, 'matchWaitingResult')
-        : rivalDone === 'left'
+        : matchController.rivalDone === 'left'
           ? t(lang, 'friendLeft')
           : t(lang, won[outcome(wordSubmission.score, rivalScore)]);
     } else if (result.kind === 'bot') {
@@ -450,21 +445,9 @@ export function startApp(defaultLanguage: Language): void {
     ui.resultAgain.textContent = t(lang, result.kind === 'match' ? 'newMatch' : 'playAgain');
   }
 
-  /** The friend's round is over, one way or another; once ours is too, so is the match. */
-  function settleRival(how: 'final' | 'left' | 'silent'): void {
-    if (rivalDone) return;
-    rivalDone = how;
-    window.clearTimeout(rivalTimer);
-    if (!roundController.round) closeMatch(false);
-    renderResult();
-  }
-
   /** Hangs up the match, telling the friend if we are walking out on it. */
   function closeMatch(leaving: boolean): void {
-    window.clearTimeout(rivalTimer);
-    if (leaving) match?.leave();
-    else match?.close();
-    match = undefined;
+    matchController.close(leaving);
   }
 
   /** Closing the result: "Play again" starts the same kind of round; otherwise the menu stays. */
@@ -530,7 +513,7 @@ export function startApp(defaultLanguage: Language): void {
       return;
     }
 
-    match?.sendScore(outcome.score);
+    matchController.sendScore(outcome.score);
     if (outcome.items.includes(HAND_JOKER)) jokers--;
     const tiles = outcome.items.filter(isTile);
     const at = floatPosition(
@@ -698,96 +681,3 @@ export function startApp(defaultLanguage: Language): void {
       status,
       dictionaryState,
       lang: settings.lang,
-      resolved: tracker.resolved,
-    });
-    if (remaining !== undefined) {
-      hud.renderBar(remaining, wordSubmission.score, rivalScore, settings.theme, settings.lang);
-    }
-    hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
-    sendPicks();
-  }
-
-  function translate(): void {
-    hud.translate(settings.lang, () => auth.render());
-  }
-
-  async function loadWords(): Promise<void> {
-    const token = ++loadToken;
-    dictionaryState = 'loading';
-    dictionary = undefined;
-    tracker.setDictionary(undefined);
-    render();
-    try {
-      const loaded = await fetchDictionary(settings.lang);
-      if (token !== loadToken) return;
-      dictionary = loaded;
-      tracker.setDictionary(loaded);
-      dictionaryState = loaded ? 'ready' : 'missing';
-    } catch {
-      if (token !== loadToken) return;
-      dictionaryState = 'failed';
-    }
-    render();
-  }
-
-  const settingsDialog = new SettingsDialogController({
-    dialog: ui.dialog,
-    settings,
-    sounds,
-    storage,
-    applyTheme,
-    onLanguageChange(lang) {
-      // New letters and words: a paused round cannot go on.
-      dropRound();
-      game.reset(lang);
-      translate();
-      void loadWords();
-    },
-  });
-
-  ui.menuSettings.addEventListener('click', settingsDialog.open);
-  ui.menuButton.addEventListener('click', pauseRound);
-  ui.jokerButton.addEventListener('click', useJoker);
-  ui.menuClose.addEventListener('click', resumeRound);
-  ui.playTimed.addEventListener('click', () => startRound('solo'));
-  ui.playBot.addEventListener('click', () => startRound('bot'));
-  ui.playOnline.hidden = !online.available;
-  ui.playOnline.addEventListener('click', openOnline);
-  ui.onlineQuick.addEventListener('click', () => online.quickMatch());
-  ui.onlineCreate.addEventListener('click', () => online.createRoom());
-  ui.onlineJoin.addEventListener('click', () => online.joinRoom());
-  ui.onlineCode.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      online.joinRoom();
-    }
-  });
-  ui.online.addEventListener('close', () => online.closeDialog());
-  ui.dialog.addEventListener('close', settingsDialog.apply);
-  ui.result.addEventListener('close', closeResult);
-  // Leaving the page leaves the match.
-  window.addEventListener('pagehide', () => closeMatch(true));
-  window.setInterval(checkMatchClock, 500);
-  document.addEventListener('visibilitychange', checkMatchClock);
-  window.addEventListener('keydown', (e) => {
-    // An open window (settings, the leaderboard) has the keyboard.
-    if (document.querySelector('dialog[open]') || !roundController.round) return;
-    if (!ui.menu.hidden) {
-      if (e.key === 'Escape') resumeRound();
-      return;
-    }
-    if (e.key === 'Enter') submitWord();
-    else if (e.key === 'Escape' || e.key === 'Backspace') clearWord();
-    else if (e.key === '*') useJoker();
-  });
-
-  /** Classic or 8-bit: the page's look (style.css) and the tiles' (the renderer). */
-  function applyTheme(): void {
-    hud.applyTheme(settings.theme, (theme) => game.setTheme(theme));
-  }
-
-  applyTheme();
-  translate();
-  render();
-  void loadWords();
-}
