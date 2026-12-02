@@ -16,7 +16,7 @@ import {
   type RoundStart,
 } from './application/round-lifecycle-controller';
 import { GameFieldController } from './application/game-field-controller';
-import { RoundResultController } from './application/match-result-controller';
+import { RoundResultController } from './application/round-result-controller';
 import { wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
 import { WordTracker } from './core/word-tracker';
