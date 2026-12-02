@@ -97,10 +97,12 @@ export class BotController {
       ? findWord(letters, dictionary.all, (candidate) => this.words.isUsed(candidate))
       : undefined;
     const indices = word ?? pickMiss(letters, (candidate) => dictionary.has(candidate));
-    return indices && {
-      tiles: indices.map((index) => tiles[index]!),
-      correct: word !== undefined,
-    };
+    return (
+      indices && {
+        tiles: indices.map((index) => tiles[index]!),
+        correct: word !== undefined,
+      }
+    );
   }
 
   private finishAttempt(): void {
