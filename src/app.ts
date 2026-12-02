@@ -6,8 +6,8 @@ import { outcome, type Match, type MatchStart } from './backend/match';
 import { setupMatch } from './backend/match-ui';
 import type { FoundWord } from './backend/rounds';
 import { BotController } from './application/bot-controller';
+import { GameHud, type DictionaryState } from './presentation/game-hud';
 import { Dictionary } from './core/dictionary';
-import { ROUND_MS, RoundTimer, type RoundKind } from './core/round';
 import { wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
 import { WordTracker, type SubmitResult, type WordStatus } from './core/word-tracker';
@@ -16,24 +16,8 @@ import { MatchConnection, serverUrl } from './net/match';
 import { normalizeCode, ROOM_CODE, type ServerMessage } from './net/protocol';
 import { bumpScore, floatPosition, pointsText, showScoreFloat } from './score-float';
 import type { Tile } from './game/physics';
-import { t, type Language, type StringKey } from './i18n';
 import { loadSettings, saveSettings, type Settings, type Theme } from './settings';
 import { Sounds } from './sound';
-
-type DictionaryState = 'loading' | 'ready' | 'missing' | 'failed';
-
-const STATUS_TEXT: Record<Exclude<WordStatus, 'empty'>, StringKey> = {
-  short: 'statusShort',
-  valid: 'statusValid',
-  unknown: 'statusUnknown',
-  used: 'statusUsed',
-};
-
-const DICTIONARY_TEXT: Record<Exclude<DictionaryState, 'ready'>, StringKey> = {
-  loading: 'loading',
-  missing: 'noDictionary',
-  failed: 'loadFailed',
-};
 
 const TOAST_MS = 1400;
 /** A joker from the player's stock in the word being built; it is not a tile on the field. */
@@ -49,9 +33,6 @@ function isTile(item: WordItem): item is Tile {
 
 /** After our time is up, how long to wait for a friend's final score before settling without it. */
 const RIVAL_WAIT_MS = 10_000;
-
-/** The timer turns red in the last this-many milliseconds. */
-const LOW_TIME_MS = 30_000;
 
 function element<T extends HTMLElement>(selector: string): T {
   const el = document.querySelector<T>(selector);
@@ -122,6 +103,22 @@ export function startApp(defaultLanguage: Language): void {
     langRu: element<HTMLOptionElement>('#lang-ru'),
   };
 
+  const hud = new GameHud({
+    word: ui.word,
+    multiplier: ui.multiplier,
+    status: ui.status,
+    jokerCount: ui.jokerCount,
+    jokerButton: ui.jokerButton,
+    vsYouScore: ui.vsYouScore,
+    vsBotScore: ui.vsBotScore,
+    vsSeconds: ui.vsSeconds,
+    vsRing: ui.vsRing,
+    vsRingFill: ui.vsRingFill,
+    menuButton: ui.menuButton,
+    menuClose: ui.menuClose,
+    onlineCode: ui.onlineCode,
+    langRu: ui.langRu,
+  });
   const tracker = new WordTracker<WordItem>(undefined);
   const sounds = new Sounds();
   sounds.enabled = settings.sound;
@@ -760,64 +757,23 @@ export function startApp(defaultLanguage: Language): void {
     toastTimer = window.setTimeout(() => (ui.toast.className = 'toast'), TOAST_MS);
   }
 
-  function statusText(status: WordStatus): string {
-    if (dictionaryState !== 'ready' && status !== 'short') {
-      return t(settings.lang, DICTIONARY_TEXT[dictionaryState]);
-    }
-    const text = t(settings.lang, status === 'empty' ? 'statusEmpty' : STATUS_TEXT[status]);
-    // With a joker, say which word it makes.
-    const resolved = tracker.resolved;
-    return resolved && tracker.word.includes(JOKER) ? `${text}: ${resolved.toUpperCase()}` : text;
-  }
-
   function render(): void {
     const status = tracker.status();
     const remaining = round?.remaining;
-    if (remaining !== undefined) renderBar(remaining);
-    ui.word.textContent = tracker.word;
-    const multiplier = wordMultiplier(tracker.items);
-    ui.multiplier.textContent = `×${multiplier}`;
-    ui.multiplier.hidden = multiplier === 1;
-    ui.status.textContent = statusText(status);
-    ui.status.dataset.status = dictionaryState === 'ready' ? status : 'empty';
-    renderJokers();
+    hud.renderWord({
+      word: tracker.word,
+      multiplier: wordMultiplier(tracker.items),
+      status,
+      dictionaryState,
+      resolved: tracker.resolved,
+    });
+    if (remaining !== undefined) hud.renderBar(remaining, score, rivalScore, settings.theme, settings.lang);
+    hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
     sendPicks();
   }
 
-  /** The joker button: how many stars are left to use, and whether one is in the word. */
-  function renderJokers(): void {
-    const inWord = tracker.includes(HAND_JOKER);
-    const left = jokers - (inWord ? 1 : 0);
-    ui.jokerCount.textContent = String(left);
-    ui.jokerButton.classList.toggle('empty', left === 0);
-    ui.jokerButton.setAttribute('aria-pressed', String(inWord));
-    ui.jokerButton.setAttribute('aria-label', `${t(settings.lang, 'useJoker')}: ${left}`);
-  }
-
-  /** The top bar: the scores, and the ring emptying with the seconds left. */
-  function renderBar(remaining: number): void {
-    ui.vsYouScore.textContent = String(score);
-    ui.vsBotScore.textContent = String(rivalScore);
-    const seconds = Math.ceil(remaining / 1000);
-    ui.vsSeconds.textContent = String(seconds);
-    ui.vsRingFill.style.strokeDasharray = ringDashes(remaining / ROUND_MS, settings.theme);
-    ui.vsRing.classList.toggle('low', remaining <= LOW_TIME_MS);
-    ui.vsRing.setAttribute('aria-label', `${seconds} ${t(settings.lang, 'sec')}`);
-  }
-
   function translate(): void {
-    const lang = settings.lang;
-    document.documentElement.lang = lang;
-    document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
-      el.textContent = t(lang, el.dataset.i18n as StringKey);
-    });
-    ui.menuButton.setAttribute('aria-label', t(lang, 'menu'));
-    ui.menuClose.setAttribute('aria-label', t(lang, 'resume'));
-    ui.onlineCode.placeholder = t(lang, 'roomCodePlaceholder');
-    ui.langRu.textContent = __DICTIONARIES__.includes('ru')
-      ? 'Русский'
-      : `Русский (${t(lang, 'noDictionary')})`;
-    auth.render();
+    hud.translate(settings.lang, () => auth.render());
   }
 
   async function loadWords(): Promise<void> {
@@ -904,8 +860,7 @@ export function startApp(defaultLanguage: Language): void {
 
   /** Classic or 8-bit: the page's look (style.css) and the tiles' (the renderer). */
   function applyTheme(): void {
-    document.documentElement.dataset.theme = settings.theme;
-    game.setTheme(settings.theme);
+    hud.applyTheme(settings.theme, (theme) => game.setTheme(theme));
   }
 
   applyTheme();
@@ -914,16 +869,3 @@ export function startApp(defaultLanguage: Language): void {
   void loadWords();
 }
 
-/** How many blocks make up the 8-bit timer ring. */
-const PIXEL_SEGMENTS = 16;
-
-/**
- * The timer ring's stroke-dasharray (the ring's length is 100) for the share of time left: one
- * arc, or in the 8-bit style that many separate blocks.
- */
-function ringDashes(left: number, theme: Theme): string {
-  if (theme !== '8bit') return `${left * 100} 100`;
-  const lit = Math.ceil(left * PIXEL_SEGMENTS);
-  const step = 100 / PIXEL_SEGMENTS;
-  return [...Array<string>(lit).fill(`${step - 2} 2`), '0 100'].join(' ');
-}
