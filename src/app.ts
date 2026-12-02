@@ -186,7 +186,7 @@ export function startApp(defaultLanguage: Language): void {
   });
   // Online on a shared field: the other player's name and score, the pending word claim,
   // and the picks last shown to the other player.
-    let pendingClaim: number | undefined;
+  let pendingClaim: number | undefined;
   let claimId = 0;
   let sentPicks = '';
 
