@@ -1,7 +1,21 @@
 import { scoreWord, wordMultiplier } from '../core/scoring';
 import { WordTracker, type WordStatus } from '../core/word-tracker';
-import type { FoundWord } from '../backend/rounds';
-import type { ServerMessage } from '../net/protocol';
+
+export interface ScoredWord {
+  word: string;
+  multiplier: number;
+}
+
+export interface ServerWordClaim {
+  by: 'you' | 'opponent';
+  id?: number;
+  word: string;
+  tiles: number[];
+  points: number;
+  you: number;
+  opponent: number;
+  stars: number;
+}
 
 export interface WordClaim {
   id: number;
@@ -38,7 +52,7 @@ export interface WordSubmissionOptions<T extends { readonly letter: string; read
  */
 export class WordSubmissionController<T extends { readonly letter: string; readonly kind: string }> {
   private totalScore = 0;
-  private readonly scoredWords: FoundWord[] = [];
+  private readonly scoredWords: ScoredWord[] = [];
   private pendingClaimId: number | undefined;
   private nextClaimId = 0;
 
@@ -51,7 +65,7 @@ export class WordSubmissionController<T extends { readonly letter: string; reado
     return this.totalScore;
   }
 
-  get foundWords(): readonly FoundWord[] {
+  get foundWords(): readonly ScoredWord[] {
     return this.scoredWords;
   }
 
@@ -100,7 +114,7 @@ export class WordSubmissionController<T extends { readonly letter: string; reado
   }
 
   handleClaimed(
-    message: Extract<ServerMessage, { type: 'claimed' }>,
+    message: ServerWordClaim,
   ): ClaimedWordResolution<T> {
     this.tracker.markUsed(message.word);
     const matchedPendingClaim =
