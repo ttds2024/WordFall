@@ -27,7 +27,14 @@ export type WordSubmissionOutcome<T> =
   | { type: 'ignored' }
   | { type: 'invalid'; reason: Exclude<WordStatus, 'empty' | 'valid'> }
   | { type: 'claim'; claim: WordClaim }
-  | { type: 'scored'; word: string; items: T[]; points: number; multiplier: number; score: number };
+  | {
+      type: 'scored';
+      word: string;
+      items: T[];
+      points: number;
+      multiplier: number;
+      score: number;
+    };
 
 export interface ClaimedWordResolution<T> {
   by: 'you' | 'opponent';
@@ -86,7 +93,10 @@ export class WordSubmissionController<
       const status = this.tracker.status();
       const resolved = this.tracker.resolved;
       if (status !== 'valid' || !resolved) {
-        return { type: 'invalid', reason: status as Exclude<WordStatus, 'empty' | 'valid'> };
+        return {
+          type: 'invalid',
+          reason: status as Exclude<WordStatus, 'empty' | 'valid'>,
+        };
       }
 
       const claim: WordClaim = {
