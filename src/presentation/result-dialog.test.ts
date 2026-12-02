@@ -33,7 +33,7 @@ describe('ResultDialog', () => {
 
   it('renders a localized result and opponent scores', () => {
     const ui = createDialog();
-    const result: MatchResultView = {
+    const result: RoundResultView = {
       titleKey: 'botWins',
       playerScore: 120,
       rivalScore: 180,
