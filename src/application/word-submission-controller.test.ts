@@ -22,7 +22,9 @@ const makeController = (online = false) => {
   return { controller, tracker, sendClaim };
 };
 const addWord = (tracker: WordTracker<Item>, word: string) => {
-  for (const [index, letter] of [...word].entries()) tracker.add({ letter, seq: index + 1, kind: 'letter' });
+  for (const [index, letter] of [...word].entries()) {
+    tracker.add({ letter, seq: index + 1, kind: 'letter' });
+  }
 };
 
 describe('WordSubmissionController', () => {
