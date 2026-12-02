@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RoundLifecycleController } from './round-lifecycle-controller';
 import { RoundController } from './round-controller';
 
-function setup(matchActive = false) {
+function setup() {
   const events: string[] = [];
   const rounds = new RoundController();
   const controller = new RoundLifecycleController({
@@ -17,12 +17,6 @@ function setup(matchActive = false) {
       stop: () => events.push('bot.stop'),
     },
     words: { reset: () => events.push('words.reset'), score: 17 },
-    match: {
-      active: () => matchActive,
-      resetRound: () => events.push('match.reset'),
-      finishLocal: (score) => events.push(`match.finish:${score}`),
-      close: (leaving) => events.push(`match.close:${leaving}`),
-    },
     language: () => 'en',
     opponentName: () => 'Rival',
     setMode: (kind) => events.push(`mode:${kind}`),
@@ -36,8 +30,6 @@ function setup(matchActive = false) {
     resetRivalScore: () => events.push('rival.reset'),
     onFinished: (finished) => events.push(`finished:${finished.kind}`),
     showResult: () => events.push('result.show'),
-    reportRound: (report) => events.push(`report:${report.kind}`),
-    reportContext: () => ({ words: [], botScore: 0 }),
   });
   return { controller, rounds, events };
 }
@@ -49,8 +41,6 @@ describe('RoundLifecycleController', () => {
     expect(rounds.round?.kind).toBe('bot');
     expect(events).toEqual([
       'server.leave',
-      'match.close:true',
-      'match.reset',
       'words.reset',
       'jokers:1',
       'bot.stop',
@@ -77,7 +67,7 @@ describe('RoundLifecycleController', () => {
     expect(events).toContain('menu.hide');
   });
 
-  it('finishes and reports timed solo rounds exactly once', () => {
+  it('finishes timed solo rounds exactly once', () => {
     const { controller, rounds, events } = setup();
     controller.start('solo');
     vi.spyOn(rounds, 'finish')
@@ -90,7 +80,6 @@ describe('RoundLifecycleController', () => {
     controller.end();
     controller.end();
     expect(events.filter((event) => event === 'result.show')).toHaveLength(1);
-    expect(events).toContain('report:solo');
   });
 
   it('does not pause a shared-field online round', () => {
