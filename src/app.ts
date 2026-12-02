@@ -671,3 +671,96 @@ export function startApp(defaultLanguage: Language): void {
       status,
       dictionaryState,
       lang: settings.lang,
+      resolved: tracker.resolved,
+    });
+    if (remaining !== undefined) {
+      hud.renderBar(remaining, wordSubmission.score, rivalScore, settings.theme, settings.lang);
+    }
+    hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
+    sendPicks();
+  }
+
+  function translate(): void {
+    hud.translate(settings.lang, () => auth.render());
+  }
+
+  async function loadWords(): Promise<void> {
+    const token = ++loadToken;
+    dictionaryState = 'loading';
+    dictionary = undefined;
+    tracker.setDictionary(undefined);
+    render();
+    try {
+      const loaded = await fetchDictionary(settings.lang);
+      if (token !== loadToken) return;
+      dictionary = loaded;
+      tracker.setDictionary(loaded);
+      dictionaryState = loaded ? 'ready' : 'missing';
+    } catch {
+      if (token !== loadToken) return;
+      dictionaryState = 'failed';
+    }
+    render();
+  }
+
+  const settingsDialog = new SettingsDialogController({
+    dialog: ui.dialog,
+    settings,
+    sounds,
+    storage,
+    applyTheme,
+    onLanguageChange(lang) {
+      // New letters and words: a paused round cannot go on.
+      dropRound();
+      game.reset(lang);
+      translate();
+      void loadWords();
+    },
+  });
+
+  ui.menuSettings.addEventListener('click', settingsDialog.open);
+  ui.menuButton.addEventListener('click', pauseRound);
+  ui.jokerButton.addEventListener('click', useJoker);
+  ui.menuClose.addEventListener('click', resumeRound);
+  ui.playTimed.addEventListener('click', () => startRound('solo'));
+  ui.playBot.addEventListener('click', () => startRound('bot'));
+  ui.playOnline.hidden = !online.available;
+  ui.playOnline.addEventListener('click', openOnline);
+  ui.onlineQuick.addEventListener('click', () => online.quickMatch());
+  ui.onlineCreate.addEventListener('click', () => online.createRoom());
+  ui.onlineJoin.addEventListener('click', () => online.joinRoom());
+  ui.onlineCode.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      online.joinRoom();
+    }
+  });
+  ui.online.addEventListener('close', () => online.closeDialog());
+  ui.dialog.addEventListener('close', settingsDialog.apply);
+  ui.result.addEventListener('close', closeResult);
+  // Leaving the page leaves the match.
+  window.addEventListener('pagehide', () => closeMatch(true));
+  window.setInterval(checkMatchClock, 500);
+  document.addEventListener('visibilitychange', checkMatchClock);
+  window.addEventListener('keydown', (e) => {
+    // An open window (settings, the leaderboard) has the keyboard.
+    if (document.querySelector('dialog[open]') || !roundController.round) return;
+    if (!ui.menu.hidden) {
+      if (e.key === 'Escape') resumeRound();
+      return;
+    }
+    if (e.key === 'Enter') submitWord();
+    else if (e.key === 'Escape' || e.key === 'Backspace') clearWord();
+    else if (e.key === '*') useJoker();
+  });
+
+  /** Classic or 8-bit: the page's look (style.css) and the tiles' (the renderer). */
+  function applyTheme(): void {
+    hud.applyTheme(settings.theme, (theme) => game.setTheme(theme));
+  }
+
+  applyTheme();
+  translate();
+  render();
+  void loadWords();
+}
