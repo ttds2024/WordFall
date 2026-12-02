@@ -91,7 +91,7 @@ export function startApp(defaultLanguage: Language): void {
   /** The finished round the result window is showing. */
   let result: { kind: RoundKind; timeUp: boolean; title?: string } | undefined;
   let dictionary: Dictionary | undefined;
-  // The other side's score: the bot's, or the friend's in a match.
+  // The other side's score: the bot's, or the online opponent's.
   let rivalScore = 0;
   let onlineRivalName = '';
   const roundResultController = new RoundResultController();
