@@ -9,6 +9,9 @@ import { SettingsDialogController } from './application/settings-dialog-controll
 import { OnlineLobbyController } from './application/online-lobby-controller';
 import { GameHud, type DictionaryState, wordStatusKey } from './presentation/game-hud';
 import { ResultDialog } from './presentation/result-dialog';
+import { getAppElements } from './presentation/app-elements';
+import { GameKeyboardController } from './application/game-keyboard-controller';
+import { DictionaryLoader } from './application/dictionary-loader';
 import { Dictionary } from './core/dictionary';
 import { type RoundKind } from './core/round';
 import { RoundController } from './application/round-controller';
@@ -38,12 +41,6 @@ function isTile(item: WordItem): item is Tile {
   return item !== HAND_JOKER;
 }
 
-function element<T extends HTMLElement>(selector: string): T {
-  const el = document.querySelector<T>(selector);
-  if (!el) throw new Error(`Missing ${selector}`);
-  return el;
-}
-
 async function fetchDictionary(lang: Language): Promise<Dictionary | undefined> {
   if (!__DICTIONARIES__.includes(lang)) return undefined;
   const response = await fetch(`dict/${lang}.txt`);
@@ -65,50 +62,8 @@ export function startApp(defaultLanguage: Language): void {
     storage,
   );
 
-  const ui = {
-    vsAvatar: element('#vs-avatar'),
-    vsYouScore: element('#vs-you-score'),
-    vsBotScore: element('#vs-bot-score'),
-    vsBotLabel: element('#vs-bot-label'),
-    vsRivalInitial: element('#vs-rival-initial'),
-    jokerButton: element<HTMLButtonElement>('#joker-button'),
-    jokerCount: element('#joker-count'),
-    vsRing: element('#vs-ring'),
-    vsRingFill: element('#vs-ring-fill'),
-    vsSeconds: element('#vs-seconds'),
-    playOnline: element<HTMLButtonElement>('#play-online'),
-    online: element<HTMLDialogElement>('#online'),
-    onlineChoose: element('#online-choose'),
-    onlineQuick: element<HTMLButtonElement>('#online-quick'),
-    onlineCreate: element<HTMLButtonElement>('#online-create'),
-    onlineJoin: element<HTMLButtonElement>('#online-join'),
-    onlineCode: element<HTMLInputElement>('#online-code'),
-    onlineStatus: element('#online-status'),
-    onlineRoom: element('#online-room'),
-    fieldWrap: element('.field-wrap'),
-    menu: element('#menu'),
-    playTimed: element<HTMLButtonElement>('#play-timed'),
-    playBot: element<HTMLButtonElement>('#play-bot'),
-    menuButton: element<HTMLButtonElement>('#menu-button'),
-    menuSettings: element<HTMLButtonElement>('#menu-settings'),
-    menuClose: element<HTMLButtonElement>('#menu-close'),
-    word: element('#word'),
-    multiplier: element('#multiplier'),
-    status: element('#status'),
-    toast: element('#toast'),
-    dialog: element<HTMLDialogElement>('#settings'),
-    langRu: element<HTMLOptionElement>('#lang-ru'),
-  };
-
-  const resultDialog = new ResultDialog({
-    dialog: element<HTMLDialogElement>('#result'),
-    title: element('#result-title'),
-    playerScore: element('#result-score'),
-    rivalScore: element('#result-bot'),
-    rivalLabel: element('#result-bot-label'),
-    rivalBox: element('#result-bot-box'),
-    againButton: element<HTMLButtonElement>('#result-again'),
-  });
+  const ui = getAppElements();
+  const resultDialog = new ResultDialog(ui.resultDialog);
 
   const hud = new GameHud({
     word: ui.word,
@@ -141,7 +96,6 @@ export function startApp(defaultLanguage: Language): void {
     },
   );
   let dictionaryState: DictionaryState = 'loading';
-  let loadToken = 0;
   /** Stars collected this round and not spent yet (one may be in the word being built). */
   let jokers = 0;
   let toastTimer = 0;
@@ -211,7 +165,7 @@ export function startApp(defaultLanguage: Language): void {
     tileSequence: (item) => (isTile(item) ? item.seq : undefined),
   });
 
-  const game = new Game(element<HTMLCanvasElement>('#field'), settings.lang, {
+  const game = new Game(ui.field, settings.lang, {
     onTap(tile) {
       // Bombs and magic hats carry no letter; they act by themselves. Letters the bot has picked
       // are its own; online the other player's picks are fair game, whoever claims the word first
@@ -688,23 +642,15 @@ export function startApp(defaultLanguage: Language): void {
     hud.translate(settings.lang, () => auth.render());
   }
 
+  const dictionaryLoader = new DictionaryLoader(fetchDictionary);
+
   async function loadWords(): Promise<void> {
-    const token = ++loadToken;
-    dictionaryState = 'loading';
-    dictionary = undefined;
-    tracker.setDictionary(undefined);
-    render();
-    try {
-      const loaded = await fetchDictionary(settings.lang);
-      if (token !== loadToken) return;
+    await dictionaryLoader.load(settings.lang, (state, loaded) => {
+      dictionaryState = state;
       dictionary = loaded;
       tracker.setDictionary(loaded);
-      dictionaryState = loaded ? 'ready' : 'missing';
-    } catch {
-      if (token !== loadToken) return;
-      dictionaryState = 'failed';
-    }
-    render();
+      render();
+    });
   }
 
   const settingsDialog = new SettingsDialogController({
@@ -746,17 +692,14 @@ export function startApp(defaultLanguage: Language): void {
   window.addEventListener('pagehide', () => closeMatch(true));
   window.setInterval(checkMatchClock, 500);
   document.addEventListener('visibilitychange', checkMatchClock);
-  window.addEventListener('keydown', (e) => {
-    // An open window (settings, the leaderboard) has the keyboard.
-    if (document.querySelector('dialog[open]') || !roundController.round) return;
-    if (!ui.menu.hidden) {
-      if (e.key === 'Escape') resumeRound();
-      return;
-    }
-    if (e.key === 'Enter') submitWord();
-    else if (e.key === 'Escape' || e.key === 'Backspace') clearWord();
-    else if (e.key === '*') useJoker();
-  });
+  new GameKeyboardController({
+    hasActiveRound: () => Boolean(roundController.round),
+    isMenuVisible: () => !ui.menu.hidden,
+    resume: resumeRound,
+    submitWord,
+    clearWord,
+    useJoker,
+  }).attach(window, document);
 
   /** Classic or 8-bit: the page's look (style.css) and the tiles' (the renderer). */
   function applyTheme(): void {
