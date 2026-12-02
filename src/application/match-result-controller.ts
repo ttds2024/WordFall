@@ -1,13 +1,7 @@
 import type { RoundKind } from '../core/round';
 
 export type MatchResultTitleKey =
-  | 'matchWaitingResult'
-  | 'friendLeft'
-  | 'youWin'
-  | 'friendWins'
-  | 'draw'
-  | 'botWins'
-  | 'timeUp';
+  'matchWaitingResult' | 'friendLeft' | 'youWin' | 'friendWins' | 'draw' | 'botWins' | 'timeUp';
 
 export interface MatchResultInput {
   kind: RoundKind;
@@ -44,11 +38,7 @@ export class MatchResultController {
         if (!input.rivalCompletion) titleKey = 'matchWaitingResult';
         else if (input.rivalCompletion === 'left') titleKey = 'friendLeft';
         else {
-          titleKey = this.comparison(
-            input.playerScore,
-            input.rivalScore,
-            true,
-          );
+          titleKey = this.comparison(input.playerScore, input.rivalScore, true);
         }
       } else if (input.kind === 'bot') {
         titleKey = this.comparison(input.playerScore, input.rivalScore, false);

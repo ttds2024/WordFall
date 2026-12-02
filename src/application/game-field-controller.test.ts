@@ -6,10 +6,7 @@ function tile(kind: string, overrides: Partial<Tile> = {}): Tile {
   return { kind, bot: false, selected: false, ...overrides } as Tile;
 }
 
-function setup(
-  roundKind: 'solo' | 'bot' | 'pvp' | undefined = 'solo',
-  pending = false,
-) {
+function setup(roundKind: 'solo' | 'bot' | 'pvp' | undefined = 'solo', pending = false) {
   const calls = {
     submit: vi.fn(),
     clear: vi.fn(),

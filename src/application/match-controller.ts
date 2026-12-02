@@ -14,10 +14,7 @@ export interface MatchControllerOptions {
   onLeft: () => void;
   onSettled: (how: RivalCompletion) => void;
   waitMs?: number;
-  schedule?: (
-    callback: () => void,
-    delay: number,
-  ) => ReturnType<typeof setTimeout>;
+  schedule?: (callback: () => void, delay: number) => ReturnType<typeof setTimeout>;
   cancel?: (timer: ReturnType<typeof setTimeout>) => void;
 }
 
@@ -36,16 +33,12 @@ export class MatchController {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   private readonly waitMs: number;
-  private readonly schedule: (
-    callback: () => void,
-    delay: number,
-  ) => ReturnType<typeof setTimeout>;
+  private readonly schedule: (callback: () => void, delay: number) => ReturnType<typeof setTimeout>;
   private readonly cancel: (timer: ReturnType<typeof setTimeout>) => void;
 
   constructor(private readonly options: MatchControllerOptions) {
     this.waitMs = options.waitMs ?? 10_000;
-    this.schedule =
-      options.schedule ?? ((callback, delay) => setTimeout(callback, delay));
+    this.schedule = options.schedule ?? ((callback, delay) => setTimeout(callback, delay));
     this.cancel = options.cancel ?? ((timer) => clearTimeout(timer));
   }
 

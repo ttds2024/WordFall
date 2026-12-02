@@ -3,9 +3,7 @@ import { MatchResultController } from './match-result-controller';
 
 describe('MatchResultController', () => {
   const controller = new MatchResultController();
-  const build = (
-    input: Partial<Parameters<MatchResultController['build']>[0]> = {},
-  ) =>
+  const build = (input: Partial<Parameters<MatchResultController['build']>[0]> = {}) =>
     controller.build({
       kind: 'match',
       timeUp: true,
@@ -16,9 +14,7 @@ describe('MatchResultController', () => {
     });
 
   it('selects the friend match waiting state until the rival completes', () => {
-    expect(build({ rivalCompletion: undefined }).titleKey).toBe(
-      'matchWaitingResult',
-    );
+    expect(build({ rivalCompletion: undefined }).titleKey).toBe('matchWaitingResult');
   });
 
   it('reports a friend leaving', () => {
@@ -30,9 +26,7 @@ describe('MatchResultController', () => {
     [100, 300, 'friendWins'],
     [200, 200, 'draw'],
   ] as const)('compares friend scores (%i vs %i)', (mine, theirs, expected) => {
-    expect(build({ playerScore: mine, rivalScore: theirs }).titleKey).toBe(
-      expected,
-    );
+    expect(build({ playerScore: mine, rivalScore: theirs }).titleKey).toBe(expected);
   });
 
   it.each([
@@ -40,9 +34,7 @@ describe('MatchResultController', () => {
     [100, 300, 'botWins'],
     [200, 200, 'draw'],
   ] as const)('compares bot scores (%i vs %i)', (mine, theirs, expected) => {
-    expect(
-      build({ kind: 'bot', playerScore: mine, rivalScore: theirs }).titleKey,
-    ).toBe(expected);
+    expect(build({ kind: 'bot', playerScore: mine, rivalScore: theirs }).titleKey).toBe(expected);
   });
 
   it('keeps an authoritative server verdict verbatim', () => {

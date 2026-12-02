@@ -10,8 +10,7 @@ function setup(matchActive = false) {
     game: {
       start: () => events.push('game.start'),
       stop: () => events.push('game.stop'),
-      reset: (lang, seed) =>
-        events.push(`game.reset:${lang}:${seed ?? 'random'}`),
+      reset: (lang, seed) => events.push(`game.reset:${lang}:${seed ?? 'random'}`),
     },
     bot: {
       start: (enabled) => events.push(`bot.start:${enabled}`),
@@ -54,8 +53,14 @@ describe('RoundLifecycleController', () => {
       'match.reset',
       'words.reset',
       'jokers:1',
-      'bot.stop', 'rival.reset', 'bot.start:true', 'mode:bot', 'game.stop',
-      'game.reset:en:42', 'menu.hide', 'game.start',
+      'bot.stop',
+      'rival.reset',
+      'bot.start:true',
+      'mode:bot',
+      'game.stop',
+      'game.reset:en:42',
+      'menu.hide',
+      'game.start',
     ]);
   });
 
