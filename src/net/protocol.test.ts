@@ -9,6 +9,15 @@ describe('parseServerMessage', () => {
     });
   });
 
+  it('validates every supported message shape before trusting it', () => {
+    expect(parseServerMessage('{"type":"start","seed":42,"lang":"en","durationMs":60000,"opponent":"Alex","stars":1}')).toMatchObject({ type: 'start' });
+    expect(parseServerMessage('{"type":"start","seed":-1,"lang":"xx","durationMs":0,"opponent":{},"stars":9}')).toBeUndefined();
+    expect(parseServerMessage('{"type":"claimed","by":"you","word":"CAT","tiles":[1,2],"points":300,"you":300,"opponent":0,"stars":1}')).toMatchObject({ type: 'claimed' });
+    expect(parseServerMessage('{"type":"claimed","by":"admin","word":"CAT","tiles":[-1],"points":"300","you":300,"opponent":0,"stars":1}')).toBeUndefined();
+    expect(parseServerMessage('{"type":"pick","tiles":[1,"2"]}')).toBeUndefined();
+    expect(parseServerMessage('{"type":"error","reason":"unexpected"}')).toBeUndefined();
+  });
+
   it('ignores anything else', () => {
     expect(parseServerMessage('not json')).toBeUndefined();
     expect(parseServerMessage('[1,2]')).toBeUndefined();
