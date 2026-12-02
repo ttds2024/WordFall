@@ -13,6 +13,10 @@ const STATUS_TEXT: Record<Exclude<WordStatus, 'empty'>, StringKey> = {
   used: 'statusUsed',
 };
 
+export function wordStatusKey(status: Exclude<WordStatus, 'empty'>): StringKey {
+  return STATUS_TEXT[status];
+}
+
 const DICTIONARY_TEXT: Record<Exclude<DictionaryState, 'ready'>, StringKey> = {
   loading: 'loading',
   missing: 'noDictionary',
@@ -78,7 +82,6 @@ export class GameHud {
   }
 
   renderBar(remaining: number, score: number, rivalScore: number, theme: Theme, lang: Language): void {
-    this.language = lang;
     this.elements.vsYouScore.textContent = String(score);
     this.elements.vsBotScore.textContent = String(rivalScore);
     const seconds = Math.ceil(remaining / 1000);
