@@ -313,8 +313,7 @@ export function startApp(defaultLanguage: Language): void {
     window.clearTimeout(rivalTimer);
     rivalDone = undefined;
     // RoundController owns the round timer and synchronized start delay.
-    score = 0;
-    found = [];
+    wordSubmission.reset();
     jokers = START_JOKERS;
     stopBot();
     rivalScore = 0;
@@ -324,7 +323,6 @@ export function startApp(defaultLanguage: Language): void {
     ui.vsBotLabel.textContent = versusPlayer(kind) ? rivalName : t(settings.lang, 'bot');
     ui.vsRivalInitial.textContent = rivalName.charAt(0).toUpperCase();
     ui.vsAvatar.textContent = (auth.name() ?? t(settings.lang, 'you')).charAt(0).toUpperCase();
-    pendingClaim = undefined;
     sentPicks = '';
     tracker.reset();
     game.stop();
@@ -394,7 +392,7 @@ export function startApp(defaultLanguage: Language): void {
     stopBot();
     clearWord();
     if (match) {
-      match.sendFinal(score);
+      match.sendFinal(wordSubmission.score);
       // If the friend's own time is not up yet, wait a little for their final score.
       if (!rivalDone) rivalTimer = window.setTimeout(() => settleRival('silent'), RIVAL_WAIT_MS);
       else closeMatch(false);
@@ -409,7 +407,7 @@ export function startApp(defaultLanguage: Language): void {
       const report = {
         kind: roundController.lastKind,
         lang: settings.lang,
-        words: found,
+        words: [...wordSubmission.foundWords],
         botScore: rivalScore,
       };
       submitRound(guest, report).catch(() => {});
@@ -432,15 +430,15 @@ export function startApp(defaultLanguage: Language): void {
         ? t(lang, 'matchWaitingResult')
         : rivalDone === 'left'
           ? t(lang, 'friendLeft')
-          : t(lang, won[outcome(score, rivalScore)]);
+          : t(lang, won[outcome(wordSubmission.score, rivalScore)]);
     } else if (result.kind === 'bot') {
-      title = t(lang, score > rivalScore ? 'youWin' : score < rivalScore ? 'botWins' : 'draw');
+      title = t(lang, wordSubmission.score > rivalScore ? 'youWin' : wordSubmission.score < rivalScore ? 'botWins' : 'draw');
     } else if (result.timeUp) {
       title = t(lang, 'timeUp');
     }
     ui.resultTitle.textContent = title;
     ui.resultTitle.hidden = !title;
-    ui.resultScore.textContent = String(score);
+    ui.resultScore.textContent = String(wordSubmission.score);
     ui.resultBot.textContent = String(rivalScore);
     ui.resultBotLabel.textContent = versusPlayer(result.kind) ? rivalName : t(lang, 'bot');
     ui.resultBotBox.hidden = result.kind === 'solo';
@@ -520,31 +518,26 @@ export function startApp(defaultLanguage: Language): void {
   }
 
   function submitWord(): void {
-    if (tracker.status() === 'empty') return;
-    if (roundController.round?.kind === 'pvp') {
-      claimWord();
+    const outcome = wordSubmission.submit();
+    if (outcome.type === 'ignored' || outcome.type === 'claim') return;
+    if (outcome.type === 'invalid') {
+      showToast(t(settings.lang, wordStatusKey(outcome.reason)), 'bad');
       return;
     }
-    handleResult(tracker.submit());
-    render();
-  }
 
-  /** Online: the server scores a submitted word unless the other player claimed it first. */
-  function claimWord(): void {
-    const status = tracker.status();
-    if (pendingClaim !== undefined || status === 'empty') return;
-    const resolved = tracker.resolved;
-    if (status !== 'valid' || !resolved) {
-      showToast(t(settings.lang, wordStatusKey(status)), 'bad');
-      return;
-    }
-    pendingClaim = ++claimId;
-    online.send({
-      type: 'word',
-      id: pendingClaim,
-      tiles: tracker.items.map((item) => (isTile(item) ? item.seq : null)),
-      word: resolved,
-    });
+    match?.sendScore(outcome.score);
+    if (outcome.items.includes(HAND_JOKER)) jokers--;
+    const tiles = outcome.items.filter(isTile);
+    const at = floatPosition(
+      tiles.map((tile) => tile.body.position),
+      ui.fieldWrap.clientWidth,
+      ui.fieldWrap.clientHeight,
+    );
+    game.removeTiles(tiles);
+    showScoreFloat(ui.fieldWrap, at, pointsText(outcome.points), outcome.word);
+    sounds.play('success');
+    bumpScore(ui.vsYouScore);
+    render();
   }
 
   /** Online: tells the other player which tiles are in the word being built, when they change. */
@@ -565,7 +558,7 @@ export function startApp(defaultLanguage: Language): void {
   /** Closes the connection; the server counts it as leaving the match. */
   function leaveServer(): void {
     online.leave();
-    pendingClaim = undefined;
+    wordSubmission.cancelPending();
   }
 
   function handleServer(message: ServerMessage): void {
@@ -621,8 +614,7 @@ export function startApp(defaultLanguage: Language): void {
         break;
       case 'rejected':
         if (message.id !== undefined) {
-          if (message.id !== pendingClaim) break;
-          pendingClaim = undefined;
+          if (!wordSubmission.handleRejected(message.id)) break;
         }
         showToast(
           t(
@@ -640,7 +632,7 @@ export function startApp(defaultLanguage: Language): void {
         render();
         break;
       case 'end': {
-        score = message.you;
+        wordSubmission.setAuthoritativeScore(message.you);
         rivalScore = message.opponent;
         const key =
           message.reason === 'left'
@@ -665,8 +657,6 @@ export function startApp(defaultLanguage: Language): void {
       ui.fieldWrap.clientWidth,
       ui.fieldWrap.clientHeight,
     );
-    tracker.markUsed(message.word);
-    score = message.you;
     rivalScore = message.opponent;
     jokers = message.stars;
     const word = message.word.toUpperCase();
@@ -708,7 +698,7 @@ export function startApp(defaultLanguage: Language): void {
       resolved: tracker.resolved,
     });
     if (remaining !== undefined) {
-      hud.renderBar(remaining, score, rivalScore, settings.theme, settings.lang);
+      hud.renderBar(remaining, wordSubmission.score, rivalScore, settings.theme, settings.lang);
     }
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
     sendPicks();
