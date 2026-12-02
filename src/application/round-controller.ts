@@ -21,8 +21,10 @@ export class RoundController {
   private _lastKind: RoundKind = 'solo';
 
   constructor(
-    private readonly schedule: (callback: () => void, delay: number) => ReturnType<typeof setTimeout> = (callback, delay) =>
-      setTimeout(callback, delay),
+    private readonly schedule: (
+      callback: () => void,
+      delay: number,
+    ) => ReturnType<typeof setTimeout> = (callback, delay) => setTimeout(callback, delay),
     private readonly cancel: (id: ReturnType<typeof setTimeout>) => void = (id) => clearTimeout(id),
   ) {}
 
