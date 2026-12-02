@@ -119,9 +119,7 @@ export class WordSubmissionController<
   handleClaimed(message: ServerWordClaim): ClaimedWordResolution<T> {
     this.tracker.markUsed(message.word);
     const matchedPendingClaim =
-      message.by === 'you' &&
-      message.id !== undefined &&
-      message.id === this.pendingClaimId;
+      message.by === 'you' && message.id !== undefined && message.id === this.pendingClaimId;
 
     let items: T[];
     if (message.by === 'you') {
