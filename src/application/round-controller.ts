@@ -22,8 +22,8 @@ export class RoundController {
 
   constructor(
     private readonly schedule: (callback: () => void, delay: number) => number = (callback, delay) =>
-      window.setTimeout(callback, delay),
-    private readonly cancel: (id: number) => void = (id) => window.clearTimeout(id),
+      setTimeout(callback, delay),
+    private readonly cancel: (id: number) => void = (id) => clearTimeout(id),
   ) {}
 
   get snapshot(): RoundState {
