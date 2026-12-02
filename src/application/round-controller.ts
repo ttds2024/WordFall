@@ -72,7 +72,7 @@ export class RoundController {
     return true;
   }
 
-  /** Advances play time, or checks the synchronized wall clock for a friend match. */
+  /** Advances play time, or checks the synchronized wall clock for an online round. */
   advance(elapsedMs: number): boolean {
     const state = this.state;
     return this.isActive(state) && state.phase !== 'paused' && state.timer.advance(elapsedMs);
