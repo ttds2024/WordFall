@@ -1,4 +1,9 @@
-import type { Match } from '../backend/match';
+export interface MatchSession {
+  sendScore(score: number): void;
+  sendFinal(score: number): void;
+  leave(): void;
+  close(): void;
+}
 
 export type RivalCompletion = 'final' | 'left' | 'silent';
 
@@ -22,7 +27,7 @@ export interface MatchControllerOptions {
  * WebSocket PvP, or round mechanics.
  */
 export class MatchController {
-  private match: Match | undefined;
+  private match: MatchSession | undefined;
   private opponent = '';
   private done: RivalCompletion | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -52,7 +57,7 @@ export class MatchController {
     return this.done;
   }
 
-  attach(match: Match, opponentName: string): void {
+  attach(match: MatchSession, opponentName: string): void {
     this.close(true);
     this.match = match;
     this.opponent = opponentName;
