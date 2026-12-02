@@ -15,7 +15,7 @@ function setup(matchActive = false) {
     bot: { start: (enabled) => events.push(`bot.start:${enabled}`), stop: () => events.push('bot.stop') },
     words: { reset: () => events.push('words.reset'), score: 17 },
     match: {
-      active: matchActive,
+      active: () => matchActive,
       resetRound: () => events.push('match.reset'),
       finishLocal: (score) => events.push(`match.finish:${score}`),
       close: (leaving) => events.push(`match.close:${leaving}`),
@@ -26,7 +26,8 @@ function setup(matchActive = false) {
     leaveServer: () => events.push('server.leave'),
     clearWord: () => events.push('word.clear'),
     menuCloseVisible: () => true,
-    showMenu: () => events.push('menu.show'),
+    setMenu: (visible) => events.push(visible ? 'menu.show' : 'menu.hide'),
+    hideMenuClose: () => events.push('menu.close.hide'),
     hideMenu: () => events.push('menu.hide'),
     setJokers: (count) => events.push(`jokers:${count}`),
     resetRivalScore: () => events.push('rival.reset'),
@@ -46,7 +47,7 @@ describe('RoundLifecycleController', () => {
     expect(events).toEqual([
       'server.leave', 'match.close:true', 'match.reset', 'words.reset', 'jokers:1',
       'bot.stop', 'rival.reset', 'bot.start:true', 'mode:bot', 'game.stop',
-      'game.reset:en:42', 'menu.show', 'game.start',
+      'game.reset:en:42', 'menu.hide', 'game.start',
     ]);
   });
 
