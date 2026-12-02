@@ -11,7 +11,7 @@ import { OnlineLobbyController } from './application/online-lobby-controller';
 import { GameHud, type DictionaryState, wordStatusKey } from './presentation/game-hud';
 import { Dictionary } from './core/dictionary';
 import { RoundTimer, type RoundKind } from './core/round';
-import { wordMultiplier } from './core/scoring';
+import { scoreWord, wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
 import { WordTracker, type SubmitResult } from './core/word-tracker';
 import { Game } from './game/game';
@@ -265,11 +265,16 @@ export function startApp(defaultLanguage: Language): void {
     },
   });
 
-  botController = new BotController(game, () => dictionary, {
-    isUsed: (word) => tracker.isUsed(word),
-    markUsed: (word) => tracker.markUsed(word),
-    removeFromWord: (tiles) => tracker.remove(tiles),
-    onScore(tiles, word, points) {
+  botController = new BotController(
+    game,
+    () => dictionary,
+    {
+      isUsed: (word) => tracker.isUsed(word),
+      markUsed: (word) => tracker.markUsed(word),
+      removeFromWord: (tiles) => tracker.remove(tiles),
+    },
+    {
+      onScore(tiles, word, points) {
       const at = floatPosition(
         tiles.map((tile) => tile.body.position),
         ui.fieldWrap.clientWidth,
@@ -279,15 +284,16 @@ export function startApp(defaultLanguage: Language): void {
       showScoreFloat(ui.fieldWrap, at, `🤖 ${pointsText(points)}`, word, 'bot');
       bumpScore(ui.vsBotScore);
     },
-    onMiss(tiles, word) {
-      const at = floatPosition(
-        tiles.map((tile) => tile.body.position),
-        ui.fieldWrap.clientWidth,
-        ui.fieldWrap.clientHeight,
-      );
-      showScoreFloat(ui.fieldWrap, at, t(settings.lang, 'botMissed'), word, 'bot');
+      onMiss(tiles, word) {
+        const at = floatPosition(
+          tiles.map((tile) => tile.body.position),
+          ui.fieldWrap.clientWidth,
+          ui.fieldWrap.clientHeight,
+        );
+        showScoreFloat(ui.fieldWrap, at, t(settings.lang, 'botMissed'), word, 'bot');
+      },
     },
-  });
+  );
 
   function handleResult(result: SubmitResult<WordItem> | undefined): boolean {
     if (!result) return false;
@@ -754,6 +760,21 @@ export function startApp(defaultLanguage: Language): void {
     render();
   }
 
+  const settingsDialog = new SettingsDialogController({
+    dialog: ui.dialog,
+    settings,
+    sounds,
+    storage,
+    applyTheme,
+    onLanguageChange(lang) {
+      // New letters and words: a paused round cannot go on.
+      dropRound();
+      game.reset(lang);
+      translate();
+      void loadWords();
+    },
+  });
+
   ui.menuSettings.addEventListener('click', settingsDialog.open);
   ui.menuButton.addEventListener('click', pauseRound);
   ui.jokerButton.addEventListener('click', useJoker);
@@ -794,21 +815,6 @@ export function startApp(defaultLanguage: Language): void {
   function applyTheme(): void {
     hud.applyTheme(settings.theme, (theme) => game.setTheme(theme));
   }
-
-  const settingsDialog = new SettingsDialogController({
-    dialog: ui.dialog,
-    settings,
-    sounds,
-    storage,
-    applyTheme,
-    onLanguageChange(lang) {
-      // New letters and words: a paused round cannot go on.
-      dropRound();
-      game.reset(lang);
-      translate();
-      void loadWords();
-    },
-  });
 
   applyTheme();
   translate();
