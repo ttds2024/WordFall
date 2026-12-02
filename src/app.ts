@@ -12,6 +12,7 @@ import { ResultDialog } from './presentation/result-dialog';
 import { getAppElements } from './presentation/app-elements';
 import { GameKeyboardController } from './application/game-keyboard-controller';
 import { DictionaryLoader } from './application/dictionary-loader';
+import { OnlineGameMessageController } from './application/online-game-message-controller';
 import { Dictionary } from './core/dictionary';
 import { type RoundKind } from './core/round';
 import { RoundController } from './application/round-controller';
@@ -156,6 +157,77 @@ export function startApp(defaultLanguage: Language): void {
     onDisconnected() {
       if (roundController.round?.kind === 'pvp') endRound(t(settings.lang, 'connectionLost'));
       else online.showLobby(t(settings.lang, 'offline'));
+    },
+  });
+
+  const onlineMessages = new OnlineGameMessageController({
+    waiting: () => online.showLobby(t(settings.lang, 'searching'), false),
+    room: (code) => online.showLobby(t(settings.lang, 'roomOpen'), false, code),
+    error: (reason) => {
+      leaveServer();
+      online.showLobby(
+        t(
+          settings.lang,
+          reason === 'noRoom' ? 'noRoom' : reason === 'language' ? 'roomLanguage' : 'offline',
+        ),
+      );
+    },
+    start: (message) => {
+      onlineRivalName = message.opponent || t(settings.lang, 'opponent');
+      if (ui.online.open) ui.online.close('started');
+      resultDialog.close();
+      startRound('pvp', { seed: message.seed, delay: 0 });
+      jokers = message.stars;
+      render();
+    },
+    pick: (tiles) => {
+      const picked = new Set(tiles);
+      for (const tile of game.tiles()) tile.bot = picked.has(tile.seq);
+    },
+    star: (message) => {
+      jokers = message.stars;
+      game.removeTiles(game.tilesBySeq([message.tile]));
+      if (message.by === 'you') {
+        sounds.play('clicked');
+        bumpScore(ui.jokerButton);
+      }
+      render();
+    },
+    hat: (tiles) => {
+      game.changeLetters(tiles);
+      render();
+    },
+    claimed: onClaimed,
+    rejected: (message) => {
+      if (message.id !== undefined && !wordSubmission.handleRejected(message.id)) return;
+      showToast(
+        t(
+          settings.lang,
+          message.reason === 'taken'
+            ? 'tooSlow'
+            : message.reason === 'used'
+              ? 'statusUsed'
+              : message.reason === 'full'
+                ? 'jokersFull'
+                : 'statusUnknown',
+        ),
+        'bad',
+      );
+      render();
+    },
+    end: (message) => {
+      wordSubmission.setAuthoritativeScore(message.you);
+      rivalScore = message.opponent;
+      const key =
+        message.reason === 'left'
+          ? 'opponentLeft'
+          : wordSubmission.score > rivalScore
+            ? 'youWin'
+            : wordSubmission.score < rivalScore
+              ? 'opponentWins'
+              : 'draw';
+      leaveServer();
+      endRound(t(settings.lang, key));
     },
   });
 
@@ -498,91 +570,7 @@ export function startApp(defaultLanguage: Language): void {
   }
 
   function handleServer(message: ServerMessage): void {
-    switch (message.type) {
-      case 'waiting':
-        online.showLobby(t(settings.lang, 'searching'), false);
-        break;
-      case 'room':
-        online.showLobby(t(settings.lang, 'roomOpen'), false, message.code);
-        break;
-      case 'error':
-        leaveServer();
-        online.showLobby(
-          t(
-            settings.lang,
-            message.reason === 'noRoom'
-              ? 'noRoom'
-              : message.reason === 'language'
-                ? 'roomLanguage'
-                : 'offline',
-          ),
-        );
-        break;
-      case 'start':
-        onlineRivalName = message.opponent || t(settings.lang, 'opponent');
-        if (ui.online.open) ui.online.close('started');
-        resultDialog.close();
-        startRound('pvp', { seed: message.seed, delay: 0 });
-        jokers = message.stars;
-        render();
-        break;
-      case 'pick': {
-        const picked = new Set(message.tiles);
-        for (const tile of game.tiles()) tile.bot = picked.has(tile.seq);
-        break;
-      }
-      case 'star':
-        jokers = message.stars;
-        game.removeTiles(game.tilesBySeq([message.tile]));
-        if (message.by === 'you') {
-          sounds.play('clicked');
-          bumpScore(ui.jokerButton);
-        }
-        render();
-        break;
-      case 'hat':
-        // The other player's magic hat: the same letters change here.
-        game.changeLetters(message.tiles);
-        render();
-        break;
-      case 'claimed':
-        onClaimed(message);
-        break;
-      case 'rejected':
-        if (message.id !== undefined) {
-          if (!wordSubmission.handleRejected(message.id)) break;
-        }
-        showToast(
-          t(
-            settings.lang,
-            message.reason === 'taken'
-              ? 'tooSlow'
-              : message.reason === 'used'
-                ? 'statusUsed'
-                : message.reason === 'full'
-                  ? 'jokersFull'
-                  : 'statusUnknown',
-          ),
-          'bad',
-        );
-        render();
-        break;
-      case 'end': {
-        wordSubmission.setAuthoritativeScore(message.you);
-        rivalScore = message.opponent;
-        const key =
-          message.reason === 'left'
-            ? 'opponentLeft'
-            : wordSubmission.score > rivalScore
-              ? 'youWin'
-              : wordSubmission.score < rivalScore
-                ? 'opponentWins'
-                : 'draw';
-        leaveServer();
-        endRound(t(settings.lang, key));
-        break;
-      }
-    }
+    onlineMessages.handle(message);
   }
 
   /** A word scored online, by either player: its tiles leave both fields. */
