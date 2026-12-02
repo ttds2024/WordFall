@@ -35,8 +35,9 @@ describe('BotController', () => {
   it('stops an active attempt when one of its tiles changes', () => {
     const first = tile('C', 0);
     const second = tile('A', 1);
-    const game = { tiles: vi.fn(() => [first, second]) } as unknown as Game;
-    const dictionary = { all: ['ca'], has: () => true } as unknown as Dictionary;
+    const third = tile('T', 2);
+    const game = { tiles: vi.fn(() => [first, second, third]) } as unknown as Game;
+    const dictionary = { all: ['cat'], has: () => true } as unknown as Dictionary;
     const controller = new BotController(game, () => dictionary, {
       isUsed: () => false,
       markUsed: () => undefined,
@@ -48,5 +49,6 @@ describe('BotController', () => {
     controller.invalidate([first]);
     expect(first.bot).toBe(false);
     expect(second.bot).toBe(false);
+    expect(third.bot).toBe(false);
   });
 });
