@@ -36,7 +36,7 @@ describe('RoundController state machine', () => {
     vi.useFakeTimers();
     const onStart = vi.fn();
     const controller = new RoundController();
-    controller.start('match', { seed: 42, delay: 500 }, onStart);
+    controller.start('pvp', { seed: 42, delay: 500 }, onStart);
     expect(controller.snapshot.phase).toBe('scheduled');
     controller.drop();
     vi.advanceTimersByTime(500);
@@ -48,7 +48,7 @@ describe('RoundController state machine', () => {
     vi.useFakeTimers();
     const onStart = vi.fn();
     const controller = new RoundController();
-    controller.start('match', { seed: 42, delay: 500 }, onStart);
+    controller.start('pvp', { seed: 42, delay: 500 }, onStart);
     vi.advanceTimersByTime(500);
     expect(controller.snapshot.phase).toBe('running');
     expect(onStart).toHaveBeenCalledOnce();
