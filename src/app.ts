@@ -12,6 +12,7 @@ import { Dictionary } from './core/dictionary';
 import { type RoundKind } from './core/round';
 import { RoundController } from './application/round-controller';
 import { MatchController } from './application/match-controller';
+import { MatchResultController } from './application/match-result-controller';
 import { wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
 import { WordTracker } from './core/word-tracker';
@@ -147,6 +148,7 @@ export function startApp(defaultLanguage: Language): void {
   // The other side's score: the bot's, or the friend's in a match.
   let rivalScore = 0;
   let onlineRivalName = '';
+  const matchResultController = new MatchResultController();
   const matchController = new MatchController({
     isRoundActive: () => Boolean(roundController.round),
     onScore(points) {
@@ -414,36 +416,23 @@ export function startApp(defaultLanguage: Language): void {
   function renderResult(): void {
     if (!result) return;
     const lang = settings.lang;
-    let title = '';
-    if (result.title) {
-      title = result.title;
-    } else if (result.kind === 'match') {
-      const won = { win: 'youWin', loss: 'friendWins', draw: 'draw' } as const;
-      title = !matchController.rivalDone
-        ? t(lang, 'matchWaitingResult')
-        : matchController.rivalDone === 'left'
-          ? t(lang, 'friendLeft')
-          : t(lang, won[outcome(wordSubmission.score, rivalScore)]);
-    } else if (result.kind === 'bot') {
-      title = t(
-        lang,
-        wordSubmission.score > rivalScore
-          ? 'youWin'
-          : wordSubmission.score < rivalScore
-            ? 'botWins'
-            : 'draw',
-      );
-    } else if (result.timeUp) {
-      title = t(lang, 'timeUp');
-    }
+    const view = matchResultController.build({
+      kind: result.kind,
+      timeUp: result.timeUp,
+      title: result.title,
+      playerScore: wordSubmission.score,
+      rivalScore,
+      rivalCompletion: result.kind === 'match' ? matchController.rivalDone : undefined,
+    });
+    const title = view.title ?? (view.titleKey ? t(lang, view.titleKey) : '');
     ui.resultTitle.textContent = title;
     ui.resultTitle.hidden = !title;
-    ui.resultScore.textContent = String(wordSubmission.score);
-    ui.resultBot.textContent = String(rivalScore);
+    ui.resultScore.textContent = String(view.playerScore);
+    ui.resultBot.textContent = String(view.rivalScore);
     const opponentName = result.kind === 'match' ? matchController.opponentName : onlineRivalName;
     ui.resultBotLabel.textContent = versusPlayer(result.kind) ? opponentName : t(lang, 'bot');
-    ui.resultBotBox.hidden = result.kind === 'solo';
-    ui.resultAgain.textContent = t(lang, result.kind === 'match' ? 'newMatch' : 'playAgain');
+    ui.resultBotBox.hidden = !view.showOpponent;
+    ui.resultAgain.textContent = t(lang, view.againKey);
   }
 
   /** Hangs up the match, telling the friend if we are walking out on it. */
