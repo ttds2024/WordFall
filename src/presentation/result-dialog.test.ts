@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { RoundResultView } from '../application/match-result-controller';
+import type { RoundResultView } from '../application/round-result-controller';
 import { ResultDialog } from './result-dialog';
 
 function createDialog() {
