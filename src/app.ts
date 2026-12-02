@@ -143,7 +143,6 @@ export function startApp(defaultLanguage: Language): void {
   let jokers = 0;
   let toastTimer = 0;
   const roundController = new RoundController();
-  /** The kind of the last round started, for "Play again". */
   /** The finished round the result window is showing. */
   let result: { kind: RoundKind; timeUp: boolean; title?: string } | undefined;
   let dictionary: Dictionary | undefined;
@@ -324,7 +323,6 @@ export function startApp(defaultLanguage: Language): void {
     ui.vsRivalInitial.textContent = rivalName.charAt(0).toUpperCase();
     ui.vsAvatar.textContent = (auth.name() ?? t(settings.lang, 'you')).charAt(0).toUpperCase();
     sentPicks = '';
-    tracker.reset();
     game.stop();
     game.reset(settings.lang, start?.seed);
     ui.menuClose.hidden = true;
@@ -637,7 +635,7 @@ export function startApp(defaultLanguage: Language): void {
         const key =
           message.reason === 'left'
             ? 'opponentLeft'
-             : wordSubmission.score > rivalScore
+            : wordSubmission.score > rivalScore
               ? 'youWin'
               : wordSubmission.score < rivalScore
                 ? 'opponentWins'
