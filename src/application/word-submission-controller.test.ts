@@ -1,0 +1,147 @@
+import { describe, expect, it, vi } from 'vitest';
+import { Dictionary } from '../core/dictionary';
+import { WordTracker } from '../core/word-tracker';
+import { WordSubmissionController, type WordClaim } from './word-submission-controller';
+import type { ServerMessage } from '../net/protocol';
+
+interface Item {
+  letter: string;
+  seq?: number;
+  kind?: string;
+}
+
+const dictionary = new Dictionary(['cat', 'dog', 'zoo']);
+const makeController = (online = false) => {
+  const tracker = new WordTracker<Item>(dictionary);
+  const sendClaim = vi.fn<(claim: WordClaim) => void>();
+  const controller = new WordSubmissionController(tracker, {
+    isOnline: () => online,
+    sendClaim,
+    tileSequence: (item) => item.seq,
+  });
+  return { controller, tracker, sendClaim };
+};
+const addWord = (tracker: WordTracker<Item>, word: string) => {
+  for (const [index, letter] of [...word].entries()) tracker.add({ letter, seq: index + 1 });
+};
+
+describe('WordSubmissionController', () => {
+  it('scores a locally submitted word and records it for the round report', () => {
+    const { controller, tracker } = makeController();
+    addWord(tracker, 'cat');
+
+    expect(controller.submit()).toMatchObject({
+      type: 'scored',
+      word: 'CAT',
+      points: 300,
+      multiplier: 1,
+      score: 300,
+    });
+    expect(controller.foundWords).toEqual([{ word: 'CAT', multiplier: 1 }]);
+    expect(controller.score).toBe(300);
+    expect(tracker.word).toBe('');
+  });
+
+  it('applies the word multiplier and does not change score for invalid words', () => {
+    const { controller, tracker } = makeController();
+    tracker.add({ letter: 'C', seq: 1, kind: 'double' });
+    tracker.add({ letter: 'A', seq: 2 });
+    tracker.add({ letter: 'T', seq: 3 });
+
+    expect(controller.submit()).toMatchObject({ type: 'scored', points: 600, multiplier: 2 });
+    addWord(tracker, 'xyz');
+    expect(controller.submit()).toEqual({ type: 'invalid', reason: 'unknown' });
+    expect(controller.score).toBe(600);
+    expect(controller.foundWords).toHaveLength(1);
+  });
+
+  it('sends an online claim without scoring locally and blocks duplicate submissions', () => {
+    const { controller, tracker, sendClaim } = makeController(true);
+    addWord(tracker, 'cat');
+
+    expect(controller.submit()).toEqual({
+      type: 'claim',
+      claim: { id: 1, tiles: [1, 2, 3], word: 'cat' },
+    });
+    expect(sendClaim).toHaveBeenCalledWith({ id: 1, tiles: [1, 2, 3], word: 'cat' });
+    expect(controller.score).toBe(0);
+    expect(controller.pending).toBe(1);
+    expect(controller.submit()).toEqual({ type: 'ignored' });
+  });
+
+  it('ignores a stale rejection and releases the pending claim on a matching rejection', () => {
+    const { controller, tracker } = makeController(true);
+    addWord(tracker, 'cat');
+    controller.submit();
+
+    expect(controller.handleRejected(99)).toBe(false);
+    expect(controller.pending).toBe(1);
+    expect(controller.handleRejected(1)).toBe(true);
+    expect(controller.pending).toBeUndefined();
+  });
+
+  it('applies a server claim by the player and accepts authoritative scores', () => {
+    const { controller, tracker } = makeController(true);
+    addWord(tracker, 'cat');
+    controller.submit();
+
+    const message = {
+      type: 'claimed',
+      by: 'you',
+      id: 1,
+      word: 'CAT',
+      tiles: [1, 2, 3],
+      points: 300,
+      you: 300,
+      opponent: 100,
+      stars: 2,
+    } satisfies Extract<ServerMessage, { type: 'claimed' }>;
+
+    expect(controller.handleClaimed(message)).toMatchObject({
+      by: 'you',
+      matchedPendingClaim: true,
+      score: 300,
+      opponentScore: 100,
+      stars: 2,
+    });
+    expect(tracker.word).toBe('');
+    expect(controller.pending).toBeUndefined();
+    expect(controller.score).toBe(300);
+  });
+
+  it('removes only the opponent claimed tiles from the word being built', () => {
+    const { controller, tracker } = makeController(true);
+    addWord(tracker, 'cat');
+
+    const message = {
+      type: 'claimed',
+      by: 'opponent',
+      word: 'DOG',
+      tiles: [2],
+      points: 300,
+      you: 50,
+      opponent: 300,
+      stars: 1,
+    } satisfies Extract<ServerMessage, { type: 'claimed' }>;
+
+    const result = controller.handleClaimed(message);
+    expect(result.items.map((item) => item.seq)).toEqual([2]);
+    expect(tracker.word).toBe('CT');
+    expect(controller.score).toBe(50);
+  });
+
+  it('cancels pending work and resets round scoring without reusing claim IDs', () => {
+    const { controller, tracker } = makeController(true);
+    addWord(tracker, 'cat');
+    controller.submit();
+    controller.cancelPending();
+    controller.reset();
+    expect(controller.pending).toBeUndefined();
+    expect(controller.score).toBe(0);
+    expect(controller.foundWords).toEqual([]);
+    expect(tracker.word).toBe('');
+
+    addWord(tracker, 'dog');
+    expect(controller.submit()).toMatchObject({ type: 'claim', claim: { id: 2 } });
+  });
+});
