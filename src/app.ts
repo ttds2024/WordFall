@@ -5,10 +5,10 @@ import { defaultName, loadGuest, saveGuest } from './backend/guest';
 import { outcome, type Match, type MatchStart } from './backend/match';
 import { setupMatch } from './backend/match-ui';
 import type { FoundWord } from './backend/rounds';
-import { BOT_ACCURACY, BOT_THINK_MS, BotClock, findWord, pickMiss } from './core/bot';
+import { BotController } from './application/bot-controller';
 import { Dictionary } from './core/dictionary';
 import { ROUND_MS, RoundTimer, type RoundKind } from './core/round';
-import { scoreWord, wordMultiplier } from './core/scoring';
+import { wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
 import { WordTracker, type SubmitResult, type WordStatus } from './core/word-tracker';
 import { Game } from './game/game';
@@ -184,9 +184,7 @@ export function startApp(defaultLanguage: Language): void {
       settleRival('left');
     },
   });
-  // The bot, when playing against one: when it next tries, and the try in progress.
-  let botClock: BotClock | undefined;
-  let botTry: { tiles: Tile[]; correct: boolean; word: string; wait: number } | undefined;
+  let botController: BotController | undefined;
   // Online on a shared field: the connection to the server (the other player's name and score are
   // rivalName and rivalScore), the
   // word claim waiting for the server's answer, and the picks last shown to the other player.
@@ -235,7 +233,7 @@ export function startApp(defaultLanguage: Language): void {
     onSpell(hat, changed) {
       if (changed.length === 0) return;
       // The bot's word is not what it picked any more: it gives up on it.
-      if (botTry?.tiles.some((tile) => changed.includes(tile))) stopBot();
+      botController?.invalidate(changed);
       // Online the other player's letters change too.
       if (round?.kind === 'pvp')
         server?.send({ type: 'hat', hat, tiles: changed.map((tile) => tile.seq) });
@@ -248,8 +246,32 @@ export function startApp(defaultLanguage: Language): void {
         endRound();
         return;
       }
-      updateBot(elapsed);
+      botController?.update(elapsed);
       render();
+    },
+  });
+
+  botController = new BotController(game, () => dictionary, {
+    isUsed: (word) => tracker.isUsed(word),
+    markUsed: (word) => tracker.markUsed(word),
+    removeFromWord: (tiles) => tracker.remove(tiles),
+    onScore(tiles, word, points) {
+      const at = floatPosition(
+        tiles.map((tile) => tile.body.position),
+        ui.fieldWrap.clientWidth,
+        ui.fieldWrap.clientHeight,
+      );
+      rivalScore += points;
+      showScoreFloat(ui.fieldWrap, at, `🤖 ${pointsText(points)}`, word, 'bot');
+      bumpScore(ui.vsBotScore);
+    },
+    onMiss(tiles, word) {
+      const at = floatPosition(
+        tiles.map((tile) => tile.body.position),
+        ui.fieldWrap.clientWidth,
+        ui.fieldWrap.clientHeight,
+      );
+      showScoreFloat(ui.fieldWrap, at, t(settings.lang, 'botMissed'), word, 'bot');
     },
   });
 
@@ -281,91 +303,13 @@ export function startApp(defaultLanguage: Language): void {
   }
 
   /** Advances the bot: starts a try when it is due, and checks the word once it has "thought". */
-  function updateBot(ms: number): void {
-    if (!botClock || !dictionary) return;
-    if (botTry) {
-      botTry.wait -= ms;
-      if (botTry.wait <= 0) finishBotTry();
-    } else if (botClock.advance(ms)) {
-      startBotTry(dictionary);
-    }
-  }
-
-  /**
-   * The bot picks letters from the field (never a star, a ghost, a magic hat, a bad pumpkin or a green one): a real word not found
-   * yet with probability BOT_ACCURACY, otherwise letters that spell nothing. It goes for letters
-   * the player has not picked first; only if those give it nothing does it take the player's.
-   */
-  function startBotTry(words: Dictionary): void {
-    const letterTiles = game
-      .tiles()
-      .filter((tile) => tile.kind === 'pumpkin' || tile.kind === 'double');
-    const correct = Math.random() < BOT_ACCURACY;
-    const free = letterTiles.filter((tile) => !tile.selected);
-    const pick =
-      pickTiles(free, words, correct) ??
-      (free.length < letterTiles.length ? pickTiles(letterTiles, words, correct) : undefined);
-    if (!pick) return;
-    // Letters it takes from the player's word leave that word.
-    const taken = pick.tiles.filter((tile) => tile.selected);
-    for (const tile of taken) tile.selected = false;
-    tracker.remove(taken);
-    for (const tile of pick.tiles) tile.bot = true;
-    botTry = {
-      tiles: pick.tiles,
-      correct: pick.correct,
-      word: pick.tiles.map((t) => t.letter).join(''),
-      wait: BOT_THINK_MS,
-    };
-  }
-
-  /** The bot's letters from these tiles: a word if it should be right and can be, else a miss. */
-  function pickTiles(
-    tiles: Tile[],
-    words: Dictionary,
-    tryWord: boolean,
-  ): { tiles: Tile[]; correct: boolean } | undefined {
-    const letters = tiles.map((tile) => tile.letter);
-    const word = tryWord ? findWord(letters, words.all, (w) => tracker.isUsed(w)) : undefined;
-    const picks = word ?? pickMiss(letters, (w) => words.has(w));
-    return picks && { tiles: picks.map((i) => tiles[i]!), correct: word !== undefined };
-  }
-
-  function finishBotTry(): void {
-    if (!botTry) return;
-    const { tiles, correct, word } = botTry;
-    botTry = undefined;
-    for (const tile of tiles) tile.bot = false;
-    // A bomb may have taken some of its letters meanwhile.
-    const onField = game.tiles();
-    if (!tiles.every((tile) => onField.includes(tile))) return;
-    const at = floatPosition(
-      tiles.map((tile) => tile.body.position),
-      ui.fieldWrap.clientWidth,
-      ui.fieldWrap.clientHeight,
-    );
-    // The player may have found the same word while the bot was thinking.
-    if (correct && !tracker.isUsed(word)) {
-      const multiplier = wordMultiplier(tiles);
-      const points = scoreWord(word) * multiplier;
-      rivalScore += points;
-      tracker.markUsed(word);
-      game.removeTiles(tiles);
-      showScoreFloat(ui.fieldWrap, at, `🤖 ${pointsText(points)}`, word, 'bot');
-      bumpScore(ui.vsBotScore);
-    } else {
-      showScoreFloat(ui.fieldWrap, at, t(settings.lang, 'botMissed'), word, 'bot');
-    }
-  }
-
   /** Whether the other side of a round of this kind is a person, shown by name and initial. */
   function versusPlayer(kind: RoundKind): boolean {
     return kind === 'match' || kind === 'pvp';
   }
 
   function stopBot(): void {
-    for (const tile of botTry?.tiles ?? []) tile.bot = false;
-    botTry = undefined;
+    botController?.stop();
   }
 
   /**
@@ -386,7 +330,7 @@ export function startApp(defaultLanguage: Language): void {
     jokers = START_JOKERS;
     stopBot();
     rivalScore = 0;
-    botClock = kind === 'bot' ? new BotClock() : undefined;
+    botController?.start(kind === 'bot');
     // Against the bot or a friend the top bar also shows their score, under their name.
     document.getElementById('app')!.dataset.mode = kind;
     ui.vsBotLabel.textContent = versusPlayer(kind) ? rivalName : t(settings.lang, 'bot');
