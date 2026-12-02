@@ -185,9 +185,8 @@ export function startApp(defaultLanguage: Language): void {
     },
   });
   let botController: BotController | undefined;
-  // Online on a shared field: the connection to the server (the other player's name and score are
-  // rivalName and rivalScore), the
-  // word claim waiting for the server's answer, and the picks last shown to the other player.
+  // Online on a shared field: the other player's name and score, the pending word claim,
+  // and the picks last shown to the other player.
     let pendingClaim: number | undefined;
   let claimId = 0;
   let sentPicks = '';
@@ -508,7 +507,7 @@ export function startApp(defaultLanguage: Language): void {
     }
     // Online the server hands out stars, so both players cannot take the same one.
     if (round?.kind === 'pvp') {
-      server?.send({ type: 'star', tile: tile.seq });
+      online.send({ type: 'star', tile: tile.seq });
       return;
     }
     game.removeTiles([tile]);
@@ -560,7 +559,7 @@ export function startApp(defaultLanguage: Language): void {
       return;
     }
     pendingClaim = ++claimId;
-    server?.send({
+    online.send({
       type: 'word',
       id: pendingClaim,
       tiles: tracker.items.map((item) => (isTile(item) ? item.seq : null)),
