@@ -101,29 +101,44 @@ export function isServerMessage(value: unknown): value is ServerMessage {
     case 'room':
       return typeof value.code === 'string' && ROOM_CODE.test(value.code);
     case 'start':
-      return isInteger(value.seed, 0, 0xffff_ffff) &&
+      return (
+        isInteger(value.seed, 0, 0xffff_ffff) &&
         (value.lang === 'en' || value.lang === 'ru') &&
         isInteger(value.durationMs, 1, 3_600_000) &&
         typeof value.opponent === 'string' &&
         value.opponent.length <= 80 &&
-        isInteger(value.stars, 0, 3);
+        isInteger(value.stars, 0, 3)
+      );
     case 'pick':
     case 'hat':
       return isTileList(value.tiles);
     case 'star':
-      return (value.by === 'you' || value.by === 'opponent') &&
-        isInteger(value.tile) && isInteger(value.stars, 0, 3);
+      return (
+        (value.by === 'you' || value.by === 'opponent') &&
+        isInteger(value.tile) &&
+        isInteger(value.stars, 0, 3)
+      );
     case 'claimed':
-      return (value.by === 'you' || value.by === 'opponent') &&
+      return (
+        (value.by === 'you' || value.by === 'opponent') &&
         isOptionalId(value.id) &&
-        typeof value.word === 'string' && value.word.length > 0 && value.word.length <= 64 &&
+        typeof value.word === 'string' &&
+        value.word.length > 0 &&
+        value.word.length <= 64 &&
         isTileList(value.tiles) &&
-        isInteger(value.points) && isInteger(value.you) &&
-        isInteger(value.opponent) && isInteger(value.stars, 0, 3);
+        isInteger(value.points) &&
+        isInteger(value.you) &&
+        isInteger(value.opponent) &&
+        isInteger(value.stars, 0, 3)
+      );
     case 'rejected':
-      return isOptionalId(value.id) &&
-        (value.reason === 'taken' || value.reason === 'used' ||
-          value.reason === 'invalid' || value.reason === 'full');
+      return (
+        isOptionalId(value.id) &&
+        (value.reason === 'taken' ||
+          value.reason === 'used' ||
+          value.reason === 'invalid' ||
+          value.reason === 'full')
+      );
     case 'end':
       return isInteger(value.you) && isInteger(value.opponent) &&
         (value.reason === 'time' || value.reason === 'left');
