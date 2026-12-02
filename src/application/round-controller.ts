@@ -17,13 +17,13 @@ type ActiveRoundState = Extract<RoundState, { phase: 'scheduled' | 'running' | '
 /** Owns the round lifecycle; the discriminated union makes all lifecycle phases explicit. */
 export class RoundController {
   private state: RoundState = { phase: 'idle' };
-  private startTimeout: number | undefined;
+  private startTimeout: ReturnType<typeof setTimeout> | undefined;
   private _lastKind: RoundKind = 'solo';
 
   constructor(
-    private readonly schedule: (callback: () => void, delay: number) => number = (callback, delay) =>
+    private readonly schedule: (callback: () => void, delay: number) => ReturnType<typeof setTimeout> = (callback, delay) =>
       setTimeout(callback, delay),
-    private readonly cancel: (id: number) => void = (id) => clearTimeout(id),
+    private readonly cancel: (id: ReturnType<typeof setTimeout>) => void = (id) => clearTimeout(id),
   ) {}
 
   get snapshot(): RoundState {
