@@ -1,6 +1,5 @@
 import type { RoundKind } from '../core/round';
 import type { Language } from '../i18n';
-import type { RoundReport as SavedRoundReport, FoundWord } from '../backend/rounds';
 import type { RoundController, RoundState } from './round-controller';
 
 export interface RoundStart {
@@ -17,12 +16,6 @@ export interface RoundLifecycleOptions {
   };
   bot: { start(enabled: boolean): void; stop(): void };
   words: { reset(): void; score: number };
-  match: {
-    active(): boolean;
-    resetRound(): void;
-    finishLocal(score: number): void;
-    close(leaving: boolean): void;
-  };
   language(): Language;
   opponentName(kind: RoundKind): string;
   setMode(kind: RoundKind, opponentName: string): void;
@@ -36,8 +29,6 @@ export interface RoundLifecycleOptions {
   resetRivalScore(): void;
   onFinished(finished: Extract<RoundState, { phase: 'finished' }>, title?: string): void;
   showResult(): void;
-  reportRound(report: SavedRoundReport): void;
-  reportContext(): { words: readonly FoundWord[]; botScore: number };
 }
 
 /** Coordinates the application-level side effects of starting, pausing and finishing a round. */
@@ -47,8 +38,6 @@ export class RoundLifecycleController {
   start(kind: RoundKind, start?: RoundStart): void {
     const o = this.options;
     if (kind !== 'pvp') o.leaveServer();
-    if (kind !== 'match') o.match.close(true);
-    o.match.resetRound();
     o.words.reset();
     o.setJokers(1);
     o.bot.stop();
@@ -63,23 +52,9 @@ export class RoundLifecycleController {
     o.rounds.start(kind, start, () => o.game.start());
   }
 
-  checkMatchClock(): void {
-    if (this.options.rounds.round?.kind === 'match' && this.options.rounds.advance(0)) {
-      this.end();
-    }
-  }
-
   pause(): void {
     const o = this.options;
     if (!o.rounds.round) return;
-
-    if (o.match.active()) {
-      o.match.close(true);
-      this.drop();
-      o.game.stop();
-      o.setMenu(true, false);
-      return;
-    }
 
     if (o.rounds.round.kind !== 'pvp') {
       o.rounds.pause();
@@ -114,19 +89,8 @@ export class RoundLifecycleController {
     o.game.stop();
     o.bot.stop();
     o.clearWord();
-    if (o.match.active()) o.match.finishLocal(o.words.score);
     o.onFinished(finished, title);
     o.setMenu(true, false);
     o.showResult();
-
-    if (finished.timeUp && finished.kind !== 'match' && finished.kind !== 'pvp') {
-      const context = o.reportContext();
-      o.reportRound({
-        kind: finished.kind,
-        lang: o.language(),
-        words: context.words,
-        botScore: context.botScore,
-      });
-    }
   }
 }
