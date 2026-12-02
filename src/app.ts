@@ -7,6 +7,7 @@ import { setupMatch } from './backend/match-ui';
 import type { FoundWord } from './backend/rounds';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
+import { OnlineLobbyController } from './application/online-lobby-controller';
 import { GameHud, type DictionaryState, wordStatusKey } from './presentation/game-hud';
 import { Dictionary } from './core/dictionary';
 import { RoundTimer, type RoundKind } from './core/round';
@@ -14,11 +15,10 @@ import { wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
 import { WordTracker, type SubmitResult } from './core/word-tracker';
 import { Game } from './game/game';
-import { MatchConnection, serverUrl } from './net/match';
-import { normalizeCode, ROOM_CODE, type ServerMessage } from './net/protocol';
+import type { ServerMessage } from './net/protocol';
 import { bumpScore, floatPosition, pointsText, showScoreFloat } from './score-float';
 import type { Tile } from './game/physics';
-import { loadSettings, saveSettings, type Settings, type Theme } from './settings';
+import { loadSettings, type Settings } from './settings';
 import { Sounds } from './sound';
 import { t, type Language } from './i18n';
 
@@ -188,11 +188,29 @@ export function startApp(defaultLanguage: Language): void {
   // Online on a shared field: the connection to the server (the other player's name and score are
   // rivalName and rivalScore), the
   // word claim waiting for the server's answer, and the picks last shown to the other player.
-  const onlineUrl = serverUrl();
-  let server: MatchConnection | undefined;
-  let pendingClaim: number | undefined;
+    let pendingClaim: number | undefined;
   let claimId = 0;
   let sentPicks = '';
+
+  const online = new OnlineLobbyController({
+    elements: {
+      dialog: ui.online,
+      choose: ui.onlineChoose,
+      quick: ui.onlineQuick,
+      create: ui.onlineCreate,
+      join: ui.onlineJoin,
+      code: ui.onlineCode,
+      status: ui.onlineStatus,
+      room: ui.onlineRoom,
+    },
+    language: () => settings.lang,
+    playerName: () => auth.name() ?? t(settings.lang, 'player'),
+    onMessage: handleServer,
+    onDisconnected() {
+      if (round?.kind === 'pvp') endRound(t(settings.lang, 'connectionLost'));
+      else online.showLobby(t(settings.lang, 'offline'));
+    },
+  });
 
   const game = new Game(element<HTMLCanvasElement>('#field'), settings.lang, {
     onTap(tile) {
@@ -236,7 +254,7 @@ export function startApp(defaultLanguage: Language): void {
       botController?.invalidate(changed);
       // Online the other player's letters change too.
       if (round?.kind === 'pvp')
-        server?.send({ type: 'hat', hat, tiles: changed.map((tile) => tile.seq) });
+        online.send({ type: 'hat', hat, tiles: changed.map((tile) => tile.seq) });
       render();
     },
     onFrame(_now, elapsed) {
@@ -552,96 +570,36 @@ export function startApp(defaultLanguage: Language): void {
 
   /** Online: tells the other player which tiles are in the word being built, when they change. */
   function sendPicks(): void {
-    if (round?.kind !== 'pvp' || !server) return;
+    if (round?.kind !== 'pvp') return;
     const tiles = tracker.items.filter(isTile).map((tile) => tile.seq);
     const key = tiles.join(',');
     if (key === sentPicks) return;
     sentPicks = key;
-    server.send({ type: 'pick', tiles });
+    online.send({ type: 'pick', tiles });
   }
 
   /** "Play vs player": the window to find a match or share a room. */
   function openOnline(): void {
-    if (!onlineUrl) return;
-    leaveServer();
-    showLobby('');
-    ui.onlineCode.value = '';
-    ui.online.showModal();
+    online.open();
   }
 
-  /** The lobby window: the choices, or (while connecting or waiting) a status line. */
-  function showLobby(status: string, choosing = true, code?: string): void {
-    ui.onlineChoose.hidden = !choosing;
-    ui.onlineStatus.textContent = status;
-    ui.onlineRoom.textContent = code ?? '';
-    ui.onlineRoom.hidden = !code;
-  }
-
-  function connect(): MatchConnection | undefined {
-    leaveServer();
-    if (!onlineUrl) return undefined;
-    showLobby(t(settings.lang, 'connecting'), false);
-    const connection = new MatchConnection(onlineUrl, {
-      onMessage: (message) => {
-        if (server === connection) handleServer(message);
-      },
-      onClose: () => {
-        if (server !== connection) return;
-        server = undefined;
-        if (round?.kind === 'pvp') endRound(t(settings.lang, 'connectionLost'));
-        else showLobby(t(settings.lang, 'offline'));
-      },
-    });
-    server = connection;
-    return connection;
-  }
-
-  function playerName(): string {
-    return auth.name() ?? t(settings.lang, 'player');
-  }
-
-  function quickMatch(): void {
-    connect()?.send({ type: 'quick', lang: settings.lang, name: playerName() });
-  }
-
-  function createRoom(): void {
-    connect()?.send({ type: 'create', lang: settings.lang, name: playerName() });
-  }
-
-  function joinRoom(): void {
-    const code = normalizeCode(ui.onlineCode.value);
-    if (!ROOM_CODE.test(code)) {
-      showLobby(t(settings.lang, 'noRoom'));
-      return;
-    }
-    connect()?.send({ type: 'join', code, lang: settings.lang, name: playerName() });
-  }
-
-  /** Closes the connection, if any; the server counts it as leaving the match. */
+  /** Closes the connection; the server counts it as leaving the match. */
   function leaveServer(): void {
-    const connection = server;
-    server = undefined;
-    connection?.close();
+    online.leave();
     pendingClaim = undefined;
-  }
-
-  /** The lobby window closed: without a match starting, that means giving up on it. */
-  function closeOnline(): void {
-    if (ui.online.returnValue !== 'started') leaveServer();
-    ui.online.returnValue = '';
   }
 
   function handleServer(message: ServerMessage): void {
     switch (message.type) {
       case 'waiting':
-        showLobby(t(settings.lang, 'searching'), false);
+        online.showLobby(t(settings.lang, 'searching'), false);
         break;
       case 'room':
-        showLobby(t(settings.lang, 'roomOpen'), false, message.code);
+        online.showLobby(t(settings.lang, 'roomOpen'), false, message.code);
         break;
       case 'error':
         leaveServer();
-        showLobby(
+        online.showLobby(
           t(
             settings.lang,
             message.reason === 'noRoom'
@@ -806,18 +764,18 @@ export function startApp(defaultLanguage: Language): void {
   ui.menuClose.addEventListener('click', resumeRound);
   ui.playTimed.addEventListener('click', () => startRound('solo'));
   ui.playBot.addEventListener('click', () => startRound('bot'));
-  ui.playOnline.hidden = !onlineUrl;
+  ui.playOnline.hidden = !online.available;
   ui.playOnline.addEventListener('click', openOnline);
-  ui.onlineQuick.addEventListener('click', quickMatch);
-  ui.onlineCreate.addEventListener('click', createRoom);
-  ui.onlineJoin.addEventListener('click', joinRoom);
+  ui.onlineQuick.addEventListener('click', () => online.quickMatch());
+  ui.onlineCreate.addEventListener('click', () => online.createRoom());
+  ui.onlineJoin.addEventListener('click', () => online.joinRoom());
   ui.onlineCode.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      joinRoom();
+      online.joinRoom();
     }
   });
-  ui.online.addEventListener('close', closeOnline);
+  ui.online.addEventListener('close', () => online.closeDialog());
   ui.dialog.addEventListener('close', settingsDialog.apply);
   ui.result.addEventListener('close', closeResult);
   // Leaving the page leaves the match.
