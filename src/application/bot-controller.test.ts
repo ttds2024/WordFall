@@ -44,7 +44,7 @@ describe('BotController', () => {
     }, { onScore: vi.fn(), onMiss: vi.fn() });
     vi.spyOn(Math, 'random').mockReturnValue(0);
     controller.start(true);
-    controller.update(1_000);
+    controller.update(6_000);
     controller.invalidate([first]);
     expect(first.bot).toBe(false);
     expect(second.bot).toBe(false);
