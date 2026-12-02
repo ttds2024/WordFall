@@ -16,7 +16,7 @@ function setup() {
       start: (enabled) => events.push(`bot.start:${enabled}`),
       stop: () => events.push('bot.stop'),
     },
-    words: { reset: () => events.push('words.reset'), score: 17 },
+    words: { reset: () => events.push('words.reset') },
     language: () => 'en',
     opponentName: () => 'Rival',
     setMode: (kind) => events.push(`mode:${kind}`),
