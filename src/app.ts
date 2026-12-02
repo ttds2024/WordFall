@@ -430,7 +430,14 @@ export function startApp(defaultLanguage: Language): void {
           ? t(lang, 'friendLeft')
           : t(lang, won[outcome(wordSubmission.score, rivalScore)]);
     } else if (result.kind === 'bot') {
-      title = t(lang, wordSubmission.score > rivalScore ? 'youWin' : wordSubmission.score < rivalScore ? 'botWins' : 'draw');
+      title = t(
+        lang,
+        wordSubmission.score > rivalScore
+          ? 'youWin'
+          : wordSubmission.score < rivalScore
+            ? 'botWins'
+            : 'draw',
+      );
     } else if (result.timeUp) {
       title = t(lang, 'timeUp');
     }
