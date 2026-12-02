@@ -1,40 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { MatchResultController } from './match-result-controller';
+import { RoundResultController } from './match-result-controller';
 
-describe('MatchResultController', () => {
-  const controller = new MatchResultController();
-  const build = (input: Partial<Parameters<MatchResultController['build']>[0]> = {}) =>
+describe('RoundResultController', () => {
+  const controller = new RoundResultController();
+  const build = (input: Partial<Parameters<RoundResultController['build']>[0]> = {}) =>
     controller.build({
-      kind: 'match',
+      kind: 'bot',
       timeUp: true,
       playerScore: 200,
       rivalScore: 100,
-      rivalCompletion: 'final',
       ...input,
     });
-
-  it('selects the friend match waiting state until the rival completes', () => {
-    expect(build({ rivalCompletion: undefined }).titleKey).toBe('matchWaitingResult');
-  });
-
-  it('reports a friend leaving', () => {
-    expect(build({ rivalCompletion: 'left' }).titleKey).toBe('friendLeft');
-  });
-
-  it.each([
-    [300, 100, 'youWin'],
-    [100, 300, 'friendWins'],
-    [200, 200, 'draw'],
-  ] as const)('compares friend scores (%i vs %i)', (mine, theirs, expected) => {
-    expect(build({ playerScore: mine, rivalScore: theirs }).titleKey).toBe(expected);
-  });
 
   it.each([
     [300, 100, 'youWin'],
     [100, 300, 'botWins'],
     [200, 200, 'draw'],
   ] as const)('compares bot scores (%i vs %i)', (mine, theirs, expected) => {
-    expect(build({ kind: 'bot', playerScore: mine, rivalScore: theirs }).titleKey).toBe(expected);
+    expect(build({ playerScore: mine, rivalScore: theirs }).titleKey).toBe(expected);
   });
 
   it('keeps an authoritative server verdict verbatim', () => {
@@ -55,9 +38,9 @@ describe('MatchResultController', () => {
       showOpponent: false,
       againKey: 'playAgain',
     });
-    expect(build({ kind: 'match' })).toMatchObject({
+    expect(build({ kind: 'pvp' })).toMatchObject({
       showOpponent: true,
-      againKey: 'newMatch',
+      againKey: 'playAgain',
     });
   });
 });
