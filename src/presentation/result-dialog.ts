@@ -21,7 +21,7 @@ export class ResultDialog {
   constructor(private readonly elements: ResultDialogElements) {}
 
   render(
-    view: MatchResultView,
+    view: RoundResultView,
     labels: ResultDialogLabels,
     translate: (key: StringKey) => string,
   ): void {
