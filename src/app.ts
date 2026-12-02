@@ -637,9 +637,9 @@ export function startApp(defaultLanguage: Language): void {
         const key =
           message.reason === 'left'
             ? 'opponentLeft'
-            : score > rivalScore
+             : wordSubmission.score > rivalScore
               ? 'youWin'
-              : score < rivalScore
+              : wordSubmission.score < rivalScore
                 ? 'opponentWins'
                 : 'draw';
         leaveServer();
@@ -651,6 +651,7 @@ export function startApp(defaultLanguage: Language): void {
 
   /** A word scored online, by either player: its tiles leave both fields. */
   function onClaimed(message: Extract<ServerMessage, { type: 'claimed' }>): void {
+    const resolution = wordSubmission.handleClaimed(message);
     const tiles = game.tilesBySeq(message.tiles);
     const at = floatPosition(
       tiles.map((tile) => tile.body.position),
@@ -661,17 +662,14 @@ export function startApp(defaultLanguage: Language): void {
     jokers = message.stars;
     const word = message.word.toUpperCase();
     if (message.by === 'you') {
-      if (message.id === pendingClaim) pendingClaim = undefined;
-      clearWord();
+      for (const item of resolution.items) if (isTile(item)) item.selected = false;
       showScoreFloat(ui.fieldWrap, at, pointsText(message.points), word);
       sounds.play('success');
       bumpScore(ui.vsYouScore);
     } else {
       // Their letters leave the word being built here (a ghost in it has left the field already).
       for (const tile of tiles) tile.selected = false;
-      tracker.remove(
-        tracker.items.filter((item) => isTile(item) && message.tiles.includes(item.seq)),
-      );
+      // The controller has removed these tiles from the word being built.
       showScoreFloat(ui.fieldWrap, at, `${rivalName} ${pointsText(message.points)}`, word, 'bot');
       bumpScore(ui.vsBotScore);
     }
