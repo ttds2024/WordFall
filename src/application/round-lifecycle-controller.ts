@@ -23,7 +23,7 @@ export interface RoundLifecycleOptions {
   bot: { start(enabled: boolean): void; stop(): void };
   words: { reset(): void; score: number };
   match: {
-    active: boolean;
+    active(): boolean;
     resetRound(): void;
     finishLocal(score: number): void;
     close(leaving: boolean): void;
@@ -34,8 +34,9 @@ export interface RoundLifecycleOptions {
   leaveServer(): void;
   clearWord(): void;
   menuCloseVisible(): boolean;
-  showMenu(closeVisible: boolean): void;
+  setMenu(visible: boolean, closeVisible: boolean): void;
   hideMenu(): void;
+  hideMenuClose(): void;
   setJokers(count: number): void;
   resetRivalScore(): void;
   onFinished(finished: Extract<RoundState, { phase: 'finished' }>, title?: string): void;
@@ -63,7 +64,7 @@ export class RoundLifecycleController {
     o.setMode(kind, opponentName);
     o.game.stop();
     o.game.reset(o.language(), start?.seed);
-    o.showMenu(false);
+    o.setMenu(false, false);
     o.rounds.start(kind, start, () => o.game.start());
   }
 
@@ -77,11 +78,11 @@ export class RoundLifecycleController {
     const o = this.options;
     if (!o.rounds.round) return;
 
-    if (o.match.active) {
+    if (o.match.active()) {
       o.match.close(true);
       this.drop();
       o.game.stop();
-      o.showMenu(false);
+      o.setMenu(true, false);
       return;
     }
 
@@ -89,7 +90,7 @@ export class RoundLifecycleController {
       o.rounds.pause();
       o.game.stop();
     }
-    o.showMenu(false);
+    o.setMenu(true, false);
   }
 
   resume(): void {
@@ -107,7 +108,7 @@ export class RoundLifecycleController {
     o.rounds.drop();
     o.bot.stop();
     o.clearWord();
-    o.hideMenu();
+    o.hideMenuClose();
   }
 
   end(title?: string): void {
@@ -118,9 +119,9 @@ export class RoundLifecycleController {
     o.game.stop();
     o.bot.stop();
     o.clearWord();
-    if (o.match.active) o.match.finishLocal(o.words.score);
+    if (o.match.active()) o.match.finishLocal(o.words.score);
     o.onFinished(finished, title);
-    o.showMenu(false);
+    o.setMenu(true, false);
     o.showResult();
 
     if (finished.timeUp && finished.kind !== 'match' && finished.kind !== 'pvp') {
