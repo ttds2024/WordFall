@@ -15,8 +15,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Print formatted word submission controller
-        run: npx prettier src/application/word-submission-controller.ts
       - run: npm run check
       - run: npm run build
 
