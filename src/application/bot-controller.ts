@@ -23,8 +23,7 @@ export interface BotControllerHandlers {
 export class BotController {
   private clock: BotClock | undefined;
   private attempt:
-    | { tiles: Tile[]; correct: boolean; word: string; remainingMs: number }
-    | undefined;
+    { tiles: Tile[]; correct: boolean; word: string; remainingMs: number } | undefined;
 
   constructor(
     private readonly game: Game,

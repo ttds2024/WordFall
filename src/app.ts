@@ -820,4 +820,3 @@ export function startApp(defaultLanguage: Language): void {
   render();
   void loadWords();
 }
-

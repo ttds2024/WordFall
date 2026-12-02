@@ -140,11 +140,15 @@ export function isServerMessage(value: unknown): value is ServerMessage {
           value.reason === 'full')
       );
     case 'end':
-      return isInteger(value.you) && isInteger(value.opponent) &&
-        (value.reason === 'time' || value.reason === 'left');
+      return (
+        isInteger(value.you) &&
+        isInteger(value.opponent) &&
+        (value.reason === 'time' || value.reason === 'left')
+      );
     case 'error':
-      return value.reason === 'noRoom' || value.reason === 'language' ||
-        value.reason === 'badRequest';
+      return (
+        value.reason === 'noRoom' || value.reason === 'language' || value.reason === 'badRequest'
+      );
     default:
       return false;
   }
