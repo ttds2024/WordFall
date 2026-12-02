@@ -22,11 +22,16 @@ describe('BotController', () => {
 
   it('does not start when disabled', () => {
     const game = { tiles: vi.fn(() => []) } as unknown as Game;
-    const controller = new BotController(game, () => undefined, {
-      isUsed: () => false,
-      markUsed: () => undefined,
-      removeFromWord: () => undefined,
-    }, { onScore: vi.fn(), onMiss: vi.fn() });
+    const controller = new BotController(
+      game,
+      () => undefined,
+      {
+        isUsed: () => false,
+        markUsed: () => undefined,
+        removeFromWord: () => undefined,
+      },
+      { onScore: vi.fn(), onMiss: vi.fn() },
+    );
     controller.start(false);
     controller.update(10_000);
     expect(game.tiles).not.toHaveBeenCalled();
@@ -38,11 +43,16 @@ describe('BotController', () => {
     const third = tile('T', 2);
     const game = { tiles: vi.fn(() => [first, second, third]) } as unknown as Game;
     const dictionary = { all: ['cat'], has: () => true } as unknown as Dictionary;
-    const controller = new BotController(game, () => dictionary, {
-      isUsed: () => false,
-      markUsed: () => undefined,
-      removeFromWord: () => undefined,
-    }, { onScore: vi.fn(), onMiss: vi.fn() });
+    const controller = new BotController(
+      game,
+      () => dictionary,
+      {
+        isUsed: () => false,
+        markUsed: () => undefined,
+        removeFromWord: () => undefined,
+      },
+      { onScore: vi.fn(), onMiss: vi.fn() },
+    );
     vi.spyOn(Math, 'random').mockReturnValue(0);
     controller.start(true);
     controller.update(6_000);
