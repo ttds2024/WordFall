@@ -5,9 +5,6 @@ import { normalizeCode, ROOM_CODE, type ClientMessage, type ServerMessage } from
 export interface OnlineLobbyElements {
   dialog: HTMLDialogElement;
   choose: HTMLElement;
-  quick: HTMLButtonElement;
-  create: HTMLButtonElement;
-  join: HTMLButtonElement;
   code: HTMLInputElement;
   status: HTMLElement;
   room: HTMLElement;
