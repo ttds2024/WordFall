@@ -34,7 +34,8 @@ describe('DictionaryLoader', () => {
       resolveOld = resolve;
     });
     const dictionary = {} as Dictionary;
-    const fetchDictionary = vi.fn()
+    const fetchDictionary = vi
+      .fn()
       .mockReturnValueOnce(oldRequest)
       .mockResolvedValueOnce(dictionary);
     const onOldState = vi.fn();
