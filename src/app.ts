@@ -10,7 +10,8 @@ import { SettingsDialogController } from './application/settings-dialog-controll
 import { OnlineLobbyController } from './application/online-lobby-controller';
 import { GameHud, type DictionaryState, wordStatusKey } from './presentation/game-hud';
 import { Dictionary } from './core/dictionary';
-import { RoundTimer, type RoundKind } from './core/round';
+import { type RoundKind } from './core/round';
+import { RoundController } from './application/round-controller';
 import { scoreWord, wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
 import { WordTracker, type SubmitResult } from './core/word-tracker';
@@ -144,9 +145,8 @@ export function startApp(defaultLanguage: Language): void {
   /** Stars collected this round and not spent yet (one may be in the word being built). */
   let jokers = 0;
   let toastTimer = 0;
-  let round: RoundTimer | undefined;
+  const roundController = new RoundController();
   /** The kind of the last round started, for "Play again". */
-  let lastKind: RoundKind = 'solo';
   /** The finished round the result window is showing. */
   let result: { kind: RoundKind; timeUp: boolean; title?: string } | undefined;
   let dictionary: Dictionary | undefined;
@@ -159,7 +159,6 @@ export function startApp(defaultLanguage: Language): void {
   let rivalDone: 'final' | 'left' | 'silent' | undefined;
   let rivalTimer = 0;
   /** Holds the field back until a match's round starts, at the same moment for both players. */
-  let startTimer = 0;
   const matchUi = setupMatch({
     language: () => settings.lang,
     name: () => guest.name,
@@ -180,7 +179,7 @@ export function startApp(defaultLanguage: Language): void {
       settleRival('final');
     },
     left() {
-      if (round) showToast(t(settings.lang, 'friendLeft'), 'bad');
+      if (roundController.round) showToast(t(settings.lang, 'friendLeft'), 'bad');
       settleRival('left');
     },
   });
@@ -202,7 +201,7 @@ export function startApp(defaultLanguage: Language): void {
     playerName: () => auth.name() ?? t(settings.lang, 'player'),
     onMessage: handleServer,
     onDisconnected() {
-      if (round?.kind === 'pvp') endRound(t(settings.lang, 'connectionLost'));
+      if (roundController.round?.kind === 'pvp') endRound(t(settings.lang, 'connectionLost'));
       else online.showLobby(t(settings.lang, 'offline'));
     },
   });
@@ -213,7 +212,7 @@ export function startApp(defaultLanguage: Language): void {
       // are its own; online the other player's picks are fair game, whoever claims the word first
       // gets them.
       if (tile.kind === 'bomb' || tile.kind === 'hat') return;
-      if (tile.bot && round?.kind !== 'pvp') return;
+      if (tile.bot && roundController.round?.kind !== 'pvp') return;
       // Online, the word sent to the server stays as it is until the server answers.
       if (pendingClaim !== undefined) return;
       // A green pumpkin blows up, with the tiles around it.
@@ -248,14 +247,14 @@ export function startApp(defaultLanguage: Language): void {
       // The bot's word is not what it picked any more: it gives up on it.
       botController?.invalidate(changed);
       // Online the other player's letters change too.
-      if (round?.kind === 'pvp')
+      if (roundController.round?.kind === 'pvp')
         online.send({ type: 'hat', hat, tiles: changed.map((tile) => tile.seq) });
       render();
     },
     onFrame(_now, elapsed) {
-      if (!round) return;
+      if (!roundController.round) return;
       // Online the server ends the round, and says who won.
-      if (round.advance(elapsed) && round.kind !== 'pvp') {
+      if (roundController.advance(elapsed) && roundController.round!.kind !== 'pvp') {
         endRound();
         return;
       }
@@ -339,10 +338,8 @@ export function startApp(defaultLanguage: Language): void {
     if (kind !== 'pvp') leaveServer();
     if (kind !== 'match') closeMatch(true);
     window.clearTimeout(rivalTimer);
-    window.clearTimeout(startTimer);
     rivalDone = undefined;
-    lastKind = kind;
-    round = start ? new RoundTimer(kind, Date.now, start.delay) : new RoundTimer(kind);
+    // RoundController owns the round timer and synchronized start delay.
     score = 0;
     found = [];
     jokers = START_JOKERS;
@@ -362,8 +359,7 @@ export function startApp(defaultLanguage: Language): void {
     ui.menuClose.hidden = true;
     ui.menu.hidden = true;
     render();
-    if (start && start.delay > 0) startTimer = window.setTimeout(() => game.start(), start.delay);
-    else game.start();
+    roundController.start(kind, start, () => game.start());
   }
 
   /**
@@ -371,12 +367,12 @@ export function startApp(defaultLanguage: Language): void {
    * background), so the friend is not left waiting for this player's final score.
    */
   function checkMatchClock(): void {
-    if (round?.kind === 'match' && round.advance(0)) endRound();
+    if (roundController.round?.kind === 'match' && roundController.advance(0)) endRound();
   }
 
   /** ☰ during a round: pauses it (timer and bot included) and opens the menu, with ✕ to resume. */
   function pauseRound(): void {
-    if (!round) return;
+    if (!roundController.round) return;
     // A match cannot wait: ☰ leaves it, and the friend is told.
     if (match) {
       closeMatch(true);
@@ -386,23 +382,27 @@ export function startApp(defaultLanguage: Language): void {
       return;
     }
     // An online round cannot wait either: it goes on behind the menu.
-    if (round.kind !== 'pvp') game.stop();
+    if (roundController.round!.kind !== 'pvp') {
+      roundController.pause();
+      game.stop();
+    }
     ui.menuClose.hidden = false;
     ui.menu.hidden = false;
   }
 
   /** ✕ (or Esc) on the menu of a paused round: back to the game where it was left. */
   function resumeRound(): void {
-    if (!round || ui.menuClose.hidden) return;
+    if (!roundController.round || ui.menuClose.hidden) return;
     ui.menuClose.hidden = true;
     ui.menu.hidden = true;
+    roundController.resume();
     game.start();
   }
 
   /** Drops a paused round without a result, e.g. when the language changes under it. */
   function dropRound(): void {
     leaveServer();
-    round = undefined;
+    roundController.drop();
     stopBot();
     clearWord();
     ui.menuClose.hidden = true;
@@ -413,9 +413,9 @@ export function startApp(defaultLanguage: Language): void {
    * set from the server's verdict.
    */
   function endRound(title?: string): void {
-    if (!round) return;
-    const timeUp = round.over;
-    round = undefined;
+    const finished = roundController.finish(title);
+    if (!finished) return;
+    const timeUp = finished.timeUp;
     ui.menuClose.hidden = true;
     game.stop();
     stopBot();
@@ -426,14 +426,14 @@ export function startApp(defaultLanguage: Language): void {
       if (!rivalDone) rivalTimer = window.setTimeout(() => settleRival('silent'), RIVAL_WAIT_MS);
       else closeMatch(false);
     }
-    result = { kind: lastKind, timeUp, title };
+    result = { kind: roundController.lastKind, timeUp, title };
     renderResult();
     ui.menu.hidden = false;
     ui.result.showModal();
     // The round goes to the leaderboard (not one against a player); if that fails the game just
     // goes on.
-    if (timeUp && lastKind !== 'match' && lastKind !== 'pvp') {
-      const report = { kind: lastKind, lang: settings.lang, words: found, botScore: rivalScore };
+    if (timeUp && roundController.lastKind !== 'match' && roundController.lastKind !== 'pvp') {
+      const report = { kind: roundController.lastKind, lang: settings.lang, words: found, botScore: rivalScore };
       submitRound(guest, report).catch(() => {});
     }
   }
@@ -474,14 +474,13 @@ export function startApp(defaultLanguage: Language): void {
     if (rivalDone) return;
     rivalDone = how;
     window.clearTimeout(rivalTimer);
-    if (!round) closeMatch(false);
+    if (!roundController.round) closeMatch(false);
     renderResult();
   }
 
   /** Hangs up the match, telling the friend if we are walking out on it. */
   function closeMatch(leaving: boolean): void {
     window.clearTimeout(rivalTimer);
-    window.clearTimeout(startTimer);
     if (leaving) match?.leave();
     else match?.close();
     match = undefined;
@@ -494,11 +493,12 @@ export function startApp(defaultLanguage: Language): void {
     // Closed while still waiting for the friend's final score: the match is over for us.
     closeMatch(true);
     result = undefined;
+    roundController.clearFinished();
     if (!again) return;
     // A new match needs a new code; any other round just starts again.
-    if (lastKind === 'match') matchUi.open();
-    else if (lastKind === 'pvp') openOnline();
-    else startRound(lastKind);
+    if (roundController.lastKind === 'match') matchUi.open();
+    else if (roundController.lastKind === 'pvp') openOnline();
+    else startRound(roundController.lastKind);
   }
 
   /** A tapped star leaves the field and joins the player's stock; with a full stock it stays. */
@@ -508,7 +508,7 @@ export function startApp(defaultLanguage: Language): void {
       return;
     }
     // Online the server hands out stars, so both players cannot take the same one.
-    if (round?.kind === 'pvp') {
+    if (roundController.round?.kind === 'pvp') {
       online.send({ type: 'star', tile: tile.seq });
       return;
     }
@@ -521,7 +521,7 @@ export function startApp(defaultLanguage: Language): void {
 
   /** The joker button (or *): puts a star from the stock into the word, at most one per word. */
   function useJoker(): void {
-    if (!round || !ui.menu.hidden) return;
+    if (!roundController.round || !ui.menu.hidden) return;
     if (tracker.includes(HAND_JOKER)) {
       showToast(t(settings.lang, 'oneJoker'), 'bad');
       return;
@@ -543,7 +543,7 @@ export function startApp(defaultLanguage: Language): void {
 
   function submitWord(): void {
     if (tracker.status() === 'empty') return;
-    if (round?.kind === 'pvp') {
+    if (roundController.round?.kind === 'pvp') {
       claimWord();
       return;
     }
@@ -571,7 +571,7 @@ export function startApp(defaultLanguage: Language): void {
 
   /** Online: tells the other player which tiles are in the word being built, when they change. */
   function sendPicks(): void {
-    if (round?.kind !== 'pvp') return;
+    if (roundController.round?.kind !== 'pvp') return;
     const tiles = tracker.items.filter(isTile).map((tile) => tile.seq);
     const key = tiles.join(',');
     if (key === sentPicks) return;
@@ -720,7 +720,7 @@ export function startApp(defaultLanguage: Language): void {
 
   function render(): void {
     const status = tracker.status();
-    const remaining = round?.remaining;
+    const remaining = roundController.round?.remaining;
     hud.renderWord({
       word: tracker.word,
       multiplier: wordMultiplier(tracker.items),
@@ -800,7 +800,7 @@ export function startApp(defaultLanguage: Language): void {
   document.addEventListener('visibilitychange', checkMatchClock);
   window.addEventListener('keydown', (e) => {
     // An open window (settings, the leaderboard) has the keyboard.
-    if (document.querySelector('dialog[open]') || !round) return;
+    if (document.querySelector('dialog[open]') || !roundController.round) return;
     if (!ui.menu.hidden) {
       if (e.key === 'Escape') resumeRound();
       return;
