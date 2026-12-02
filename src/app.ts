@@ -184,7 +184,6 @@ export function startApp(defaultLanguage: Language): void {
       settleRival('left');
     },
   });
-  let botController: BotController | undefined;
   // Online on a shared field: the other player's name and score, the pending word claim,
   // and the picks last shown to the other player.
     let pendingClaim: number | undefined;
@@ -265,7 +264,7 @@ export function startApp(defaultLanguage: Language): void {
     },
   });
 
-  botController = new BotController(
+  const botController = new BotController(
     game,
     () => dictionary,
     {
