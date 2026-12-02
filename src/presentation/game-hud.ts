@@ -92,7 +92,6 @@ export class GameHud {
   }
 
   translate(lang: Language, renderAuth: () => void): void {
-    this.language = lang;
     document.documentElement.lang = lang;
     document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
       el.textContent = t(lang, el.dataset.i18n as StringKey);
