@@ -46,17 +46,18 @@ export class OnlineLobbyController {
     if (!this.url) return;
     this.showLobby(t(this.options.language(), 'connecting'), false);
 
-    let connection: MatchConnection;
-    connection = new MatchConnection(this.url, {
+    const connectionRef: { current?: MatchConnection } = {};
+    const connection = new MatchConnection(this.url, {
       onMessage: (message) => {
-        if (this.connection === connection) this.options.onMessage(message);
+        if (this.connection === connectionRef.current) this.options.onMessage(message);
       },
       onClose: () => {
-        if (this.connection !== connection) return;
+        if (this.connection !== connectionRef.current) return;
         this.connection = undefined;
         this.options.onDisconnected();
       },
     });
+    connectionRef.current = connection;
     this.connection = connection;
   }
 
