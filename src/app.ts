@@ -86,7 +86,9 @@ export function startApp(defaultLanguage: Language): void {
   sounds.enabled = settings.sound;
   const auth = setupAuth(() => settings.lang);
   // Online the player is a guest, known by a secret token this browser keeps.
-  const guest = loadGuest(storage, () => defaultName(t(settings.lang, 'guest')));
+  const guest = loadGuest(storage, () =>
+    defaultName(t(settings.lang, 'guest')),
+  );
   setupBoard(
     () => settings.lang,
     () => guest,
@@ -114,7 +116,9 @@ export function startApp(defaultLanguage: Language): void {
       renderResult();
     },
     onLeft() {
-      if (roundController.round) showToast(t(settings.lang, 'friendLeft'), 'bad');
+      if (roundController.round) {
+        showToast(t(settings.lang, 'friendLeft'), 'bad');
+      }
     },
     onSettled() {
       renderResult();
@@ -125,7 +129,10 @@ export function startApp(defaultLanguage: Language): void {
     language: () => settings.lang,
     name: () => guest.name,
     start(started, opponentName, start) {
-      matchController.attach(started, opponentName || t(settings.lang, 'friend'));
+      matchController.attach(
+        started,
+        opponentName || t(settings.lang, 'friend'),
+      );
       startRound('match', start);
     },
     // Once the friend's round is over their score stands.
@@ -154,7 +161,9 @@ export function startApp(defaultLanguage: Language): void {
     playerName: () => auth.name() ?? t(settings.lang, 'player'),
     onMessage: handleServer,
     onDisconnected() {
-      if (roundController.round?.kind === 'pvp') endRound(t(settings.lang, 'connectionLost'));
+      if (roundController.round?.kind === 'pvp') {
+        endRound(t(settings.lang, 'connectionLost'));
+      }
       else online.showLobby(t(settings.lang, 'offline'));
     },
   });
@@ -167,7 +176,11 @@ export function startApp(defaultLanguage: Language): void {
       online.showLobby(
         t(
           settings.lang,
-          reason === 'noRoom' ? 'noRoom' : reason === 'language' ? 'roomLanguage' : 'offline',
+          reason === 'noRoom'
+            ? 'noRoom'
+            : reason === 'language'
+              ? 'roomLanguage'
+              : 'offline',
         ),
       );
     },
@@ -198,7 +211,12 @@ export function startApp(defaultLanguage: Language): void {
     },
     claimed: onClaimed,
     rejected: (message) => {
-      if (message.id !== undefined && !wordSubmission.handleRejected(message.id)) return;
+      if (
+        message.id !== undefined &&
+        !wordSubmission.handleRejected(message.id)
+      ) {
+        return;
+      }
       showToast(
         t(
           settings.lang,
@@ -250,7 +268,12 @@ export function startApp(defaultLanguage: Language): void {
     playClick: () => sounds.play('clicked'),
     render,
     invalidateBot: (changed) => botController?.invalidate(changed),
-    sendSpell: (hat, changed) => online.send({ type: 'hat', hat, tiles: changed.map((tile) => tile.seq) }),
+    sendSpell: (hat, changed) =>
+      online.send({
+        type: 'hat',
+        hat,
+        tiles: changed.map((tile) => tile.seq),
+      }),
     advanceRound: (elapsed) => roundController.advance(elapsed),
     updateBot: (elapsed) => botController?.update(elapsed),
     endRound: () => endRound(),
@@ -273,7 +296,13 @@ export function startApp(defaultLanguage: Language): void {
           ui.fieldWrap.clientHeight,
         );
         rivalScore += points;
-        showScoreFloat(ui.fieldWrap, at, `🤖 ${pointsText(points)}`, word, 'bot');
+        showScoreFloat(
+          ui.fieldWrap,
+          at,
+          `🤖 ${pointsText(points)}`,
+          word,
+          'bot',
+        );
         bumpScore(ui.vsBotScore);
       },
       onMiss(tiles, word) {
@@ -282,7 +311,13 @@ export function startApp(defaultLanguage: Language): void {
           ui.fieldWrap.clientWidth,
           ui.fieldWrap.clientHeight,
         );
-        showScoreFloat(ui.fieldWrap, at, t(settings.lang, 'botMissed'), word, 'bot');
+        showScoreFloat(
+          ui.fieldWrap,
+          at,
+          t(settings.lang, 'botMissed'),
+          word,
+          'bot',
+        );
       },
     },
   );
@@ -304,12 +339,17 @@ export function startApp(defaultLanguage: Language): void {
       close: (leaving) => closeMatch(leaving),
     },
     language: () => settings.lang,
-    opponentName: (kind) => kind === 'match' ? matchController.opponentName : onlineRivalName,
+    opponentName: (kind) =>
+      kind === 'match' ? matchController.opponentName : onlineRivalName,
     setMode(kind, opponentName) {
       document.getElementById('app')!.dataset.mode = kind;
-      ui.vsBotLabel.textContent = versusPlayer(kind) ? opponentName : t(settings.lang, 'bot');
+      ui.vsBotLabel.textContent = versusPlayer(kind)
+        ? opponentName
+        : t(settings.lang, 'bot');
       ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
-      ui.vsAvatar.textContent = (auth.name() ?? t(settings.lang, 'you')).charAt(0).toUpperCase();
+      ui.vsAvatar.textContent = (auth.name() ?? t(settings.lang, 'you'))
+        .charAt(0)
+        .toUpperCase();
       sentPicks = '';
     },
     leaveServer,
@@ -340,7 +380,10 @@ export function startApp(defaultLanguage: Language): void {
     }),
   });
 
-  function startRound(kind: RoundKind, start?: { seed: number; delay: number }): void {
+  function startRound(
+    kind: RoundKind,
+    start?: { seed: number; delay: number },
+  ): void {
     roundLifecycle.start(kind, start);
   }
 
@@ -377,9 +420,11 @@ export function startApp(defaultLanguage: Language): void {
       title: result.title,
       playerScore: wordSubmission.score,
       rivalScore,
-      rivalCompletion: result.kind === 'match' ? matchController.rivalDone : undefined,
+      rivalCompletion:
+        result.kind === 'match' ? matchController.rivalDone : undefined,
     });
-    const opponentName = result.kind === 'match' ? matchController.opponentName : onlineRivalName;
+    const opponentName =
+      result.kind === 'match' ? matchController.opponentName : onlineRivalName;
     resultDialog.render(
       view,
       {
@@ -511,7 +556,9 @@ export function startApp(defaultLanguage: Language): void {
     jokers = message.stars;
     const word = message.word.toUpperCase();
     if (message.by === 'you') {
-      for (const item of resolution.items) if (isTile(item)) item.selected = false;
+      for (const item of resolution.items) {
+        if (isTile(item)) item.selected = false;
+      }
       showScoreFloat(ui.fieldWrap, at, pointsText(message.points), word);
       sounds.play('success');
       bumpScore(ui.vsYouScore);
@@ -519,7 +566,13 @@ export function startApp(defaultLanguage: Language): void {
       // Their letters leave the word being built here (a ghost in it has left the field already).
       for (const tile of tiles) tile.selected = false;
       // The controller has removed these tiles from the word being built.
-      showScoreFloat(ui.fieldWrap, at, `${onlineRivalName} ${pointsText(message.points)}`, word, 'bot');
+      showScoreFloat(
+        ui.fieldWrap,
+        at,
+        `${onlineRivalName} ${pointsText(message.points)}`,
+        word,
+        'bot',
+      );
       bumpScore(ui.vsBotScore);
     }
     game.removeTiles(tiles);
@@ -530,7 +583,10 @@ export function startApp(defaultLanguage: Language): void {
     ui.toast.textContent = text;
     ui.toast.className = `toast show ${kind}`;
     clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => (ui.toast.className = 'toast'), TOAST_MS);
+    toastTimer = window.setTimeout(
+      () => (ui.toast.className = 'toast'),
+      TOAST_MS,
+    );
   }
 
   function render(): void {
@@ -545,7 +601,13 @@ export function startApp(defaultLanguage: Language): void {
       resolved: tracker.resolved,
     });
     if (remaining !== undefined) {
-      hud.renderBar(remaining, wordSubmission.score, rivalScore, settings.theme, settings.lang);
+      hud.renderBar(
+        remaining,
+        wordSubmission.score,
+        rivalScore,
+        settings.theme,
+        settings.lang,
+      );
     }
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
     sendPicks();
