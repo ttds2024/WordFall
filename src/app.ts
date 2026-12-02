@@ -765,6 +765,7 @@ export function startApp(defaultLanguage: Language): void {
       multiplier: wordMultiplier(tracker.items),
       status,
       dictionaryState,
+      lang: settings.lang,
       resolved: tracker.resolved,
     });
     if (remaining !== undefined) hud.renderBar(remaining, score, rivalScore, settings.theme, settings.lang);
