@@ -4,7 +4,6 @@ import { submitRound } from './backend/client';
 import { defaultName, loadGuest, saveGuest } from './backend/guest';
 import { outcome, type Match, type MatchStart } from './backend/match';
 import { setupMatch } from './backend/match-ui';
-import type { FoundWord } from './backend/rounds';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
 import { OnlineLobbyController } from './application/online-lobby-controller';
@@ -12,9 +11,10 @@ import { GameHud, type DictionaryState, wordStatusKey } from './presentation/gam
 import { Dictionary } from './core/dictionary';
 import { type RoundKind } from './core/round';
 import { RoundController } from './application/round-controller';
-import { scoreWord, wordMultiplier } from './core/scoring';
+import { wordMultiplier } from './core/scoring';
 import { JOKER } from './core/word';
-import { WordTracker, type SubmitResult } from './core/word-tracker';
+import { WordTracker } from './core/word-tracker';
+import { WordSubmissionController } from './application/word-submission-controller';
 import { Game } from './game/game';
 import type { ServerMessage } from './net/protocol';
 import { bumpScore, floatPosition, pointsText, showScoreFloat } from './score-float';
@@ -139,9 +139,6 @@ export function startApp(defaultLanguage: Language): void {
   );
   let dictionaryState: DictionaryState = 'loading';
   let loadToken = 0;
-  let score = 0;
-  /** The words the player scored this round, for the saved round. */
-  let found: FoundWord[] = [];
   /** Stars collected this round and not spent yet (one may be in the word being built). */
   let jokers = 0;
   let toastTimer = 0;
@@ -183,10 +180,7 @@ export function startApp(defaultLanguage: Language): void {
       settleRival('left');
     },
   });
-  // Online on a shared field: the other player's name and score, the pending word claim,
-  // and the picks last shown to the other player.
-  let pendingClaim: number | undefined;
-  let claimId = 0;
+  // Online on a shared field: the other player's name and the picks last shown to the other player.
   let sentPicks = '';
 
   const online = new OnlineLobbyController({
@@ -206,6 +200,12 @@ export function startApp(defaultLanguage: Language): void {
     },
   });
 
+  const wordSubmission = new WordSubmissionController(tracker, {
+    isOnline: () => roundController.round?.kind === 'pvp',
+    sendClaim: (claim) => online.send({ type: 'word', ...claim }),
+    tileSequence: (item) => (isTile(item) ? item.seq : undefined),
+  });
+
   const game = new Game(element<HTMLCanvasElement>('#field'), settings.lang, {
     onTap(tile) {
       // Bombs and magic hats carry no letter; they act by themselves. Letters the bot has picked
@@ -214,7 +214,7 @@ export function startApp(defaultLanguage: Language): void {
       if (tile.kind === 'bomb' || tile.kind === 'hat') return;
       if (tile.bot && roundController.round?.kind !== 'pvp') return;
       // Online, the word sent to the server stays as it is until the server answers.
-      if (pendingClaim !== undefined) return;
+      if (wordSubmission.pending !== undefined) return;
       // A green pumpkin blows up, with the tiles around it.
       if (tile.kind === 'green') {
         game.explode(tile);
@@ -292,33 +292,6 @@ export function startApp(defaultLanguage: Language): void {
       },
     },
   );
-
-  function handleResult(result: SubmitResult<WordItem> | undefined): boolean {
-    if (!result) return false;
-    if (result.ok) {
-      const multiplier = wordMultiplier(result.items);
-      const points = scoreWord(result.word) * multiplier;
-      score += points;
-      match?.sendScore(score);
-      found.push({ word: result.word, multiplier });
-      // A joker from the stock is spent once its word scores.
-      if (result.items.includes(HAND_JOKER)) jokers--;
-      const tiles = result.items.filter(isTile);
-      // The word and its points rise from where its tiles were.
-      const at = floatPosition(
-        tiles.map((tile) => tile.body.position),
-        ui.fieldWrap.clientWidth,
-        ui.fieldWrap.clientHeight,
-      );
-      game.removeTiles(tiles);
-      showScoreFloat(ui.fieldWrap, at, pointsText(points), result.word);
-      sounds.play('success');
-      bumpScore(ui.vsYouScore);
-    } else {
-      showToast(t(settings.lang, wordStatusKey(result.reason)), 'bad');
-    }
-    return true;
-  }
 
   /** Whether the other side of a round of this kind is a person, shown by name and initial. */
   function versusPlayer(kind: RoundKind): boolean {
