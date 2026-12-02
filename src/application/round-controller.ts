@@ -72,19 +72,17 @@ export class RoundController {
 
   /** Advances play time, or checks the synchronized wall clock for a friend match. */
   advance(elapsedMs: number): boolean {
-    return (
-      this.isActive(this.state) &&
-      this.state.phase !== 'paused' &&
-      this.state.timer.advance(elapsedMs)
-    );
+    const state = this.state;
+    return this.isActive(state) && state.phase !== 'paused' && state.timer.advance(elapsedMs);
   }
 
   finish(title?: string): Extract<RoundState, { phase: 'finished' }> | undefined {
-    if (!this.isActive(this.state)) return undefined;
+    const state = this.state;
+    if (!this.isActive(state)) return undefined;
     const finished: Extract<RoundState, { phase: 'finished' }> = {
       phase: 'finished',
-      kind: this.state.kind,
-      timeUp: this.state.timer.over,
+      kind: state.kind,
+      timeUp: state.timer.over,
       ...(title === undefined ? {} : { title }),
     };
     this.state = finished;
