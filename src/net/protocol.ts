@@ -75,19 +75,91 @@ export function normalizeCode(text: string): string {
   return text.trim().toUpperCase();
 }
 
-/** Parses a server frame; undefined for anything that is not a message object with a type. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isInteger(value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function isTileList(value: unknown): value is number[] {
+  return Array.isArray(value) && value.length <= 512 && value.every((tile) => isInteger(tile));
+}
+
+function isOptionalId(value: unknown): boolean {
+  return value === undefined || isInteger(value);
+}
+
+/** Runtime validation for untrusted server frames. */
+export function isServerMessage(value: unknown): value is ServerMessage {
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
+
+  switch (value.type) {
+    case 'waiting':
+      return true;
+    case 'room':
+      return typeof value.code === 'string' && ROOM_CODE.test(value.code);
+    case 'start':
+      return (
+        isInteger(value.seed, 0, 0xffff_ffff) &&
+        (value.lang === 'en' || value.lang === 'ru') &&
+        isInteger(value.durationMs, 1, 3_600_000) &&
+        typeof value.opponent === 'string' &&
+        value.opponent.length <= 80 &&
+        isInteger(value.stars, 0, 3)
+      );
+    case 'pick':
+    case 'hat':
+      return isTileList(value.tiles);
+    case 'star':
+      return (
+        (value.by === 'you' || value.by === 'opponent') &&
+        isInteger(value.tile) &&
+        isInteger(value.stars, 0, 3)
+      );
+    case 'claimed':
+      return (
+        (value.by === 'you' || value.by === 'opponent') &&
+        isOptionalId(value.id) &&
+        typeof value.word === 'string' &&
+        value.word.length > 0 &&
+        value.word.length <= 64 &&
+        isTileList(value.tiles) &&
+        isInteger(value.points) &&
+        isInteger(value.you) &&
+        isInteger(value.opponent) &&
+        isInteger(value.stars, 0, 3)
+      );
+    case 'rejected':
+      return (
+        isOptionalId(value.id) &&
+        (value.reason === 'taken' ||
+          value.reason === 'used' ||
+          value.reason === 'invalid' ||
+          value.reason === 'full')
+      );
+    case 'end':
+      return (
+        isInteger(value.you) &&
+        isInteger(value.opponent) &&
+        (value.reason === 'time' || value.reason === 'left')
+      );
+    case 'error':
+      return (
+        value.reason === 'noRoom' || value.reason === 'language' || value.reason === 'badRequest'
+      );
+    default:
+      return false;
+  }
+}
+
+/** Parses a server frame; malformed or unknown message shapes are ignored. */
 export function parseServerMessage(text: string): ServerMessage | undefined {
   try {
     const value: unknown = JSON.parse(text);
-    if (
-      typeof value === 'object' &&
-      value !== null &&
-      typeof (value as { type?: unknown }).type === 'string'
-    ) {
-      return value as ServerMessage;
-    }
+    return isServerMessage(value) ? value : undefined;
   } catch {
-    // Not JSON.
+    return undefined;
   }
-  return undefined;
 }

@@ -16,7 +16,7 @@ describe('RoundTimer', () => {
 
   it('follows its clock when given one, starting after the delay', () => {
     let now = 5000;
-    const timer = new RoundTimer('match', () => now, 1000);
+    const timer = new RoundTimer('pvp', () => now, 1000);
     // Play time does not count, and nothing runs before the start.
     expect(timer.advance(ROUND_MS)).toBe(false);
     expect(timer.remaining).toBe(ROUND_MS);

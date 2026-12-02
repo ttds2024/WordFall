@@ -47,8 +47,7 @@ export default defineConfig({
   plugins: [dictionaries()],
   build: {
     rollupOptions: {
-      // WordFall, and Small Realm (a Small World–style map game) at smallworld/.
-      input: { main: 'index.html', smallworld: 'smallworld/index.html' },
+      input: { main: 'index.html' },
     },
   },
   test: {

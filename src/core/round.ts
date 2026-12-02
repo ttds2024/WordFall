@@ -1,8 +1,7 @@
 /**
- * A round on your own, against the bot, online against another player on one shared field (pvp),
- * or against a friend on their own field (a match); all last ROUND_MS.
+ * A round on your own, against the bot, or online against another player on one shared field.
  */
-export type RoundKind = 'solo' | 'bot' | 'pvp' | 'match';
+export type RoundKind = 'solo' | 'bot' | 'pvp';
 
 /** Length of a round: 2 minutes. */
 export const ROUND_MS = 2 * 60 * 1000;
@@ -14,7 +13,7 @@ export class RoundTimer {
 
   /**
    * Without a clock the round lasts ROUND_MS of play time, as given to advance(), so it can be
-   * paused. With one (a match) it starts `delay` ms from now and ends ROUND_MS later by that
+   * paused. With one (an online round) it starts `delay` ms from now and ends ROUND_MS later by that
    * clock whatever happens to the game meanwhile, so both players' rounds end together.
    */
   constructor(

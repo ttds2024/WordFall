@@ -49,7 +49,7 @@
           <div class="vs-card vs-bot">
             <b id="vs-bot-score" class="vs-score">0</b>
             <span class="vs-who">
-              <!-- The bot's face, or in a match the friend's initial. -->
+              <!-- The bot's face, or the online opponent's initial. -->
               <span class="vs-avatar"
                 ><b id="vs-rival-initial" class="vs-rival-initial"></b
                 ><svg
@@ -141,69 +141,13 @@
             <b data-i18n="playOnline"></b>
             <small data-i18n="playOnlineHint"></small>
           </button>
-          <!-- Shown when the game has a backend to connect two players. -->
-          <button id="play-friend" type="button" hidden>
-            <b data-i18n="playFriend"></b>
-            <small data-i18n="playFriendHint"></small>
-          </button>
+          <!-- Shown when a multiplayer server URL is configured. -->
         </div>
         <div class="menu-links">
           <!-- Shown when the game has a backend to keep scores in. -->
-          <button id="menu-board" type="button" data-i18n="leaderboard" hidden></button>
           <button id="menu-settings" type="button" data-i18n="settings"></button>
         </div>
       </section>
-      <!-- A match against a friend: create one and share its code, or join with a code. -->
-      <dialog id="match" class="match">
-        <form method="dialog">
-          <h2 data-i18n="playFriend"></h2>
-          <div id="match-choose" class="match-choose">
-            <button
-              id="match-create"
-              class="primary"
-              type="button"
-              data-i18n="matchCreate"
-            ></button>
-            <div class="field">
-              <label class="field-label" for="match-code-input" data-i18n="matchCodeLabel"></label>
-              <div class="match-join">
-                <input
-                  id="match-code-input"
-                  type="text"
-                  autocomplete="off"
-                  autocapitalize="characters"
-                  spellcheck="false"
-                />
-                <button id="match-join" type="button" data-i18n="matchJoin"></button>
-              </div>
-            </div>
-          </div>
-          <div id="match-waiting" class="match-waiting" hidden>
-            <p data-i18n="matchWaiting"></p>
-            <b id="match-code" class="match-code"></b>
-            <button id="match-copy" type="button" data-i18n="matchCopy"></button>
-          </div>
-          <p id="match-note" class="board-note" aria-live="polite" hidden></p>
-          <button value="cancel" data-i18n="cancel"></button>
-        </form>
-      </dialog>
-      <!-- The best scores, in the game's language. -->
-      <dialog id="board" class="board">
-        <form method="dialog">
-          <h2 data-i18n="leaderboard"></h2>
-          <div class="board-tabs" role="tablist">
-            <button id="board-solo" type="button" role="tab" data-i18n="boardSolo"></button>
-            <button id="board-bot" type="button" role="tab" data-i18n="boardBot"></button>
-          </div>
-          <ol id="board-rows" class="board-rows" hidden></ol>
-          <p id="board-note" class="board-note" aria-live="polite"></p>
-          <div class="field">
-            <label class="field-label" for="board-name" data-i18n="boardName"></label>
-            <input id="board-name" type="text" autocomplete="nickname" />
-          </div>
-          <button class="primary" value="done" data-i18n="done"></button>
-        </form>
-      </dialog>
       <dialog id="settings">
         <form method="dialog">
           <h2 data-i18n="settings"></h2>
