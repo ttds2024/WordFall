@@ -27,14 +27,7 @@ export type WordSubmissionOutcome<T> =
   | { type: 'ignored' }
   | { type: 'invalid'; reason: Exclude<WordStatus, 'empty' | 'valid'> }
   | { type: 'claim'; claim: WordClaim }
-  | {
-      type: 'scored';
-      word: string;
-      items: T[];
-      points: number;
-      multiplier: number;
-      score: number;
-    };
+  | { type: 'scored'; word: string; items: T[]; points: number; multiplier: number; score: number };
 
 export interface ClaimedWordResolution<T> {
   by: 'you' | 'opponent';
@@ -46,9 +39,7 @@ export interface ClaimedWordResolution<T> {
   stars: number;
 }
 
-export interface WordSubmissionOptions<
-  T extends { readonly letter: string; readonly kind: string },
-> {
+export interface WordSubmissionOptions<T extends { readonly letter: string; readonly kind: string }> {
   isOnline: () => boolean;
   sendClaim: (claim: WordClaim) => void;
   tileSequence: (item: T) => number | undefined;
@@ -59,9 +50,7 @@ export interface WordSubmissionOptions<
  * WordTracker assembles letters and validates dictionary words; this controller owns local
  * scoring, round reporting, pending online claims, and authoritative server responses.
  */
-export class WordSubmissionController<
-  T extends { readonly letter: string; readonly kind: string },
-> {
+export class WordSubmissionController<T extends { readonly letter: string; readonly kind: string }> {
   private totalScore = 0;
   private readonly scoredWords: ScoredWord[] = [];
   private pendingClaimId: number | undefined;
