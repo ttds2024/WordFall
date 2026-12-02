@@ -35,8 +35,6 @@ const TOAST_MS = 1400;
 /** A joker from the player's stock in the word being built; it is not a tile on the field. */
 const HAND_JOKER = { letter: JOKER, kind: 'joker' } as const;
 type WordItem = Tile | typeof HAND_JOKER;
-/** Stars in the player's stock at the start of a round, and the most it can hold. */
-const START_JOKERS = 1;
 const MAX_JOKERS = 3;
 
 function isTile(item: WordItem): item is Tile {
