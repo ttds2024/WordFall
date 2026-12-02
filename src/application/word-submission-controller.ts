@@ -85,19 +85,15 @@ export class WordSubmissionController<
   }
 
   submit(): WordSubmissionOutcome<T> {
-    if (this.pendingClaimId !== undefined || this.tracker.status() === 'empty') {
+    const status = this.tracker.status();
+    if (this.pendingClaimId !== undefined || status === 'empty') {
       return { type: 'ignored' };
     }
 
     if (this.options.isOnline()) {
-      const status = this.tracker.status();
+      if (status !== 'valid') return { type: 'invalid', reason: status };
       const resolved = this.tracker.resolved;
-      if (status !== 'valid' || !resolved) {
-        return {
-          type: 'invalid',
-          reason: status as Exclude<WordStatus, 'empty' | 'valid'>,
-        };
-      }
+      if (!resolved) return { type: 'invalid', reason: 'unknown' };
 
       const claim: WordClaim = {
         id: ++this.nextClaimId,
