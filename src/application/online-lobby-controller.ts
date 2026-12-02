@@ -1,0 +1,104 @@
+import { t, type Language } from '../i18n';
+import { MatchConnection, serverUrl } from '../net/match';
+import { normalizeCode, ROOM_CODE, type ClientMessage, type ServerMessage } from '../net/protocol';
+
+export interface OnlineLobbyElements {
+  dialog: HTMLDialogElement;
+  choose: HTMLElement;
+  quick: HTMLButtonElement;
+  create: HTMLButtonElement;
+  join: HTMLButtonElement;
+  code: HTMLInputElement;
+  status: HTMLElement;
+  room: HTMLElement;
+}
+
+export interface OnlineLobbyOptions {
+  elements: OnlineLobbyElements;
+  language: () => Language;
+  playerName: () => string;
+  onMessage: (message: ServerMessage) => void;
+  onDisconnected: () => void;
+}
+
+/** Owns the WebSocket lobby and its connection lifecycle; game rules stay in the application. */
+export class OnlineLobbyController {
+  private readonly url = serverUrl();
+  private connection: MatchConnection | undefined;
+
+  constructor(private readonly options: OnlineLobbyOptions) {}
+
+  get available(): boolean {
+    return Boolean(this.url);
+  }
+
+  send(message: ClientMessage): void {
+    this.connection?.send(message);
+  }
+
+  open(): void {
+    if (!this.url) return;
+    this.leave();
+    this.showLobby('');
+    this.options.elements.code.value = '';
+    this.options.elements.dialog.showModal();
+  }
+
+  connect(): void {
+    this.leave();
+    if (!this.url) return;
+    this.showLobby(t(this.options.language(), 'connecting'), false);
+
+    let connection: MatchConnection;
+    connection = new MatchConnection(this.url, {
+      onMessage: (message) => {
+        if (this.connection === connection) this.options.onMessage(message);
+      },
+      onClose: () => {
+        if (this.connection !== connection) return;
+        this.connection = undefined;
+        this.options.onDisconnected();
+      },
+    });
+    this.connection = connection;
+  }
+
+  quickMatch(): void {
+    this.connect();
+    this.send({ type: 'quick', lang: this.options.language(), name: this.options.playerName() });
+  }
+
+  createRoom(): void {
+    this.connect();
+    this.send({ type: 'create', lang: this.options.language(), name: this.options.playerName() });
+  }
+
+  joinRoom(): void {
+    const code = normalizeCode(this.options.elements.code.value);
+    if (!ROOM_CODE.test(code)) {
+      this.showLobby(t(this.options.language(), 'noRoom'));
+      return;
+    }
+    this.connect();
+    this.send({ type: 'join', code, lang: this.options.language(), name: this.options.playerName() });
+  }
+
+  showLobby(status: string, choosing = true, code?: string): void {
+    const { choose, status: statusElement, room } = this.options.elements;
+    choose.hidden = !choosing;
+    statusElement.textContent = status;
+    room.textContent = code ?? '';
+    room.hidden = !code;
+  }
+
+  leave(): void {
+    const connection = this.connection;
+    this.connection = undefined;
+    connection?.close();
+  }
+
+  closeDialog(): void {
+    if (this.options.elements.dialog.returnValue !== 'started') this.leave();
+    this.options.elements.dialog.returnValue = '';
+  }
+}
