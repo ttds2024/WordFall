@@ -1,5 +1,4 @@
 export interface GameKeyboardActions {
-  hasOpenDialog(): boolean;
   hasActiveRound(): boolean;
   isMenuVisible(): boolean;
   resume(): void;
@@ -14,7 +13,7 @@ export class GameKeyboardController {
 
   attach(target: Window, documentTarget: Document): void {
     target.addEventListener('keydown', (event: KeyboardEvent) => {
-      if (this.actions.hasOpenDialog() || !this.actions.hasActiveRound()) return;
+      if (documentTarget.querySelector('dialog[open]') || !this.actions.hasActiveRound()) return;
 
       if (this.actions.isMenuVisible()) {
         if (event.key === 'Escape') this.actions.resume();
