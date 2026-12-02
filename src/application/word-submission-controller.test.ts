@@ -45,8 +45,8 @@ describe('WordSubmissionController', () => {
   it('applies the word multiplier and does not change score for invalid words', () => {
     const { controller, tracker } = makeController();
     tracker.add({ letter: 'C', seq: 1, kind: 'double' });
-    tracker.add({ letter: 'A', seq: 2 });
-    tracker.add({ letter: 'T', seq: 3 });
+    tracker.add({ letter: 'A', seq: 2, kind: 'letter' });
+    tracker.add({ letter: 'T', seq: 3, kind: 'letter' });
 
     expect(controller.submit()).toMatchObject({ type: 'scored', points: 600, multiplier: 2 });
     addWord(tracker, 'xyz');
