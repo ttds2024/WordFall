@@ -15,7 +15,10 @@ import { OnlineGameMessageController } from './application/online-game-message-c
 import { Dictionary } from './core/dictionary';
 import { type RoundKind } from './core/round';
 import { RoundController } from './application/round-controller';
-import { RoundLifecycleController } from './application/round-lifecycle-controller';
+import {
+  RoundLifecycleController,
+  type RoundStart,
+} from './application/round-lifecycle-controller';
 import { GameFieldController } from './application/game-field-controller';
 import { MatchController } from './application/match-controller';
 import { MatchResultController } from './application/match-result-controller';
