@@ -317,10 +317,7 @@ export function startApp(defaultLanguage: Language): void {
     roundLifecycle.end(title);
   }
 
-  /**
-   * The result window's words: against the bot or a friend, who won (or that the friend is still
-   * playing, or left); otherwise whether time ran out. A friend's score can still change.
-   */
+  /** Builds the result window's title and score presentation for the completed round. */
   function renderResult(): void {
     if (!result) return;
     const lang = settings.lang;
