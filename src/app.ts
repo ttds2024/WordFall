@@ -275,15 +275,15 @@ export function startApp(defaultLanguage: Language): void {
     },
     {
       onScore(tiles, word, points) {
-      const at = floatPosition(
-        tiles.map((tile) => tile.body.position),
-        ui.fieldWrap.clientWidth,
-        ui.fieldWrap.clientHeight,
-      );
-      rivalScore += points;
-      showScoreFloat(ui.fieldWrap, at, `🤖 ${pointsText(points)}`, word, 'bot');
-      bumpScore(ui.vsBotScore);
-    },
+        const at = floatPosition(
+          tiles.map((tile) => tile.body.position),
+          ui.fieldWrap.clientWidth,
+          ui.fieldWrap.clientHeight,
+        );
+        rivalScore += points;
+        showScoreFloat(ui.fieldWrap, at, `🤖 ${pointsText(points)}`, word, 'bot');
+        bumpScore(ui.vsBotScore);
+      },
       onMiss(tiles, word) {
         const at = floatPosition(
           tiles.map((tile) => tile.body.position),
@@ -552,7 +552,7 @@ export function startApp(defaultLanguage: Language): void {
     render();
   }
 
-  /** Online: a word checked here goes to the server, which scores it unless the other player was first. */
+  /** Online: the server scores a submitted word unless the other player claimed it first. */
   function claimWord(): void {
     const status = tracker.status();
     if (pendingClaim !== undefined || status === 'empty') return;
