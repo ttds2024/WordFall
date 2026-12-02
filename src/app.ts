@@ -146,7 +146,7 @@ export function startApp(defaultLanguage: Language): void {
   let dictionary: Dictionary | undefined;
   // The other side's score: the bot's, or the friend's in a match.
   let rivalScore = 0;
-  let rivalName = '';
+  let onlineRivalName = '';
   const matchController = new MatchController({
     isRoundActive: () => Boolean(roundController.round),
     onScore(points) {
@@ -165,8 +165,7 @@ export function startApp(defaultLanguage: Language): void {
     language: () => settings.lang,
     name: () => guest.name,
     start(started, opponentName, start) {
-      rivalName = opponentName || t(settings.lang, 'friend');
-      matchController.attach(started, rivalName);
+      matchController.attach(started, opponentName || t(settings.lang, 'friend'));
       startRound('match', start);
     },
     // Once the friend's round is over their score stands.
@@ -319,8 +318,9 @@ export function startApp(defaultLanguage: Language): void {
     botController?.start(kind === 'bot');
     // Against the bot or a friend the top bar also shows their score, under their name.
     document.getElementById('app')!.dataset.mode = kind;
-    ui.vsBotLabel.textContent = versusPlayer(kind) ? rivalName : t(settings.lang, 'bot');
-    ui.vsRivalInitial.textContent = rivalName.charAt(0).toUpperCase();
+    const opponentName = kind === 'match' ? matchController.opponentName : onlineRivalName;
+    ui.vsBotLabel.textContent = versusPlayer(kind) ? opponentName : t(settings.lang, 'bot');
+    ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
     ui.vsAvatar.textContent = (auth.name() ?? t(settings.lang, 'you')).charAt(0).toUpperCase();
     sentPicks = '';
     game.stop();
@@ -440,7 +440,8 @@ export function startApp(defaultLanguage: Language): void {
     ui.resultTitle.hidden = !title;
     ui.resultScore.textContent = String(wordSubmission.score);
     ui.resultBot.textContent = String(rivalScore);
-    ui.resultBotLabel.textContent = versusPlayer(result.kind) ? rivalName : t(lang, 'bot');
+    const opponentName = result.kind === 'match' ? matchController.opponentName : onlineRivalName;
+    ui.resultBotLabel.textContent = versusPlayer(result.kind) ? opponentName : t(lang, 'bot');
     ui.resultBotBox.hidden = result.kind === 'solo';
     ui.resultAgain.textContent = t(lang, result.kind === 'match' ? 'newMatch' : 'playAgain');
   }
@@ -571,7 +572,7 @@ export function startApp(defaultLanguage: Language): void {
         );
         break;
       case 'start':
-        rivalName = message.opponent || t(settings.lang, 'opponent');
+        onlineRivalName = message.opponent || t(settings.lang, 'opponent');
         if (ui.online.open) ui.online.close('started');
         ui.result.close();
         startRound('pvp', { seed: message.seed, delay: 0 });
@@ -658,7 +659,7 @@ export function startApp(defaultLanguage: Language): void {
       // Their letters leave the word being built here (a ghost in it has left the field already).
       for (const tile of tiles) tile.selected = false;
       // The controller has removed these tiles from the word being built.
-      showScoreFloat(ui.fieldWrap, at, `${rivalName} ${pointsText(message.points)}`, word, 'bot');
+      showScoreFloat(ui.fieldWrap, at, `${onlineRivalName} ${pointsText(message.points)}`, word, 'bot');
       bumpScore(ui.vsBotScore);
     }
     game.removeTiles(tiles);
