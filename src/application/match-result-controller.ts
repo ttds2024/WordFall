@@ -53,7 +53,7 @@ export class MatchResultController {
 
     return {
       titleKey,
-      title: input.title,
+      title: input.title || undefined,
       playerScore: input.playerScore,
       rivalScore: input.rivalScore,
       showOpponent: input.kind !== 'solo',
