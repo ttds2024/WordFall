@@ -81,7 +81,13 @@ export class GameHud {
     this.elements.jokerButton.setAttribute('aria-label', `${t(lang, 'useJoker')}: ${left}`);
   }
 
-  renderBar(remaining: number, score: number, rivalScore: number, theme: Theme, lang: Language): void {
+  renderBar(
+    remaining: number,
+    score: number,
+    rivalScore: number,
+    theme: Theme,
+    lang: Language,
+  ): void {
     this.elements.vsYouScore.textContent = String(score);
     this.elements.vsBotScore.textContent = String(rivalScore);
     const seconds = Math.ceil(remaining / 1000);
