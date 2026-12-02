@@ -6,7 +6,7 @@ function tile(kind: string, overrides: Partial<Tile> = {}): Tile {
   return { kind, bot: false, selected: false, ...overrides } as Tile;
 }
 
-function setup(roundKind: 'solo' | 'pvp' | undefined = 'solo') {
+function setup(roundKind: 'solo' | 'pvp' | undefined = 'solo', pending = false) {
   const calls = {
     submit: vi.fn(), clear: vi.fn(), explode: vi.fn(), collect: vi.fn(), add: vi.fn(),
     remove: vi.fn(), removeField: vi.fn(), click: vi.fn(), render: vi.fn(), invalidate: vi.fn(), spell: vi.fn(),
@@ -14,7 +14,7 @@ function setup(roundKind: 'solo' | 'pvp' | undefined = 'solo') {
   };
   const controller = new GameFieldController({
     roundKind: () => roundKind,
-    hasPendingWord: () => false,
+    hasPendingWord: () => pending,
     isInWord: () => false,
     addToWord: calls.add,
     removeFromWord: calls.remove,
@@ -56,16 +56,9 @@ describe('GameFieldController', () => {
     first.controller.onTap(tile('pumpkin', { bot: true }));
     expect(first.calls.add).not.toHaveBeenCalled();
 
-    const pending = new GameFieldController({
-      ...({
-        roundKind: () => 'pvp', hasPendingWord: () => true, isInWord: () => false,
-        addToWord: vi.fn(), removeFromWord: vi.fn(), removeFromField: vi.fn(), submitWord: vi.fn(), clearWord: vi.fn(),
-        explode: vi.fn(), collectJoker: vi.fn(), playClick: vi.fn(), render: vi.fn(),
-        invalidateBot: vi.fn(), sendSpell: vi.fn(), advanceRound: vi.fn(() => false),
-        updateBot: vi.fn(), endRound: vi.fn(),
-      }),
-    });
-    pending.onTap(tile('pumpkin'));
+    const pending = setup('pvp', true);
+    pending.controller.onTap(tile('pumpkin'));
+    expect(pending.calls.add).not.toHaveBeenCalled();
   });
 
   it('sends spell updates only for online rounds', () => {
