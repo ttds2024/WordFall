@@ -359,7 +359,7 @@ export function startApp(defaultLanguage: Language): void {
     }),
   });
 
-  function startRound(kind: RoundKind, start?: { seed: number; delay: number }): void {
+  function startRound(kind: RoundKind, start?: RoundStart): void {
     roundLifecycle.start(kind, start);
   }
 
