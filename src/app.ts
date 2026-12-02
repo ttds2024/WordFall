@@ -6,6 +6,7 @@ import { outcome, type Match, type MatchStart } from './backend/match';
 import { setupMatch } from './backend/match-ui';
 import type { FoundWord } from './backend/rounds';
 import { BotController } from './application/bot-controller';
+import { SettingsDialogController } from './application/settings-dialog-controller';
 import { GameHud, type DictionaryState, wordStatusKey } from './presentation/game-hud';
 import { Dictionary } from './core/dictionary';
 import { RoundTimer, type RoundKind } from './core/round';
@@ -799,34 +800,7 @@ export function startApp(defaultLanguage: Language): void {
     render();
   }
 
-  /** Settings open from the start menu only, so no round is running meanwhile. */
-  function openSettings(): void {
-    const form = ui.dialog.querySelector('form')!;
-    (form.elements.namedItem('lang') as HTMLSelectElement).value = settings.lang;
-    (form.elements.namedItem('sound') as RadioNodeList).value = settings.sound ? 'on' : 'off';
-    (form.elements.namedItem('theme') as RadioNodeList).value = settings.theme;
-    ui.dialog.showModal();
-  }
-
-  function applySettings(): void {
-    const form = ui.dialog.querySelector('form')!;
-    const lang = (form.elements.namedItem('lang') as HTMLSelectElement).value as Language;
-    settings.sound = (form.elements.namedItem('sound') as RadioNodeList).value === 'on';
-    sounds.enabled = settings.sound;
-    settings.theme = (form.elements.namedItem('theme') as RadioNodeList).value as Theme;
-    applyTheme();
-    if (lang !== settings.lang) {
-      settings.lang = lang;
-      // New letters and words: a paused round cannot go on.
-      dropRound();
-      game.reset(lang);
-      translate();
-      void loadWords();
-    }
-    saveSettings(settings, storage);
-  }
-
-  ui.menuSettings.addEventListener('click', openSettings);
+  ui.menuSettings.addEventListener('click', settingsDialog.open);
   ui.menuButton.addEventListener('click', pauseRound);
   ui.jokerButton.addEventListener('click', useJoker);
   ui.menuClose.addEventListener('click', resumeRound);
@@ -844,7 +818,7 @@ export function startApp(defaultLanguage: Language): void {
     }
   });
   ui.online.addEventListener('close', closeOnline);
-  ui.dialog.addEventListener('close', applySettings);
+  ui.dialog.addEventListener('close', settingsDialog.apply);
   ui.result.addEventListener('close', closeResult);
   // Leaving the page leaves the match.
   window.addEventListener('pagehide', () => closeMatch(true));
@@ -866,6 +840,21 @@ export function startApp(defaultLanguage: Language): void {
   function applyTheme(): void {
     hud.applyTheme(settings.theme, (theme) => game.setTheme(theme));
   }
+
+  const settingsDialog = new SettingsDialogController({
+    dialog: ui.dialog,
+    settings,
+    sounds,
+    storage,
+    applyTheme,
+    onLanguageChange(lang) {
+      // New letters and words: a paused round cannot go on.
+      dropRound();
+      game.reset(lang);
+      translate();
+      void loadWords();
+    },
+  });
 
   applyTheme();
   translate();
