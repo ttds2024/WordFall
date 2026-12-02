@@ -9,7 +9,7 @@ function tile(kind: string, overrides: Partial<Tile> = {}): Tile {
 function setup(roundKind: 'solo' | 'pvp' | undefined = 'solo') {
   const calls = {
     submit: vi.fn(), clear: vi.fn(), explode: vi.fn(), collect: vi.fn(), add: vi.fn(),
-    remove: vi.fn(), click: vi.fn(), render: vi.fn(), invalidate: vi.fn(), spell: vi.fn(),
+    remove: vi.fn(), removeField: vi.fn(), click: vi.fn(), render: vi.fn(), invalidate: vi.fn(), spell: vi.fn(),
     advance: vi.fn(() => false), bot: vi.fn(), end: vi.fn(),
   };
   const controller = new GameFieldController({
@@ -18,6 +18,7 @@ function setup(roundKind: 'solo' | 'pvp' | undefined = 'solo') {
     isInWord: () => false,
     addToWord: calls.add,
     removeFromWord: calls.remove,
+    removeFromField: calls.removeField,
     submitWord: calls.submit,
     clearWord: calls.clear,
     explode: calls.explode,
@@ -41,9 +42,11 @@ describe('GameFieldController', () => {
     controller.onTap(tile('green'));
     controller.onTap(tile('joker'));
     controller.onTap(tile('pumpkin'));
+    controller.onTap(tile('ghost'));
     expect(calls.explode).toHaveBeenCalledTimes(1);
     expect(calls.collect).toHaveBeenCalledTimes(1);
-    expect(calls.add).toHaveBeenCalledTimes(1);
+    expect(calls.add).toHaveBeenCalledTimes(2);
+    expect(calls.removeField).toHaveBeenCalledTimes(1);
     expect(calls.click).toHaveBeenCalledTimes(1);
     expect(calls.render).toHaveBeenCalledTimes(1);
   });
@@ -56,7 +59,7 @@ describe('GameFieldController', () => {
     const pending = new GameFieldController({
       ...({
         roundKind: () => 'pvp', hasPendingWord: () => true, isInWord: () => false,
-        addToWord: vi.fn(), removeFromWord: vi.fn(), submitWord: vi.fn(), clearWord: vi.fn(),
+        addToWord: vi.fn(), removeFromWord: vi.fn(), removeFromField: vi.fn(), submitWord: vi.fn(), clearWord: vi.fn(),
         explode: vi.fn(), collectJoker: vi.fn(), playClick: vi.fn(), render: vi.fn(),
         invalidateBot: vi.fn(), sendSpell: vi.fn(), advanceRound: vi.fn(() => false),
         updateBot: vi.fn(), endRound: vi.fn(),
