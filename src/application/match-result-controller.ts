@@ -43,7 +43,13 @@ export class MatchResultController {
       if (input.kind === 'match') {
         if (!input.rivalCompletion) titleKey = 'matchWaitingResult';
         else if (input.rivalCompletion === 'left') titleKey = 'friendLeft';
-        else titleKey = this.comparison(input.playerScore, input.rivalScore, true);
+        else {
+          titleKey = this.comparison(
+            input.playerScore,
+            input.rivalScore,
+            true,
+          );
+        }
       } else if (input.kind === 'bot') {
         titleKey = this.comparison(input.playerScore, input.rivalScore, false);
       } else if (input.timeUp) {
