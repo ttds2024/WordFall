@@ -1,15 +1,14 @@
 name: Format word submission refactor
 
 on:
-  pull_request:
-    types: [synchronize]
+  push:
+    branches: [refactor/architecture-phase-1]
 
 permissions:
   contents: write
 
 jobs:
   format:
-    if: github.head_ref == 'refactor/architecture-phase-1'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
