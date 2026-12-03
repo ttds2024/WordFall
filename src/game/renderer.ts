@@ -2,7 +2,9 @@ import badUrl from '../images/bad.png';
 import greenUrl from '../images/green.png';
 import pumpkinSvg from '../images/pumpkin.svg?raw';
 import starUrl from '../images/star.svg';
-import type { Theme } from '../settings';
+import type { Difficulty, Theme } from '../settings';
+import type { Language } from '../i18n';
+import { isVowel } from '../core/tiles';
 import type { Tile } from './physics';
 
 const COLORS = {
@@ -104,17 +106,19 @@ export function drawTiles(
   ctx: CanvasRenderingContext2D,
   tiles: readonly Tile[],
   theme: Theme = 'halloween',
+  difficulty: Difficulty = 'medium',
+  lang: Language = 'en',
 ): void {
   tiles = [
     ...tiles.filter((tile) => tile.kind !== 'ghost'),
     ...tiles.filter((tile) => tile.kind === 'ghost'),
   ];
   if (theme === '8bit') {
-    for (const tile of tiles) drawPixelTile(ctx, tile);
+    for (const tile of tiles) drawPixelTile(ctx, tile, difficulty, lang);
     return;
   }
   if (theme === 'christmas') {
-    for (const tile of tiles) drawChristmasTile(ctx, tile);
+    for (const tile of tiles) drawChristmasTile(ctx, tile, difficulty, lang);
     return;
   }
   for (const tile of tiles) {
@@ -156,16 +160,24 @@ export function drawTiles(
       continue;
     }
 
+    const vowel = difficulty === 'easy' && isVowel(tile.letter, lang) && tile.kind !== 'green';
     const double = tile.kind === 'double' ? picture(doubleUrl) : undefined;
     const green = tile.kind === 'green' ? picture(greenUrl) : undefined;
     if (double) {
       if (tile.selected) drawHalo(ctx, r);
       ctx.shadowBlur = 0;
+      ctx.filter = vowel ? 'hue-rotate(75deg) saturate(1.2)' : 'none';
       drawCentred(ctx, double, r * 2.2, DOUBLE_BOX.width / DOUBLE_BOX.height);
+      ctx.filter = 'none';
     } else if (green) {
       drawCentred(ctx, green, r * 2.3, 1);
     } else {
-      drawPumpkin(ctx, r, tile.selected, tile.kind === 'green' ? COLORS.green : undefined);
+      drawPumpkin(
+        ctx,
+        r,
+        tile.selected,
+        tile.kind === 'green' ? COLORS.green : vowel ? '#76a95a' : undefined,
+      );
     }
 
     ctx.rotate(-tile.body.angle);
@@ -466,13 +478,21 @@ function notchedSquare(ctx: CanvasRenderingContext2D, half: number, notch: numbe
  * explode when tapped, white and see-through for ghosts), ×2 with a chip, the joker purple with
  * ★, the bomb red with a pixel bomb.
  */
-function drawPixelTile(ctx: CanvasRenderingContext2D, tile: Tile): void {
+function drawPixelTile(
+  ctx: CanvasRenderingContext2D,
+  tile: Tile,
+  difficulty: Difficulty,
+  lang: Language,
+): void {
   const { x, y } = tile.body.position;
   const r = tile.body.circleRadius ?? 0;
   const half = Math.round(r * 0.9);
   const px = Math.max(2, Math.round(r / 8));
+  const vowel = difficulty === 'easy' && isVowel(tile.letter, lang) && tile.kind !== 'green';
   const look =
-    tile.kind === 'joker'
+    vowel && (tile.kind === 'pumpkin' || tile.kind === 'double')
+      ? PIXEL.green
+      : tile.kind === 'joker'
       ? PIXEL.joker
       : tile.kind === 'bomb'
         ? PIXEL.bomb
@@ -589,6 +609,7 @@ const XMAS = {
   frost: { fill: '#eef6fc', shade: '#a9c4d8', ink: '#1d4f73' },
   /** The magic hat: a red elf's hat with white trim here. */
   hat: { fill: '#d7263d', shade: '#8e1426', trim: '#fff6e5' },
+  vowel: { fill: '#76a95a', shade: '#3f6b2a', ink: '#173300' },
   cap: '#f2c14e',
   capShade: '#b8862b',
   shine: 'rgba(255, 255, 255, 0.55)',
@@ -608,7 +629,12 @@ const XMAS = {
  * shine (red, green or blue; gold with a ×2 tag for ×2 letters; lime with a lit fuse for the ones
  * that explode when tapped; frosted and see-through for ghosts), the joker as a gold star and the bomb as a lump of coal with a lit fuse. Your picks glow gold, the bot's ice blue.
  */
-function drawChristmasTile(ctx: CanvasRenderingContext2D, tile: Tile): void {
+function drawChristmasTile(
+  ctx: CanvasRenderingContext2D,
+  tile: Tile,
+  difficulty: Difficulty,
+  lang: Language,
+): void {
   const { x, y } = tile.body.position;
   const r = tile.body.circleRadius ?? 0;
   ctx.save();
@@ -626,14 +652,23 @@ function drawChristmasTile(ctx: CanvasRenderingContext2D, tile: Tile): void {
     drawHat(ctx, r, XMAS.hat.fill, XMAS.hat.shade, XMAS.hat.trim);
   } else {
     if (tile.kind === 'ghost') ctx.globalAlpha = GHOST_ALPHA;
-    drawBauble(ctx, tile, r);
+    drawBauble(ctx, tile, r, difficulty, lang);
   }
   ctx.restore();
 }
 
-function drawBauble(ctx: CanvasRenderingContext2D, tile: Tile, r: number): void {
+function drawBauble(
+  ctx: CanvasRenderingContext2D,
+  tile: Tile,
+  r: number,
+  difficulty: Difficulty,
+  lang: Language,
+): void {
+  const vowel = difficulty === 'easy' && isVowel(tile.letter, lang) && tile.kind !== 'green';
   const look =
-    tile.kind === 'double'
+    vowel && (tile.kind === 'pumpkin' || tile.kind === 'double')
+      ? XMAS.vowel
+      : tile.kind === 'double'
       ? XMAS.gold
       : tile.kind === 'green'
         ? XMAS.lime
