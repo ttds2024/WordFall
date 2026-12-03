@@ -81,9 +81,7 @@ describe('tileSpec', () => {
 
   it('preserves the original letter sequence on Medium', () => {
     for (let index = 0; index < 12000; index++) {
-      expect(tileSpec(12345, index, 'en', 'medium')).toEqual(
-        tileSpec(12345, index, 'en'),
-      );
+      expect(tileSpec(12345, index, 'en', 'medium')).toEqual(tileSpec(12345, index, 'en'));
     }
   });
 
