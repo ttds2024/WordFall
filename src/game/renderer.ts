@@ -492,17 +492,17 @@ function drawPixelTile(
   const look =
     vowel && (tile.kind === 'pumpkin' || tile.kind === 'double')
       ? PIXEL.green
-      : tile.kind === 'joker'
-      ? PIXEL.joker
-      : tile.kind === 'bomb'
-        ? PIXEL.bomb
-        : tile.kind === 'hat'
-          ? PIXEL.hat
-          : tile.kind === 'green'
-            ? PIXEL.green
-            : tile.kind === 'ghost'
-              ? PIXEL.ghost
-              : PIXEL.letter;
+        : tile.kind === 'joker'
+        ? PIXEL.joker
+        : tile.kind === 'bomb'
+          ? PIXEL.bomb
+          : tile.kind === 'hat'
+            ? PIXEL.hat
+            : tile.kind === 'green'
+              ? PIXEL.green
+              : tile.kind === 'ghost'
+                ? PIXEL.ghost
+                : PIXEL.letter;
 
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
@@ -668,13 +668,13 @@ function drawBauble(
   const look =
     vowel && (tile.kind === 'pumpkin' || tile.kind === 'double')
       ? XMAS.vowel
-      : tile.kind === 'double'
-      ? XMAS.gold
-      : tile.kind === 'green'
-        ? XMAS.lime
-        : tile.kind === 'ghost'
-          ? XMAS.frost
-          : XMAS.baubles[tile.body.id % XMAS.baubles.length]!;
+        : tile.kind === 'double'
+          ? XMAS.gold
+          : tile.kind === 'green'
+            ? XMAS.lime
+            : tile.kind === 'ghost'
+              ? XMAS.frost
+              : XMAS.baubles[tile.body.id % XMAS.baubles.length]!;
   const ball = r * 0.9;
   const cy = r * 0.1;
   if (tile.selected || tile.bot) {
