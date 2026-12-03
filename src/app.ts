@@ -56,7 +56,7 @@ export function startApp(defaultLanguage: Language): void {
     }
   })();
   const settings: Settings = loadSettings(
-    { lang: defaultLanguage, sound: true, theme: 'halloween' },
+    { lang: defaultLanguage, sound: true, theme: 'halloween', difficulty: 'medium' },
     storage,
   );
 
