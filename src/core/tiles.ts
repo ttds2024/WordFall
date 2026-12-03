@@ -26,7 +26,6 @@ export const GHOST_CHANCE = 0.05;
 /** Share of falling tiles that are magic hats (no letter; they change the letters they land among). */
 export const HAT_CHANCE = 0.04;
 
-/** What the n-th tile of a round is, and where it enters: `x` is a share of the field's width. */
 /** Whether a letter belongs to the vowel group for the selected language. */
 export function isVowel(letter: string, lang: Language): boolean {
   return (lang === 'ru' ? 'АЕЁИОУЫЭЮЯ' : 'AEIOU').includes(letter.toUpperCase());
@@ -55,6 +54,7 @@ export function pickLetterForDifficulty(
   return entries[entries.length - 1]![0];
 }
 
+/** What the n-th tile of a round is, and where it enters: `x` is a share of the field's width. */
 export interface TileSpec {
   kind: TileKind;
   letter: string;
@@ -97,13 +97,13 @@ export function tileSpec(
   if (roll < JOKER_CHANCE) return { kind: 'joker', letter: JOKER, x };
   if (roll < JOKER_CHANCE + BOMB_CHANCE) return { kind: 'bomb', letter: '', x };
   if (roll < JOKER_CHANCE + BOMB_CHANCE + DOUBLE_CHANCE) {
-    return { kind: 'double', letter: pickLetter(lang, random), x };
+    return { kind: 'double', letter: pickLetterForDifficulty(lang, difficulty, random), x };
   }
   if (roll < JOKER_CHANCE + BOMB_CHANCE + DOUBLE_CHANCE + GREEN_CHANCE) {
-    return { kind: 'green', letter: pickLetter(lang, random), x };
+    return { kind: 'green', letter: pickLetterForDifficulty(lang, difficulty, random), x };
   }
   if (roll < JOKER_CHANCE + BOMB_CHANCE + DOUBLE_CHANCE + GREEN_CHANCE + GHOST_CHANCE) {
-    return { kind: 'ghost', letter: pickLetter(lang, random), x };
+    return { kind: 'ghost', letter: pickLetterForDifficulty(lang, difficulty, random), x };
   }
   if (
     roll <
@@ -111,7 +111,7 @@ export function tileSpec(
   ) {
     return { kind: 'hat', letter: '', x };
   }
-  return { kind: 'pumpkin', letter: pickLetter(lang, random), x };
+  return { kind: 'pumpkin', letter: pickLetterForDifficulty(lang, difficulty, random), x };
 }
 
 /**
