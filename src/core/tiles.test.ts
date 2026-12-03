@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Language } from '../i18n';
-import { changedLetter, mulberry32, tileSpec, type TileSpec } from './tiles';
+import {
+  changedLetter,
+  isVowel,
+  mulberry32,
+  tileSpec,
+  type TileSpec,
+} from './tiles';
 
 /** Tiles the multiplayer server must agree on; its tests read the same file. */
 const fixture = JSON.parse(readFileSync('server/fixtures/tiles.json', 'utf8')) as (TileSpec & {
@@ -56,6 +62,43 @@ describe('tileSpec', () => {
       }
     }
     expect(changedLetter(7, 3, 'en', 0)).toBe(tileSpec(7, 3, 'en').letter);
+  });
+
+  it('adjusts the vowel share for Easy and Hard while preserving Medium', () => {
+    for (const [difficulty, expected] of [
+      ['easy', 0.45],
+      ['medium', undefined],
+      ['hard', 0.25],
+    ] as const) {
+      let vowels = 0;
+      let letters = 0;
+      for (let index = 0; index < 12000; index++) {
+        const letter = tileSpec(12345, index, 'en', difficulty).letter;
+        if (!letter) continue;
+        letters++;
+        if (isVowel(letter, 'en')) vowels++;
+      }
+      const share = vowels / letters;
+      if (expected === undefined) {
+        const original = Array.from({ length: 12000 }, (_, index) =>
+          tileSpec(12345, index, 'en').letter,
+        );
+        const medium = Array.from({ length: 12000 }, (_, index) =>
+          tileSpec(12345, index, 'en', 'medium').letter,
+        );
+        expect(medium).toEqual(original);
+      } else {
+        expect(share).toBeGreaterThan(expected - 0.025);
+        expect(share).toBeLessThan(expected + 0.025);
+      }
+    }
+  });
+
+  it('recognizes vowels in English and Russian', () => {
+    expect(isVowel('A', 'en')).toBe(true);
+    expect(isVowel('Y', 'en')).toBe(false);
+    expect(isVowel('Ё', 'ru')).toBe(true);
+    expect(isVowel('Ь', 'ru')).toBe(false);
   });
 
   it('differs between seeds', () => {
