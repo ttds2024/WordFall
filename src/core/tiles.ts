@@ -1,5 +1,6 @@
 import type { Language } from '../i18n';
-import { pickLetter } from './letters';
+import { LETTER_WEIGHTS, pickLetter } from './letters';
+import type { Difficulty } from '../settings';
 import { JOKER } from './word';
 
 /**
@@ -26,6 +27,34 @@ export const GHOST_CHANCE = 0.05;
 export const HAT_CHANCE = 0.04;
 
 /** What the n-th tile of a round is, and where it enters: `x` is a share of the field's width. */
+/** Whether a letter belongs to the vowel group for the selected language. */
+export function isVowel(letter: string, lang: Language): boolean {
+  return (lang === 'ru' ? 'АЕЁИОУЫЭЮЯ' : 'AEIOU').includes(letter.toUpperCase());
+}
+
+/**
+ * Easy gives vowels a 45% share and Hard 25%; Medium keeps the original frequency table exactly.
+ * Weights within each group still follow the language's letter frequencies.
+ */
+export function pickLetterForDifficulty(
+  lang: Language,
+  difficulty: Difficulty,
+  random: () => number = Math.random,
+): string {
+  if (difficulty === 'medium') return pickLetter(lang, random);
+  const vowelShare = difficulty === 'easy' ? 0.45 : 0.25;
+  const vowels = Object.entries(LETTER_WEIGHTS[lang]).filter(([letter]) => isVowel(letter, lang));
+  const consonants = Object.entries(LETTER_WEIGHTS[lang]).filter(([letter]) => !isVowel(letter, lang));
+  const entries = random() < vowelShare ? vowels : consonants;
+  const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
+  let value = random() * total;
+  for (const [letter, weight] of entries) {
+    value -= weight;
+    if (value < 0) return letter;
+  }
+  return entries[entries.length - 1]![0];
+}
+
 export interface TileSpec {
   kind: TileKind;
   letter: string;
@@ -56,7 +85,12 @@ export function randomSeed(): number {
  * The tile number `index` (from 0) of the round with this seed. Each tile has its own generator,
  * so a tile does not depend on when, or whether, the ones before it were spawned.
  */
-export function tileSpec(seed: number, index: number, lang: Language): TileSpec {
+export function tileSpec(
+  seed: number,
+  index: number,
+  lang: Language,
+  difficulty: Difficulty = 'medium',
+): TileSpec {
   const random = mulberry32((seed ^ Math.imul(index + 1, 0x9e3779b1)) >>> 0);
   const x = random();
   const roll = random();
@@ -90,14 +124,15 @@ export function changedLetter(
   index: number,
   lang: Language,
   changes: number,
+  difficulty: Difficulty = 'medium',
 ): string {
-  let letter = tileSpec(seed, index, lang).letter;
+  let letter = tileSpec(seed, index, lang, difficulty).letter;
   for (let n = 1; n <= changes; n++) {
     const random = mulberry32(
       (seed ^ Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(n, 0x85ebca6b)) >>> 0,
     );
-    let next = pickLetter(lang, random);
-    while (next === letter) next = pickLetter(lang, random);
+    let next = pickLetterForDifficulty(lang, difficulty, random);
+    while (next === letter) next = pickLetterForDifficulty(lang, difficulty, random);
     letter = next;
   }
   return letter;
