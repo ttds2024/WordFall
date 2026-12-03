@@ -1,5 +1,6 @@
 import type { RoundKind } from '../core/round';
 import type { Language } from '../i18n';
+import type { Difficulty } from '../settings';
 import type { RoundController, RoundState } from './round-controller';
 
 export interface RoundStart {
@@ -12,11 +13,13 @@ export interface RoundLifecycleOptions {
   game: {
     start(): void;
     stop(): void;
-    reset(language: Language, seed?: number): void;
+    reset(language: Language, seed?: number, difficulty?: Difficulty): void;
   };
   bot: { start(enabled: boolean): void; stop(): void };
   words: { reset(): void };
   language(): Language;
+  /** Optional for older callers; online rounds always use Medium to keep both fields in sync. */
+  difficulty?(): Difficulty;
   opponentName(kind: RoundKind): string;
   setMode(kind: RoundKind, opponentName: string): void;
   leaveServer(): void;
@@ -47,7 +50,7 @@ export class RoundLifecycleController {
     const opponentName = o.opponentName(kind);
     o.setMode(kind, opponentName);
     o.game.stop();
-    o.game.reset(o.language(), start?.seed);
+    o.game.reset(o.language(), start?.seed, kind === 'pvp' ? 'medium' : (o.difficulty?.() ?? 'medium'));
     o.setMenu(false, false);
     o.rounds.start(kind, start, () => o.game.start());
   }
