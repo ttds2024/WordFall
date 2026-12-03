@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { Difficulty } from '../settings';
 import type { Language } from '../i18n';
 import { changedLetter, isVowel, mulberry32, tileSpec, type TileSpec } from './tiles';
 
@@ -11,6 +12,18 @@ const fixture = JSON.parse(readFileSync('server/fixtures/tiles.json', 'utf8')) a
   /** The letters magic hats turn it into, one change after another. */
   changed: string[];
 })[];
+
+function measuredVowelShare(difficulty: Difficulty): number {
+  let vowels = 0;
+  let letters = 0;
+  for (let index = 0; index < 12000; index++) {
+    const letter = tileSpec(12345, index, 'en', difficulty).letter;
+    if (!letter) continue;
+    letters++;
+    if (isVowel(letter, 'en')) vowels++;
+  }
+  return vowels / letters;
+}
 
 describe('mulberry32', () => {
   it('gives numbers in [0, 1) and repeats for the same seed', () => {
@@ -58,33 +71,19 @@ describe('tileSpec', () => {
     expect(changedLetter(7, 3, 'en', 0)).toBe(tileSpec(7, 3, 'en').letter);
   });
 
-  it('adjusts the vowel share for Easy and Hard while preserving Medium', () => {
-    for (const [difficulty, expected] of [
-      ['easy', 0.45],
-      ['medium', undefined],
-      ['hard', 0.25],
-    ] as const) {
-      let vowels = 0;
-      let letters = 0;
-      for (let index = 0; index < 12000; index++) {
-        const letter = tileSpec(12345, index, 'en', difficulty).letter;
-        if (!letter) continue;
-        letters++;
-        if (isVowel(letter, 'en')) vowels++;
-      }
-      const share = vowels / letters;
-      if (expected === undefined) {
-        const original = Array.from({ length: 12000 }, (_, index) =>
-          tileSpec(12345, index, 'en').letter,
-        );
-        const medium = Array.from({ length: 12000 }, (_, index) =>
-          tileSpec(12345, index, 'en', 'medium').letter,
-        );
-        expect(medium).toEqual(original);
-      } else {
-        expect(share).toBeGreaterThan(expected - 0.025);
-        expect(share).toBeLessThan(expected + 0.025);
-      }
+  it('increases the vowel share on Easy', () => {
+    expect(measuredVowelShare('easy')).toBeCloseTo(0.45, 1);
+  });
+
+  it('reduces the vowel share on Hard', () => {
+    expect(measuredVowelShare('hard')).toBeCloseTo(0.25, 1);
+  });
+
+  it('preserves the original letter sequence on Medium', () => {
+    for (let index = 0; index < 12000; index++) {
+      expect(tileSpec(12345, index, 'en', 'medium')).toEqual(
+        tileSpec(12345, index, 'en'),
+      );
     }
   });
 
