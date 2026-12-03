@@ -1,5 +1,5 @@
 import type { Language } from '../i18n';
-import type { Theme } from '../settings';
+import type { Difficulty, Theme } from '../settings';
 import { changedLetter, mulberry32, randomSeed, tileSpec } from '../core/tiles';
 import { PhysicsWorld, type Explosion, type Spell, type Tile } from './physics';
 import { drawExplosions, drawTiles, type Blast } from './renderer';
@@ -38,6 +38,8 @@ export class Game {
   private blasts: Blast[] = [];
   /** How the tiles look. */
   private theme: Theme = 'halloween';
+  /** Letter distribution and (on Easy) vowel colour for the current round. */
+  private difficulty: Difficulty = 'medium';
   /** The round's seed, which decides every tile, and the number of the next tile to spawn. */
   private seed = randomSeed();
   private nextSeq = 0;
@@ -78,8 +80,13 @@ export class Game {
    * `seed`: against another player both get the same one, so they see the same letters in the
    * same order.
    */
-  reset(lang: Language = this.lang, seed: number = randomSeed()): void {
+  reset(
+    lang: Language = this.lang,
+    seed: number = randomSeed(),
+    difficulty: Difficulty = this.difficulty,
+  ): void {
     this.lang = lang;
+    this.difficulty = difficulty;
     this.seed = seed;
     this.nextSeq = 0;
     this.changes.clear();
@@ -126,7 +133,7 @@ export class Game {
   }
 
   private letterOf(seq: number): string {
-    return changedLetter(this.seed, seq, this.lang, this.changes.get(seq) ?? 0);
+    return changedLetter(this.seed, seq, this.lang, this.changes.get(seq) ?? 0, this.difficulty);
   }
 
   private showSpell(spell: Spell, now: number): void {
@@ -169,7 +176,7 @@ export class Game {
     const placed: { x: number; y: number }[] = [];
     for (let i = 0; i < due; i++) {
       const seq = this.nextSeq++;
-      const spec = tileSpec(this.seed, seq, this.lang);
+      const spec = tileSpec(this.seed, seq, this.lang, this.difficulty);
       const x = r + spec.x * Math.max(0, width - 2 * r);
       let y = -r;
       while (placed.some((p) => p.y === y && Math.abs(p.x - x) < r * 2.2)) y -= r * 2.2;
@@ -183,7 +190,7 @@ export class Game {
     const dpr = window.devicePixelRatio || 1;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.ctx.clearRect(0, 0, width, height);
-    drawTiles(this.ctx, this.world.all(), this.theme);
+    drawTiles(this.ctx, this.world.all(), this.theme, this.difficulty, this.lang);
     this.blasts = drawExplosions(this.ctx, this.blasts, performance.now(), this.theme);
   }
 

@@ -56,7 +56,7 @@ export function startApp(defaultLanguage: Language): void {
     }
   })();
   const settings: Settings = loadSettings(
-    { lang: defaultLanguage, sound: true, theme: 'halloween' },
+    { lang: defaultLanguage, sound: true, theme: 'halloween', difficulty: 'medium' },
     storage,
   );
 
@@ -262,6 +262,7 @@ export function startApp(defaultLanguage: Language): void {
     bot: botController,
     words: wordSubmission,
     language: () => settings.lang,
+    difficulty: () => settings.difficulty,
     opponentName: () => onlineRivalName,
     setMode(kind, opponentName) {
       document.getElementById('app')!.dataset.mode = kind;
