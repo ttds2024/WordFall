@@ -43,7 +43,9 @@ export function pickLetterForDifficulty(
   if (difficulty === 'medium') return pickLetter(lang, random);
   const vowelShare = difficulty === 'easy' ? 0.45 : 0.25;
   const vowels = Object.entries(LETTER_WEIGHTS[lang]).filter(([letter]) => isVowel(letter, lang));
-  const consonants = Object.entries(LETTER_WEIGHTS[lang]).filter(([letter]) => !isVowel(letter, lang));
+  const consonants = Object.entries(LETTER_WEIGHTS[lang]).filter(
+    ([letter]) => !isVowel(letter, lang),
+  );
   const entries = random() < vowelShare ? vowels : consonants;
   const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
   let value = random() * total;
