@@ -133,13 +133,7 @@ export class Game {
   }
 
   private letterOf(seq: number): string {
-    return changedLetter(
-      this.seed,
-      seq,
-      this.lang,
-      this.changes.get(seq) ?? 0,
-      this.difficulty,
-    );
+    return changedLetter(this.seed, seq, this.lang, this.changes.get(seq) ?? 0, this.difficulty);
   }
 
   private showSpell(spell: Spell, now: number): void {
