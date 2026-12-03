@@ -1,13 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Language } from '../i18n';
-import {
-  changedLetter,
-  isVowel,
-  mulberry32,
-  tileSpec,
-  type TileSpec,
-} from './tiles';
+import { changedLetter, isVowel, mulberry32, tileSpec, type TileSpec } from './tiles';
 
 /** Tiles the multiplayer server must agree on; its tests read the same file. */
 const fixture = JSON.parse(readFileSync('server/fixtures/tiles.json', 'utf8')) as (TileSpec & {
