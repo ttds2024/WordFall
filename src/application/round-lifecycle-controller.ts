@@ -50,7 +50,11 @@ export class RoundLifecycleController {
     const opponentName = o.opponentName(kind);
     o.setMode(kind, opponentName);
     o.game.stop();
-    o.game.reset(o.language(), start?.seed, kind === 'pvp' ? 'medium' : (o.difficulty?.() ?? 'medium'));
+    o.game.reset(
+      o.language(),
+      start?.seed,
+      kind === 'pvp' ? 'medium' : (o.difficulty?.() ?? 'medium'),
+    );
     o.setMenu(false, false);
     o.rounds.start(kind, start, () => o.game.start());
   }
