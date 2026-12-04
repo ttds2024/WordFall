@@ -1,0 +1,5 @@
+# TLS for the multiplayer server. DOMAIN must resolve to this machine,
+# and ports 80 and 443 must be reachable for automatic certificate issuance.
+{$DOMAIN} {
+    reverse_proxy server:8080
+}
