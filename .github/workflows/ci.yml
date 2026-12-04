@@ -60,4 +60,7 @@ jobs:
           exit 1
       - name: Stop Compose services
         if: always()
-        run: docker compose -f server/docker-compose.yml -f /tmp/compose.override.yml down -v
+        run: |
+          export DOMAIN=localhost
+          export ALLOWED_ORIGIN_0=https://ttds2024.github.io
+          docker compose -f server/docker-compose.yml -f /tmp/compose.override.yml down -v
