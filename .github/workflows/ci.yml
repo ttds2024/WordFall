@@ -27,3 +27,37 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test server/WordFall.slnx
+
+
+  # Build the production image and exercise the Compose server service.
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: |
+          export DOMAIN=localhost
+          export ALLOWED_ORIGIN_0=https://ttds2024.github.io
+          docker compose -f server/docker-compose.yml config --quiet
+      - name: Build and start the server through Compose
+        run: |
+          cat > /tmp/compose.override.yml <<'EOF'
+          services:
+            server:
+              ports:
+                - "8080:8080"
+          EOF
+          export DOMAIN=localhost
+          export ALLOWED_ORIGIN_0=https://ttds2024.github.io
+          docker compose -f server/docker-compose.yml -f /tmp/compose.override.yml up -d --build server
+          for attempt in $(seq 1 30); do
+            if curl --fail http://localhost:8080/healthz; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f server/docker-compose.yml -f /tmp/compose.override.yml logs server
+          exit 1
+      - name: Stop Compose services
+        if: always()
+        run: docker compose -f server/docker-compose.yml -f /tmp/compose.override.yml down -v
