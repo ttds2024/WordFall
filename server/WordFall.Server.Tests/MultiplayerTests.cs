@@ -114,10 +114,10 @@ public sealed class MultiplayerTests : IDisposable
             "/leaderboard?playerId=11111111-1111-4111-8111-111111111111");
         Assert.True(leaderboardResponse.IsSuccessStatusCode);
         using var leaderboard = JsonDocument.Parse(await leaderboardResponse.Content.ReadAsStringAsync());
-        var alice = leaderboard.RootElement.EnumerateArray()
+        var aliceEntry = leaderboard.RootElement.EnumerateArray()
             .Single(entry => entry.GetProperty("name").GetString() == "Alice");
-        Assert.Equal(1016, alice.GetProperty("rating").GetInt32());
-        Assert.True(alice.GetProperty("isYou").GetBoolean());
+        Assert.Equal(1016, aliceEntry.GetProperty("rating").GetInt32());
+        Assert.True(aliceEntry.GetProperty("isYou").GetBoolean());
     }
 
     [Fact]
