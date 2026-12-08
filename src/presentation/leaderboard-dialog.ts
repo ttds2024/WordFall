@@ -52,8 +52,10 @@ export function setupLeaderboard(language: () => Language): { render(): void } {
       status.textContent = '';
       for (const [index, entry] of entries.entries()) {
         const item = document.createElement('li');
-        item.textContent =
-          `${index + 1}. ${entry.name} — ${entry.rating} · ${entry.wins}W / ${entry.losses}L`;
+        item.textContent = `${index + 1}. ${entry.name} — ${entry.rating} · ${entry.wins} ${t(
+          language(),
+          'wins',
+        )} / ${entry.losses} ${t(language(), 'losses')}`;
         if (entry.isYou) item.style.fontWeight = 'bold';
         list.append(item);
       }
