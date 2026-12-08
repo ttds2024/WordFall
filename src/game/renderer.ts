@@ -1,6 +1,6 @@
 import badUrl from '../images/bad.png';
 import greenUrl from '../images/green.png';
-import pumpkinSvg from '../images/pumpkin.svg?raw';
+import pumpkinBigUrl from '../images/pumpkin-big.svg';
 import starUrl from '../images/star.svg';
 import type { Difficulty, Theme } from '../settings';
 import type { Language } from '../i18n';
@@ -19,8 +19,6 @@ const COLORS = {
   letter: '#2a1300',
   glow: 'rgba(255, 210, 63, 0.8)',
   botGlow: 'rgba(28, 176, 246, 0.95)',
-  badge: '#ffc800',
-  badgeText: '#2a1300',
   star: '#ffc83d',
   starSelected: '#fff6d0',
   starEdge: '#b7791f',
@@ -56,20 +54,6 @@ const BAD_ASPECT = 318 / 304;
 /** src/images/green.png is square; its stem takes the top fifth, so the body sits low. */
 const GREEN_LETTER_DROP = 0.3;
 
-/**
- * src/images/pumpkin.svg cropped to the pumpkin itself (its 800 × 600 page has wide margins),
- * with a size so it draws at full resolution.
- */
-const DOUBLE_BOX = { x: 125, y: 48, width: 511, height: 437 };
-const doubleUrl =
-  'data:image/svg+xml;charset=utf-8,' +
-  encodeURIComponent(
-    pumpkinSvg.replace(
-      'viewBox="0 0 800 600"',
-      `viewBox="${DOUBLE_BOX.x} ${DOUBLE_BOX.y} ${DOUBLE_BOX.width} ${DOUBLE_BOX.height}" ` +
-        `width="${DOUBLE_BOX.width}" height="${DOUBLE_BOX.height}"`,
-    ),
-  );
 
 const pictures = new Map<string, HTMLImageElement>();
 
@@ -96,8 +80,8 @@ function drawCentred(
 }
 
 /**
- * Draws the tiles: pumpkins with letters, ×2 pumpkins (src/images/pumpkin.svg) with a letter and
- * a ×2 badge, letterless bad pumpkins (src/images/bad.png) that explode, green pumpkins
+ * Draws the tiles: pumpkins with letters, large pumpkins (src/images/pumpkin-big.svg) for
+ * double-score letters, letterless bad pumpkins (src/images/bad.png) that explode, green pumpkins
  * (src/images/green.png) with a letter that explode when tapped, pale see-through ghost pumpkins
  * with a letter, letterless magic hats that change the letters they touch, and joker stars. In the 8-bit style they are square pixel blocks instead, and at
  * Christmas baubles, a gold star and coal. Ghosts are drawn last, over the tiles they pass through.
@@ -162,13 +146,13 @@ export function drawTiles(
     }
 
     const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
-    const double = tile.kind === 'double' ? picture(doubleUrl) : undefined;
+    const double = tile.kind === 'double' ? picture(pumpkinBigUrl) : undefined;
     const green = tile.kind === 'green' ? picture(greenUrl) : undefined;
     if (double) {
       if (tile.selected) drawHalo(ctx, r);
       ctx.shadowBlur = 0;
       ctx.filter = vowel ? 'hue-rotate(75deg) saturate(1.2)' : 'none';
-      drawCentred(ctx, double, r * 2.2, DOUBLE_BOX.width / DOUBLE_BOX.height);
+      drawCentred(ctx, double, r * 2.3, 1);
       ctx.filter = 'none';
     } else if (green) {
       drawCentred(ctx, green, r * 2.3, 1);
@@ -187,7 +171,6 @@ export function drawTiles(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(tile.letter, 0, r * (green ? GREEN_LETTER_DROP : 0.14));
-    if (tile.kind === 'double') drawDoubleBadge(ctx, r);
     ctx.restore();
   }
 }
@@ -340,23 +323,6 @@ function drawHalo(ctx: CanvasRenderingContext2D, r: number): void {
   ctx.fill();
 }
 
-/** The ×2 tile's mark: a small gold disc with "×2" at its top right. */
-function drawDoubleBadge(ctx: CanvasRenderingContext2D, r: number): void {
-  const x = r * 0.72;
-  const y = -r * 0.62;
-  const size = r * 0.42;
-  ctx.fillStyle = COLORS.badge;
-  ctx.strokeStyle = COLORS.badgeText;
-  ctx.lineWidth = Math.max(1, r * 0.05);
-  ctx.beginPath();
-  ctx.arc(x, y, size, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = COLORS.badgeText;
-  ctx.font = `900 ${Math.round(size * 1.05)}px system-ui, sans-serif`;
-  ctx.fillText('×2', x, y + size * 0.05);
-}
-
 /** The joker's picture, filling the tile's circle, on a pale glowing halo when selected. */
 function drawStarImage(
   ctx: CanvasRenderingContext2D,
@@ -476,7 +442,8 @@ function notchedSquare(ctx: CanvasRenderingContext2D, half: number, notch: numbe
 /**
  * An 8-bit tile: a square block, upright whatever the body's spin, with a bevel and a frame
  * (yellow when you picked it, blue when the bot did). Letters orange (green for the ones that
- * explode when tapped, white and see-through for ghosts), ×2 with a chip, the joker purple with
+ * explode when tapped, white and see-through for ghosts), double-score tiles without a badge,
+ * the joker purple with
  * ★, the bomb red with a pixel bomb.
  */
 function drawPixelTile(
@@ -527,14 +494,6 @@ function drawPixelTile(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(tile.letter, 0, px / 2);
-  }
-  if (tile.kind === 'double') {
-    const size = Math.round(r * 0.36);
-    ctx.fillStyle = PIXEL.you;
-    ctx.fillRect(inner - size * 2, -inner, size * 2, size * 1.4);
-    ctx.fillStyle = PIXEL.ink;
-    ctx.font = `${size}px 'Press Start 2P', monospace`;
-    ctx.fillText('×2', inner - size, -inner + size * 0.75);
   }
   ctx.restore();
 }
@@ -616,8 +575,6 @@ const XMAS = {
   shine: 'rgba(255, 255, 255, 0.55)',
   you: '#f2c14e',
   bot: '#7cc6ff',
-  tag: '#fff6e5',
-  tagInk: '#8e1426',
   coal: '#2b2b33',
   coalEdge: '#15151a',
   fuse: '#c9b28a',
@@ -627,7 +584,7 @@ const XMAS = {
 
 /**
  * A Christmas tile, hanging upright whatever the body's spin: a bauble with a gold cap and a
- * shine (red, green or blue; gold with a ×2 tag for ×2 letters; lime with a lit fuse for the ones
+ * shine (red, green or blue; lime with a lit fuse for the ones
  * that explode when tapped; frosted and see-through for ghosts), the joker as a gold star and the bomb as a lump of coal with a lit fuse. Your picks glow gold, the bot's ice blue.
  */
 function drawChristmasTile(
@@ -706,21 +663,6 @@ function drawBauble(
   ctx.textBaseline = 'middle';
   ctx.fillText(tile.letter, 0, cy + r * 0.06);
 
-  if (tile.kind === 'double') {
-    const size = r * 0.36;
-    const tx = ball * 0.78;
-    const ty = cy - ball * 0.72;
-    ctx.fillStyle = XMAS.tag;
-    ctx.strokeStyle = XMAS.tagInk;
-    ctx.lineWidth = Math.max(1, r * 0.06);
-    ctx.beginPath();
-    ctx.roundRect(tx - size * 1.1, ty - size * 0.7, size * 2.2, size * 1.4, size * 0.7);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = XMAS.tagInk;
-    ctx.font = `900 ${Math.round(size * 1.1)}px Nunito, system-ui, sans-serif`;
-    ctx.fillText('×2', tx, ty + size * 0.05);
-  }
 }
 
 /** A five-pointed star filling a circle of radius r. */
