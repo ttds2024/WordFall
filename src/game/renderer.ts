@@ -632,7 +632,6 @@ const XMAS = {
 function drawChristmasTile(
   ctx: CanvasRenderingContext2D,
   tile: Tile,
-  difficulty: Difficulty,
   lang: Language,
 ): void {
   const { x, y } = tile.body.position;
@@ -661,7 +660,6 @@ function drawBauble(
   ctx: CanvasRenderingContext2D,
   tile: Tile,
   r: number,
-  difficulty: Difficulty,
   lang: Language,
 ): void {
   const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
