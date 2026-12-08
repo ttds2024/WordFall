@@ -154,7 +154,12 @@ describe('finishLogin', () => {
       state: 's2',
     };
     const profile = await finishLogin(result, config, REDIRECT, fetchFn);
-    expect(profile).toEqual({ provider: 'vk', name: 'Ivan P', avatar: 'a.jpg' });
+    expect(profile).toEqual({
+      provider: 'vk',
+      name: 'Ivan P',
+      avatar: 'a.jpg',
+      accessToken: 'at',
+    });
 
     const [tokenUrl, tokenInit] = fetchFn.mock.calls[0]!;
     const u = new URL(tokenUrl);

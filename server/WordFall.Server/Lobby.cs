@@ -168,12 +168,23 @@ public sealed class Lobby(Dictionaries dictionaries, ILogger<Lobby> logger, Rati
             if (room.Host == player) rooms.Remove(code);
     }
 
-    private static void SetIdentity(IPlayer player, ClientMessage message)
+    private void SetIdentity(IPlayer player, ClientMessage message)
     {
+        if (ratings.TryResolveSessionToken(message.SessionToken, out var account))
+        {
+            player.Name = CleanName(account.Name);
+            player.PlayerId = account.PlayerId;
+            return;
+        }
+
         player.Name = CleanName(message.Name);
-        player.PlayerId = Guid.TryParse(message.PlayerId, out var id)
-            ? id.ToString("N")
-            : player.PlayerId;
+        if (Guid.TryParse(message.PlayerId, out var id))
+        {
+            var requestedId = id.ToString("N");
+            // A VK-linked identity cannot be claimed by sending its public player ID as a guest.
+            if (!ratings.IsLinkedPlayerId(requestedId))
+                player.PlayerId = requestedId;
+        }
     }
 
     private static string NewCode() =>

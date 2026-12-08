@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { loadProfile, savePending, saveProfile, takePending, type AuthStorage } from './store';
+import {
+  loadProfile,
+  loadSession,
+  savePending,
+  saveProfile,
+  saveSession,
+  takePending,
+  type AuthStorage,
+} from './store';
 
 class MemoryStorage {
   data = new Map<string, string>();
@@ -29,6 +37,26 @@ describe('auth storage', () => {
     expect(loadProfile(s)).toEqual({ provider: 'vk', name: 'Ivan', avatar: 'a.jpg' });
     saveProfile(s, undefined);
     expect(loadProfile(s)).toBeUndefined();
+  });
+
+  it('persists the same server-issued account session across page loads', () => {
+    const s = storage();
+    const session = {
+      playerId: 'player-1',
+      sessionToken: 'opaque-session-token',
+      name: 'Ivan',
+    };
+    saveSession(s, session);
+    expect(loadSession(s)).toEqual(session);
+    saveSession(s, undefined);
+    expect(loadSession(s)).toBeUndefined();
+  });
+
+  it('does not persist the provider access token in the profile', () => {
+    const s = storage();
+    saveProfile(s, { provider: 'vk', name: 'Ivan', accessToken: 'secret-provider-token' });
+    expect(loadProfile(s)).toEqual({ provider: 'vk', name: 'Ivan', avatar: undefined });
+    expect(s.local!.getItem('wordfall.profile')).not.toContain('secret-provider-token');
   });
 
   it('hands out a pending login only once', () => {

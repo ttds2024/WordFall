@@ -15,9 +15,8 @@ document.documentElement.dataset.device = isMobile(
   ? 'mobile'
   : 'desktop';
 
-let vkPlayerName: string | undefined;
-// Initialize VK Bridge without blocking game startup in a regular browser.
+// VK Bridge is available in VK Games on desktop, Android and iOS. Outside VK it
+// fails quickly and the game continues with the normal browser sign-in flow.
 void initializeVkBridge().then((profile) => {
-  vkPlayerName = profile?.name;
+  startApp(detectLanguage(navigator.languages), () => profile?.name);
 });
-startApp(detectLanguage(navigator.languages), () => vkPlayerName);

@@ -1,10 +1,13 @@
 import { t, type Language } from '../i18n';
 import { serverUrl } from '../net/match';
 import { fetchLeaderboard } from '../net/leaderboard';
-import { getPlayerId } from '../net/player-id';
 
 /** Adds a leaderboard dialog to the start menu without coupling it to game rendering. */
-export function setupLeaderboard(language: () => Language): { render(): void } {
+export function setupLeaderboard(
+  language: () => Language,
+  playerId: () => string,
+  sessionToken: () => string | undefined,
+): { render(): void } {
   const links = document.querySelector<HTMLElement>('.menu-links');
   if (!links || !serverUrl()) return { render() {} };
 
@@ -42,7 +45,7 @@ export function setupLeaderboard(language: () => Language): { render(): void } {
     dialog.showModal();
 
     try {
-      const entries = await fetchLeaderboard(getPlayerId());
+      const entries = await fetchLeaderboard(playerId(), sessionToken());
       list.replaceChildren();
 
       if (entries.length === 0) {

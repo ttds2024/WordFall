@@ -17,6 +17,8 @@ services:
       Multiplayer__AllowedOrigins__4: ${ALLOWED_ORIGIN_4:-}
       Multiplayer__AllowedOrigins__5: ${ALLOWED_ORIGIN_5:-}
       Multiplayer__RatingPath: /data/ratings.json
+      VK__AppId: ${VK_APP_ID:-}
+      VK__AppSecret: ${VK_APP_SECRET:-}
     volumes:
       - wordfall_data:/data
     # Reached only through Caddy: no host port is published.
