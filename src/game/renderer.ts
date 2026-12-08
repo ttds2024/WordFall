@@ -665,7 +665,7 @@ function drawBauble(
   difficulty: Difficulty,
   lang: Language,
 ): void {
-  const vowel = difficulty === 'easy' && isVowel(tile.letter, lang) && tile.kind !== 'green';
+  const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
   const look =
     vowel && (tile.kind === 'pumpkin' || tile.kind === 'double')
       ? XMAS.vowel
