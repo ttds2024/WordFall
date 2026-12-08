@@ -27,6 +27,7 @@ public sealed class MultiplayerTests : IDisposable
         {
             builder.UseSetting("Multiplayer:DataPath", dataPath);
             builder.UseSetting("Multiplayer:Seed", Seed.ToString());
+            builder.UseSetting("Multiplayer:RatingPath", Path.Combine(dataPath, "ratings.json"));
         });
     }
 
