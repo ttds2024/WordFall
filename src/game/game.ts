@@ -3,6 +3,7 @@ import type { Difficulty, Theme } from '../settings';
 import { changedLetter, mulberry32, randomSeed, tileSpec } from '../core/tiles';
 import { PhysicsWorld, type Explosion, type Spell, type Tile } from './physics';
 import { drawExplosions, drawTiles, type Blast } from './renderer';
+import batUrl from '../images/bat-svgrepo-com.svg';
 import { maxTilesFor, Spawner, tileRadius } from './spawner';
 
 const STEP_MS = 1000 / 60;
@@ -10,6 +11,10 @@ const MAX_FRAME_MS = 250;
 const SPAWN_INTERVAL_MS = 900;
 /** The most tiles released together: 1 to this many, at random. */
 const SPAWN_MAX_BATCH = 2;
+const BAT_INTERVAL_MIN_MS = 18_000;
+const BAT_INTERVAL_MAX_MS = 34_000;
+const BAT_FLIGHT_MS = 3_600;
+const BAT_SIZE = 88;
 
 export interface GameHandlers {
   /** A tile was tapped (a ghost too: it is still on the field then). */
@@ -45,6 +50,13 @@ export class Game {
   private nextSeq = 0;
   /** How many times magic hats have changed each tile's letter, by the tile's number. */
   private readonly changes = new Map<number, number>();
+  private batEnabled: () => boolean = () => false;
+  private batTargets: () => readonly Tile[] = () => [];
+  private readonly batImage = new Image();
+  private batClock = 0;
+  private nextBatAt = 0;
+  private batStartedAt: number | undefined;
+  private batY = 0;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -54,6 +66,7 @@ export class Game {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is not supported');
     this.ctx = ctx;
+    this.batImage.src = batUrl;
     const { width, height } = this.fitCanvas();
     this.world = new PhysicsWorld(width, height);
     this.radius = tileRadius(width);
@@ -91,10 +104,19 @@ export class Game {
     this.nextSeq = 0;
     this.changes.clear();
     this.acc = 0;
+    this.batStartedAt = undefined;
+    this.scheduleBat();
     this.spawner = this.newSpawner(this.spawner.maxTiles);
     for (const tile of this.world.all()) this.world.remove(tile);
     this.blasts = [];
     this.draw();
+  }
+
+  /** Enables the occasional bat fly-by and supplies the player's currently collected letters. */
+  setBatEffect(enabled: () => boolean, targets: () => readonly Tile[]): void {
+    this.batEnabled = enabled;
+    this.batTargets = targets;
+    this.scheduleBat();
   }
 
   setTheme(theme: Theme): void {
@@ -158,6 +180,7 @@ export class Game {
       for (const spell of this.world.takeSpells()) this.showSpell(spell, now);
     }
     this.handlers.onFrame?.(now, elapsed);
+    this.updateBat(elapsed);
     this.draw();
     if (this.running) this.frame = requestAnimationFrame(this.tick);
   };
@@ -192,6 +215,62 @@ export class Game {
     this.ctx.clearRect(0, 0, width, height);
     drawTiles(this.ctx, this.world.all(), this.theme, this.difficulty, this.lang);
     this.blasts = drawExplosions(this.ctx, this.blasts, performance.now(), this.theme);
+    this.drawBat(width, height);
+  }
+
+  private updateBat(elapsed: number): void {
+    if (!this.batEnabled()) {
+      this.batStartedAt = undefined;
+      this.nextBatAt = 0;
+      return;
+    }
+    this.batClock += elapsed;
+    if (this.batStartedAt !== undefined) {
+      if (this.batClock - this.batStartedAt >= BAT_FLIGHT_MS) {
+        this.batStartedAt = undefined;
+        this.scheduleBat();
+      }
+      return;
+    }
+    if (this.nextBatAt === 0) this.scheduleBat();
+    if (this.batClock >= this.nextBatAt) {
+      this.batStartedAt = this.batClock;
+      this.batY = this.world.size.height * (0.2 + Math.random() * 0.6);
+    }
+  }
+
+  private scheduleBat(): void {
+    this.nextBatAt =
+      this.batClock +
+      BAT_INTERVAL_MIN_MS +
+      Math.random() * (BAT_INTERVAL_MAX_MS - BAT_INTERVAL_MIN_MS);
+  }
+
+  /** Draws the bat and a temporary glow around every letter currently in the player's word. */
+  private drawBat(width: number, height: number): void {
+    if (this.batStartedAt === undefined || !this.batEnabled()) return;
+    const progress = Math.min(1, (this.batClock - this.batStartedAt) / BAT_FLIGHT_MS);
+    const x = -BAT_SIZE + progress * (width + BAT_SIZE * 2);
+    const targets = this.batTargets();
+    this.ctx.save();
+    for (const tile of targets) {
+      if (!this.world.all().includes(tile)) continue;
+      const { x: tx, y: ty } = tile.body.position;
+      const radius = tile.body.circleRadius ?? this.radius;
+      this.ctx.shadowColor = '#b7ff54';
+      this.ctx.shadowBlur = radius * 1.2;
+      this.ctx.strokeStyle = 'rgba(183, 255, 84, 0.95)';
+      this.ctx.lineWidth = Math.max(3, radius * 0.14);
+      this.ctx.beginPath();
+      this.ctx.arc(tx, ty, radius * 1.12, 0, Math.PI * 2);
+      this.ctx.stroke();
+    }
+    this.ctx.shadowBlur = 0;
+    if (this.batImage.complete && this.batImage.naturalWidth > 0) {
+      const size = BAT_SIZE;
+      this.ctx.drawImage(this.batImage, x, this.batY - size / 2, size, size);
+    }
+    this.ctx.restore();
   }
 
   private readonly handlePointer = (e: PointerEvent): void => {
