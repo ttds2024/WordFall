@@ -51,12 +51,20 @@ describe('tileSpec', () => {
     expect([...kinds].sort()).toEqual([
       'bomb',
       'double',
-      'ghost',
       'green',
       'hat',
       'joker',
       'pumpkin',
     ]);
+  });
+
+  it('does not spawn ghosts', () => {
+    for (let seed = 0; seed < 100; seed++) {
+      for (let index = 0; index < 1000; index++) {
+        expect(tileSpec(seed, index, 'en').kind).not.toBe('ghost');
+        expect(tileSpec(seed, index, 'ru').kind).not.toBe('ghost');
+      }
+    }
   });
 
   it('gives a tile a new letter at every change by a magic hat', () => {
