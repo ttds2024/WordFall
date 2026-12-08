@@ -54,6 +54,8 @@ public sealed class RatingStore
         {
             var first = GetOrCreate(firstId, firstName);
             var second = GetOrCreate(secondId, secondName);
+            if (string.Equals(firstId, secondId, StringComparison.Ordinal))
+                return new RatingUpdate(first, 0, second, 0);
             if (!state.CompletedMatches.Add(matchId))
                 return new RatingUpdate(first, 0, second, 0);
 
