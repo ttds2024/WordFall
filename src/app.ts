@@ -49,7 +49,10 @@ async function fetchDictionary(lang: Language): Promise<Dictionary | undefined> 
 }
 
 /** Wires the start menu, game field, word bar, score, timer, buttons and settings dialog. */
-export function startApp(defaultLanguage: Language): void {
+export function startApp(
+  defaultLanguage: Language,
+  vkPlayerName: () => string | undefined = () => undefined,
+): void {
   const storage = (() => {
     try {
       return window.localStorage;
@@ -110,7 +113,7 @@ export function startApp(defaultLanguage: Language): void {
       room: ui.onlineRoom,
     },
     language: () => settings.lang,
-    playerName: () => auth.name() ?? t(settings.lang, 'player'),
+    playerName: () => vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player'),
     playerId: getPlayerId,
     onMessage: handleServer,
     onDisconnected() {
@@ -276,7 +279,9 @@ export function startApp(defaultLanguage: Language): void {
       document.getElementById('app')!.dataset.mode = kind;
       ui.vsBotLabel.textContent = versusPlayer(kind) ? opponentName : t(settings.lang, 'bot');
       ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
-      ui.vsAvatar.textContent = (auth.name() ?? t(settings.lang, 'you')).charAt(0).toUpperCase();
+      ui.vsAvatar.textContent = (vkPlayerName() ?? auth.name() ?? t(settings.lang, 'you'))
+        .charAt(0)
+        .toUpperCase();
       sentPicks = '';
     },
     leaveServer,
