@@ -10,7 +10,7 @@ public sealed record RatingUpdate(RatingEntry First, int FirstDelta, RatingEntry
 /// <summary>Persistent, server-authoritative Elo ratings for guest PvP identities.</summary>
 public sealed class RatingStore
 {
-    public const int InitialRating = 1000;
+    public const int InitialRating = 1500;
     private const int KFactor = 32;
     private readonly object gate = new();
     private readonly string path;
