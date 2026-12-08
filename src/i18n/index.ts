@@ -71,6 +71,10 @@ const strings = {
     connectionLost: 'Connection lost',
     tooSlow: 'Your opponent was faster',
     cancel: 'Cancel',
+    leaderboard: 'Leaderboard',
+    leaderboardEmpty: 'No rated matches yet. Play a PvP game to appear here.',
+    leaderboardFailed: 'Could not load the leaderboard.',
+    rating: 'Rating',
   },
   ru: {
     title: 'WordFall',
@@ -139,6 +143,10 @@ const strings = {
     connectionLost: 'Соединение потеряно',
     tooSlow: 'Соперник успел раньше',
     cancel: 'Отмена',
+    leaderboard: 'Таблица лидеров',
+    leaderboardEmpty: 'Пока нет рейтинговых игр. Сыграйте в PvP, чтобы попасть в таблицу.',
+    leaderboardFailed: 'Не удалось загрузить таблицу лидеров.',
+    rating: 'Рейтинг',
   },
 } satisfies Record<Language, Record<string, string>>;
 
