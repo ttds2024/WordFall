@@ -12,9 +12,12 @@ var allowedOrigins = options.GetSection("AllowedOrigins").Get<string[]>() ?? [];
 uint? fixedSeed = uint.TryParse(options["Seed"], out var seed) ? seed : null;
 
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
+builder.Services.AddSingleton(services => new RatingStore(
+    builder.Configuration["Multiplayer:RatingPath"] ?? Path.Combine(AppContext.BaseDirectory, "ratings.json")));
 builder.Services.AddSingleton(services => new Lobby(
     services.GetRequiredService<Dictionaries>(),
     services.GetRequiredService<ILogger<Lobby>>(),
+    services.GetRequiredService<RatingStore>(),
     fixedSeed));
 
 var app = builder.Build();
@@ -29,6 +32,11 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 
 app.MapGet("/", () => "WordFall multiplayer server. Connect a WebSocket to /ws.");
 app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches = lobby.MatchCount }));
+app.MapGet("/leaderboard", (HttpRequest request, RatingStore ratings) =>
+{
+    var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
+    return Results.Ok(ratings.GetLeaderboard(limit));
+});
 
 app.Map("/ws", async (HttpContext context, Lobby lobby, ILogger<PlayerSession> logger) =>
 {
