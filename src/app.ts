@@ -1,4 +1,6 @@
 import { setupAuth } from './auth/ui';
+import { getPlayerId } from './net/player-id';
+import { setupLeaderboard } from './presentation/leaderboard-dialog';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
 import { OnlineLobbyController } from './application/online-lobby-controller';
@@ -83,6 +85,7 @@ export function startApp(defaultLanguage: Language): void {
   const sounds = new Sounds();
   sounds.enabled = settings.sound;
   const auth = setupAuth(() => settings.lang);
+  const leaderboard = setupLeaderboard(() => settings.lang);
   let dictionaryState: DictionaryState = 'loading';
   /** Stars collected this round and not spent yet (one may be in the word being built). */
   let jokers = 0;
@@ -108,6 +111,7 @@ export function startApp(defaultLanguage: Language): void {
     },
     language: () => settings.lang,
     playerName: () => auth.name() ?? t(settings.lang, 'player'),
+    playerId: getPlayerId,
     onMessage: handleServer,
     onDisconnected() {
       if (roundController.round?.kind === 'pvp') {
@@ -185,7 +189,8 @@ export function startApp(defaultLanguage: Language): void {
               ? 'opponentWins'
               : 'draw';
       leaveServer();
-      endRound(t(settings.lang, key));
+      const change = message.ratingChange > 0 ? `+${message.ratingChange}` : String(message.ratingChange);
+      endRound(`${t(settings.lang, key)} · ${t(settings.lang, 'rating')}: ${message.rating} (${change})`);
     },
   });
 
@@ -501,6 +506,7 @@ export function startApp(defaultLanguage: Language): void {
 
   function translate(): void {
     hud.translate(settings.lang, () => auth.render());
+    leaderboard.render();
   }
 
   const dictionaryLoader = new DictionaryLoader(fetchDictionary);
