@@ -238,6 +238,14 @@ export function startApp(
   });
   const game = new Game(ui.field, settings.lang, fieldController);
 
+  game.setBatEffect(
+    () => {
+      const kind = roundController.round?.kind;
+      return kind === 'bot' || kind === 'pvp';
+    },
+    () => tracker.items.filter(isTile),
+  );
+
   const botController = new BotController(
     game,
     () => dictionary,
