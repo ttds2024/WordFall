@@ -191,7 +191,9 @@ export function startApp(defaultLanguage: Language): void {
       leaveServer();
       const change =
         message.ratingChange > 0 ? `+${message.ratingChange}` : String(message.ratingChange);
-      endRound(`${t(settings.lang, key)} · ${t(settings.lang, 'rating')}: ${message.rating} (${change})`);
+      endRound(
+        `${t(settings.lang, key)} · ${t(settings.lang, 'rating')}: ${message.rating} (${change})`,
+      );
     },
   });
 
