@@ -22,7 +22,8 @@ export const DOUBLE_CHANCE = 0.08;
 /** Share of falling tiles that are green pumpkins (a letter; they explode when tapped). */
 export const GREEN_CHANCE = 0.05;
 /** Share of falling tiles that are ghost pumpkins (a letter; they pass through everything). */
-export const GHOST_CHANCE = 0.05;
+/** Ghost spawning is temporarily disabled. */
+export const GHOST_CHANCE = 0;
 /** Share of falling tiles that are magic hats (no letter; they change the letters they land among). */
 export const HAT_CHANCE = 0.04;
 
