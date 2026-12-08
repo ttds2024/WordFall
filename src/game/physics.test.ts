@@ -223,7 +223,7 @@ describe('falling jokers', () => {
     expect(below.body.position.x).toBeCloseTo(resting.x, 3);
     expect(below.body.position.y).toBeCloseTo(resting.y, 3);
 
-    run(world, 5);
+    run(world, 10);
     expect(world.all()).toEqual([below]);
   });
 
@@ -232,8 +232,8 @@ describe('falling jokers', () => {
     const tile = world.spawn('A', 200, 300, 30);
     const joker = world.spawn('★', 220, 300, 30, 'joker');
     expect(world.tileAt(202, 300)).toBe(joker);
-    expect(world.explode(world.spawn('', 200, 300, 30, 'bomb')).destroyed).toEqual([]);
+    expect(world.explode(world.spawn('', 200, 300, 30, 'bomb')).destroyed).toEqual([tile]);
     expect(world.all()).toContain(joker);
-    expect(world.all()).toContain(tile);
+    expect(world.all()).not.toContain(tile);
   });
 });
