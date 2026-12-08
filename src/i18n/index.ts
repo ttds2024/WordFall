@@ -75,6 +75,9 @@ const strings = {
     leaderboardEmpty: 'No rated matches yet. Play a PvP game to appear here.',
     leaderboardFailed: 'Could not load the leaderboard.',
     rating: 'Rating',
+    wins: 'wins',
+    losses: 'losses',
+    draws: 'draws',
   },
   ru: {
     title: 'WordFall',
@@ -147,6 +150,9 @@ const strings = {
     leaderboardEmpty: 'Пока нет рейтинговых игр. Сыграйте в PvP, чтобы попасть в таблицу.',
     leaderboardFailed: 'Не удалось загрузить таблицу лидеров.',
     rating: 'Рейтинг',
+    wins: 'побед',
+    losses: 'поражений',
+    draws: 'ничьих',
   },
 } satisfies Record<Language, Record<string, string>>;
 
