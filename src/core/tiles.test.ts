@@ -67,6 +67,15 @@ describe('tileSpec', () => {
     }
   });
 
+  it('does not spawn magic hats', () => {
+    for (let seed = 0; seed < 100; seed++) {
+      for (let index = 0; index < 1000; index++) {
+        expect(tileSpec(seed, index, 'en').kind).not.toBe('hat');
+        expect(tileSpec(seed, index, 'ru').kind).not.toBe('hat');
+      }
+    }
+  });
+
   it('gives a tile a new letter at every change by a magic hat', () => {
     for (let index = 0; index < 200; index++) {
       if (tileSpec(7, index, 'en').letter === '') continue;

@@ -24,8 +24,8 @@ export const GREEN_CHANCE = 0.05;
 /** Share of falling tiles that are ghost pumpkins (a letter; they pass through everything). */
 /** Ghost spawning is temporarily disabled. */
 export const GHOST_CHANCE = 0;
-/** Share of falling tiles that are magic hats (no letter; they change the letters they land among). */
-export const HAT_CHANCE = 0.04;
+/** Magic-hat spawning is temporarily disabled. */
+export const HAT_CHANCE = 0;
 
 /** Whether a letter belongs to the vowel group for the selected language. */
 export function isVowel(letter: string, lang: Language): boolean {
