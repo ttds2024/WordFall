@@ -162,18 +162,24 @@ public class MatchStateTests
     }
 
     [Fact]
-    public void StarsGoToWhoeverTakesThemFirstUpToTheLimit()
+    public void EachPlayerStartsWithSevenJokersAndSpendsThemFromTheirStock()
     {
-        var stars = TilesOf(Seed, "en", s => s.Kind == TileKind.Joker, 400);
-        Assert.True(stars.Count >= 3);
-        var state = NewState();
-        const double End = 400_000;
-        Assert.Equal(Rejection.None, state.TakeStar(0, stars[0].Seq, End));
-        Assert.Equal(Rejection.Taken, state.TakeStar(1, stars[0].Seq, End));
-        Assert.Equal(Rejection.None, state.TakeStar(0, stars[1].Seq, End));
-        Assert.Equal(MatchState.MaxStars, state.Stars[0]);
-        Assert.Equal(Rejection.Full, state.TakeStar(0, stars[2].Seq, End));
-        Assert.Equal(Rejection.None, state.TakeStar(1, stars[2].Seq, End));
-        Assert.Equal(Rejection.Invalid, state.TakeStar(1, ThreeLetters().Seqs[0], End));
+        var (seqs, word, _) = ThreeLetters();
+        var state = NewState(word);
+        Assert.Equal(7, state.Stars[0]);
+        Assert.Equal(7, state.Stars[1]);
+
+        var claim = new int?[] { seqs[0], null, seqs[2] };
+        Assert.Equal(Rejection.None, state.ClaimWord(0, claim, word, Late).Rejection);
+        Assert.Equal(6, state.Stars[0]);
+        Assert.Equal(7, state.Stars[1]);
+    }
+
+    [Fact]
+    public void FieldNeverGeneratesJokerTiles()
+    {
+        for (uint seed = 0; seed < 100; seed++)
+        for (var index = 0; index < 1000; index++)
+            Assert.NotEqual(TileKind.Joker, Tiles.Spec(seed, index, "en").Kind);
     }
 }
