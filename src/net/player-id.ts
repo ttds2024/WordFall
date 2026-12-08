@@ -10,6 +10,7 @@ export function getPlayerId(): string {
     ) {
       return existing;
     }
+
     const id = crypto.randomUUID();
     window.localStorage.setItem(STORAGE_KEY, id);
     return id;
