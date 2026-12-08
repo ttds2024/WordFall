@@ -107,7 +107,7 @@ public sealed class MultiplayerTests : IDisposable
         var end = await Expect(alice, "end");
         Assert.Equal("left", end.GetProperty("reason").GetString());
         Assert.Equal(points, end.GetProperty("you").GetInt32());
-        Assert.Equal(1016, end.GetProperty("rating").GetInt32());
+        Assert.Equal(1516, end.GetProperty("rating").GetInt32());
         Assert.Equal(16, end.GetProperty("ratingChange").GetInt32());
 
         var leaderboardResponse = await factory.CreateClient().GetAsync(
@@ -116,7 +116,7 @@ public sealed class MultiplayerTests : IDisposable
         using var leaderboard = JsonDocument.Parse(await leaderboardResponse.Content.ReadAsStringAsync());
         var aliceEntry = leaderboard.RootElement.EnumerateArray()
             .Single(entry => entry.GetProperty("name").GetString() == "Alice");
-        Assert.Equal(1016, aliceEntry.GetProperty("rating").GetInt32());
+        Assert.Equal(1516, aliceEntry.GetProperty("rating").GetInt32());
         Assert.True(aliceEntry.GetProperty("isYou").GetBoolean());
     }
 
