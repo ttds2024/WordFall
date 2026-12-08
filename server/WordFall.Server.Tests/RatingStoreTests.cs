@@ -1,3 +1,5 @@
+using WordFall.Server;
+
 namespace WordFall.Server.Tests;
 
 public sealed class RatingStoreTests : IDisposable
