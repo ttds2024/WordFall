@@ -2,6 +2,7 @@ import './style.css';
 import { startApp } from './app';
 import { detectLanguage } from './i18n';
 import { detectPlatform, isMobile } from './platform';
+import { initializeVkBridge } from './vk-bridge';
 
 const platform = detectPlatform();
 document.documentElement.dataset.platform = platform;
@@ -13,4 +14,10 @@ document.documentElement.dataset.device = isMobile(
 )
   ? 'mobile'
   : 'desktop';
-startApp(detectLanguage(navigator.languages));
+
+let vkPlayerName: string | undefined;
+// Initialize VK Bridge without blocking game startup in a regular browser.
+void initializeVkBridge().then((profile) => {
+  vkPlayerName = profile?.name;
+});
+startApp(detectLanguage(navigator.languages), () => vkPlayerName);
