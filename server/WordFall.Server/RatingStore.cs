@@ -124,6 +124,7 @@ public sealed class RatingStore
 
     private sealed class StoreState
     {
+        public StoreState() { }
         public Dictionary<string, RatingEntry> Players { get; set; } = new(StringComparer.Ordinal);
         public HashSet<string> CompletedMatches { get; set; } = new(StringComparer.Ordinal);
     }
