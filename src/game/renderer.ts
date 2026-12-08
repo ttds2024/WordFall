@@ -160,7 +160,7 @@ export function drawTiles(
       continue;
     }
 
-    const vowel = difficulty === 'easy' && isVowel(tile.letter, lang) && tile.kind !== 'green';
+    const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
     const double = tile.kind === 'double' ? picture(doubleUrl) : undefined;
     const green = tile.kind === 'green' ? picture(greenUrl) : undefined;
     if (double) {
@@ -488,7 +488,7 @@ function drawPixelTile(
   const r = tile.body.circleRadius ?? 0;
   const half = Math.round(r * 0.9);
   const px = Math.max(2, Math.round(r / 8));
-  const vowel = difficulty === 'easy' && isVowel(tile.letter, lang) && tile.kind !== 'green';
+  const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
   const look =
     vowel && (tile.kind === 'pumpkin' || tile.kind === 'double')
       ? PIXEL.green
@@ -610,6 +610,7 @@ const XMAS = {
   /** The magic hat: a red elf's hat with white trim here. */
   hat: { fill: '#d7263d', shade: '#8e1426', trim: '#fff6e5' },
   vowel: { fill: '#76a95a', shade: '#3f6b2a', ink: '#173300' },
+  letter: { fill: '#ff8c24', shade: '#b84d0b', ink: '#3a1800' },
   cap: '#f2c14e',
   capShade: '#b8862b',
   shine: 'rgba(255, 255, 255, 0.55)',
@@ -668,13 +669,11 @@ function drawBauble(
   const look =
     vowel && (tile.kind === 'pumpkin' || tile.kind === 'double')
       ? XMAS.vowel
-      : tile.kind === 'double'
-        ? XMAS.gold
-        : tile.kind === 'green'
+      : tile.kind === 'green'
           ? XMAS.lime
           : tile.kind === 'ghost'
             ? XMAS.frost
-            : XMAS.baubles[tile.body.id % XMAS.baubles.length]!;
+            : XMAS.letter;
   const ball = r * 0.9;
   const cy = r * 0.1;
   if (tile.selected || tile.bot) {
