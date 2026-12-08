@@ -18,7 +18,7 @@ public sealed class RatingStore
     {
         WriteIndented = true,
     };
-    private StoreState state;
+    private RatingStoreState state;
 
     public RatingStore(string path)
     {
@@ -104,10 +104,10 @@ public sealed class RatingStore
 
     private StoreState Load()
     {
-        if (!File.Exists(path)) return new StoreState();
+        if (!File.Exists(path)) return new RatingStoreState();
         try
         {
-            return JsonSerializer.Deserialize<StoreState>(File.ReadAllText(path), json) ?? new StoreState();
+            return JsonSerializer.Deserialize<StoreState>(File.ReadAllText(path), json) ?? new RatingStoreState();
         }
         catch (JsonException)
         {
@@ -122,10 +122,11 @@ public sealed class RatingStore
         File.Move(temp, path, true);
     }
 
-    private sealed class StoreState
-    {
-        public StoreState() { }
-        public Dictionary<string, RatingEntry> Players { get; set; } = new(StringComparer.Ordinal);
-        public HashSet<string> CompletedMatches { get; set; } = new(StringComparer.Ordinal);
-    }
+}
+
+public sealed class RatingStoreState
+{
+    public RatingStoreState() { }
+    public Dictionary<string, RatingEntry> Players { get; set; } = new(StringComparer.Ordinal);
+    public HashSet<string> CompletedMatches { get; set; } = new(StringComparer.Ordinal);
 }
