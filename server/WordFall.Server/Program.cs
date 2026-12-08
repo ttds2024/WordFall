@@ -8,7 +8,8 @@ else if (string.IsNullOrEmpty(builder.Configuration["ASPNETCORE_URLS"]) && strin
     builder.WebHost.UseUrls("http://0.0.0.0:8080");
 
 var options = builder.Configuration.GetSection("Multiplayer");
-var allowedOrigins = options.GetSection("AllowedOrigins").Get<string[]>() ?? [];
+var allowedOrigins = (options.GetSection("AllowedOrigins").Get<string[]>() ?? [])
+    .Where(origin => !string.IsNullOrWhiteSpace(origin)).ToArray();
 builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 uint? fixedSeed = uint.TryParse(options["Seed"], out var seed) ? seed : null;
