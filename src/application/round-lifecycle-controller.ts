@@ -42,7 +42,7 @@ export class RoundLifecycleController {
     const o = this.options;
     if (kind !== 'pvp') o.leaveServer();
     o.words.reset();
-    o.setJokers(1);
+    o.setJokers(7);
     o.bot.stop();
     o.resetRivalScore();
     o.bot.start(kind === 'bot');
