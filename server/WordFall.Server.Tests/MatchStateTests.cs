@@ -102,16 +102,16 @@ public class MatchStateTests
     }
 
     [Fact]
-    public void EachPlayerStartsWithSevenJokersAndSpendsThemFromTheirStock()
+    public void EachPlayerStartsWithFiveJokersAndSpendsThemFromTheirStock()
     {
         var (seqs, word, _) = ThreeLetters();
         var state = NewState(word);
-        Assert.Equal(7, state.Stars[0]);
-        Assert.Equal(7, state.Stars[1]);
+        Assert.Equal(5, state.Stars[0]);
+        Assert.Equal(5, state.Stars[1]);
         var claim = new int?[] { seqs[0], null, seqs[2] };
         Assert.Equal(Rejection.None, state.ClaimWord(0, claim, word, Late).Rejection);
-        Assert.Equal(6, state.Stars[0]);
-        Assert.Equal(7, state.Stars[1]);
+        Assert.Equal(4, state.Stars[0]);
+        Assert.Equal(5, state.Stars[1]);
     }
 
     [Fact]
@@ -128,9 +128,9 @@ public class MatchStateTests
         var (seqs, word, _) = ThreeLetters();
         var state = NewState(word);
         var claim = new int?[] { seqs[0], null, seqs[2] };
-        Assert.Equal(7, state.Stars[0]);
+        Assert.Equal(5, state.Stars[0]);
         Assert.Equal(Rejection.None, state.ClaimWord(0, claim, word, Late).Rejection);
-        Assert.Equal(6, state.Stars[0]);
+        Assert.Equal(4, state.Stars[0]);
 
     }
 
