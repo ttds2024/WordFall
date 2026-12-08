@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BLAST_RADII, GHOST_RADII_PER_S, PhysicsWorld, type Explosion } from './physics';
+import {
+  BLAST_RADII,
+  GHOST_RADII_PER_S,
+  JOKER_RADII_PER_S,
+  PhysicsWorld,
+  type Explosion,
+} from './physics';
 
 const STEP = 1000 / 60;
 
@@ -198,5 +204,36 @@ describe('magic hats', () => {
     expect(blasts).toHaveLength(1);
     expect(world.takeSpells()).toEqual([]);
     expect(world.all()).toEqual([]);
+  });
+});
+
+
+describe('falling jokers', () => {
+  it('drift through other tiles and the floor at half ghost speed, then disappear', () => {
+    const world = new PhysicsWorld(100, 600);
+    const below = world.spawn('A', 50, 570, 30);
+    run(world, 1);
+    const resting = { ...below.body.position };
+    const joker = world.spawn('★', 50, -30, 30, 'joker');
+
+    run(world, 3);
+    expect(joker.body.position.x).toBe(50);
+    expect(joker.body.position.y).toBeCloseTo(-30 + 3 * 30 * JOKER_RADII_PER_S, 0);
+    expect(joker.body.position.y).toBeLessThan(-30 + 3 * 30 * GHOST_RADII_PER_S);
+    expect(below.body.position.x).toBeCloseTo(resting.x, 3);
+    expect(below.body.position.y).toBeCloseTo(resting.y, 3);
+
+    run(world, 5);
+    expect(world.all()).toEqual([below]);
+  });
+
+  it('can be tapped while passing through a letter tile and is unaffected by blasts', () => {
+    const world = new PhysicsWorld(400, 600);
+    const tile = world.spawn('A', 200, 300, 30);
+    const joker = world.spawn('★', 220, 300, 30, 'joker');
+    expect(world.tileAt(202, 300)).toBe(joker);
+    expect(world.explode(world.spawn('', 200, 300, 30, 'bomb')).destroyed).toEqual([]);
+    expect(world.all()).toContain(joker);
+    expect(world.all()).toContain(tile);
   });
 });
