@@ -8,7 +8,7 @@ using WordFall.Server;
 namespace WordFall.Server.Tests;
 
 /// <summary>Two players over real WebSockets, against the server in memory.</summary>
-public sealed class MultiplayerTests : IDisposable
+public sealed class MultiplayerTests : IAsyncLifetime
 {
     private const uint Seed = 987654321;
     private readonly string dataPath = Directory.CreateTempSubdirectory("wordfall-").FullName;
@@ -31,10 +31,25 @@ public sealed class MultiplayerTests : IDisposable
         });
     }
 
-    public void Dispose()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
     {
-        factory.Dispose();
-        Directory.Delete(dataPath, true);
+        await factory.DisposeAsync();
+
+        // The host may finish a final file operation as it shuts down.
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                Directory.Delete(dataPath, true);
+                return;
+            }
+            catch (IOException) when (attempt < 4)
+            {
+                await Task.Delay(50 * (attempt + 1));
+            }
+        }
     }
 
     private async Task<WebSocket> Connect()
@@ -78,7 +93,7 @@ public sealed class MultiplayerTests : IDisposable
         Assert.Equal("Alice", bobStart.GetProperty("opponent").GetString());
         Assert.Equal(Seed, aliceStart.GetProperty("seed").GetUInt32());
         Assert.Equal(180_000, aliceStart.GetProperty("durationMs").GetInt32());
-        Assert.Equal(1, aliceStart.GetProperty("stars").GetInt32());
+        Assert.Equal(5, aliceStart.GetProperty("stars").GetInt32());
         Assert.Equal(180_000, bobStart.GetProperty("durationMs").GetInt32());
 
         // Alice's picks show up for Bob.

@@ -93,7 +93,7 @@
     "lang": "en",
     "seed": 0,
     "index": 10,
-    "kind": "double",
+    "kind": "green",
     "letter": "H",
     "x": 0.9084002983290702,
     "changed": ["T", "C", "U"]
@@ -183,7 +183,7 @@
     "lang": "en",
     "seed": 0,
     "index": 20,
-    "kind": "double",
+    "kind": "green",
     "letter": "B",
     "x": 0.18936309264972806,
     "changed": ["S", "T", "O"]
@@ -363,7 +363,7 @@
     "lang": "en",
     "seed": 1,
     "index": 0,
-    "kind": "double",
+    "kind": "green",
     "letter": "E",
     "x": 0.5117232985794544,
     "changed": ["U", "S", "T"]
@@ -534,7 +534,7 @@
     "lang": "en",
     "seed": 1,
     "index": 19,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "M",
     "x": 0.5769261117093265,
     "changed": ["E", "F", "L"]
@@ -570,7 +570,7 @@
     "lang": "en",
     "seed": 1,
     "index": 23,
-    "kind": "double",
+    "kind": "green",
     "letter": "N",
     "x": 0.589848181931302,
     "changed": ["R", "S", "A"]
@@ -579,8 +579,8 @@
     "lang": "en",
     "seed": 1,
     "index": 24,
-    "kind": "bomb",
-    "letter": "",
+    "kind": "double",
+    "letter": "S",
     "x": 0.7081300816498697,
     "changed": []
   },
@@ -687,7 +687,7 @@
     "lang": "en",
     "seed": 1,
     "index": 36,
-    "kind": "double",
+    "kind": "green",
     "letter": "E",
     "x": 0.1478968756273389,
     "changed": ["N", "I", "L"]
@@ -768,7 +768,7 @@
     "lang": "en",
     "seed": 123456789,
     "index": 5,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "K",
     "x": 0.14707742515020072,
     "changed": ["O", "Y", "H"]
@@ -876,7 +876,7 @@
     "lang": "en",
     "seed": 123456789,
     "index": 17,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "N",
     "x": 0.16799179068766534,
     "changed": ["F", "C", "E"]
@@ -948,7 +948,7 @@
     "lang": "en",
     "seed": 123456789,
     "index": 25,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "C",
     "x": 0.593185298377648,
     "changed": ["N", "E", "S"]
@@ -1047,8 +1047,8 @@
     "lang": "en",
     "seed": 123456789,
     "index": 36,
-    "kind": "bomb",
-    "letter": "",
+    "kind": "double",
+    "letter": "G",
     "x": 0.5872470785398036,
     "changed": []
   },
@@ -1056,8 +1056,8 @@
     "lang": "en",
     "seed": 123456789,
     "index": 37,
-    "kind": "bomb",
-    "letter": "",
+    "kind": "double",
+    "letter": "I",
     "x": 0.6752652530558407,
     "changed": []
   },
@@ -1137,7 +1137,7 @@
     "lang": "en",
     "seed": 4294967295,
     "index": 6,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "U",
     "x": 0.13445276021957397,
     "changed": ["A", "H", "N"]
@@ -1146,7 +1146,7 @@
     "lang": "en",
     "seed": 4294967295,
     "index": 7,
-    "kind": "double",
+    "kind": "green",
     "letter": "A",
     "x": 0.2567092126701027,
     "changed": ["U", "O", "H"]
@@ -1164,7 +1164,7 @@
     "lang": "en",
     "seed": 4294967295,
     "index": 9,
-    "kind": "double",
+    "kind": "green",
     "letter": "L",
     "x": 0.7314541335217655,
     "changed": ["P", "A", "P"]
@@ -1173,7 +1173,7 @@
     "lang": "en",
     "seed": 4294967295,
     "index": 10,
-    "kind": "double",
+    "kind": "green",
     "letter": "A",
     "x": 0.5301454863511026,
     "changed": ["C", "E", "U"]
@@ -1281,7 +1281,7 @@
     "lang": "en",
     "seed": 4294967295,
     "index": 22,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "A",
     "x": 0.03231857530772686,
     "changed": ["H", "V", "N"]
@@ -1290,7 +1290,7 @@
     "lang": "en",
     "seed": 4294967295,
     "index": 23,
-    "kind": "double",
+    "kind": "green",
     "letter": "H",
     "x": 0.6209103805013001,
     "changed": ["N", "A", "O"]
@@ -1308,8 +1308,8 @@
     "lang": "en",
     "seed": 4294967295,
     "index": 25,
-    "kind": "bomb",
-    "letter": "",
+    "kind": "double",
+    "letter": "O",
     "x": 0.770199284190312,
     "changed": []
   },
@@ -1407,8 +1407,8 @@
     "lang": "en",
     "seed": 4294967295,
     "index": 36,
-    "kind": "bomb",
-    "letter": "",
+    "kind": "double",
+    "letter": "M",
     "x": 0.961100151296705,
     "changed": []
   },
@@ -1587,7 +1587,7 @@
     "lang": "en",
     "seed": 2654435769,
     "index": 16,
-    "kind": "double",
+    "kind": "green",
     "letter": "T",
     "x": 0.4377182109747082,
     "changed": ["E", "C", "I"]
@@ -1614,7 +1614,7 @@
     "lang": "en",
     "seed": 2654435769,
     "index": 19,
-    "kind": "double",
+    "kind": "green",
     "letter": "O",
     "x": 0.3138292725197971,
     "changed": ["C", "P", "B"]
@@ -1668,7 +1668,7 @@
     "lang": "en",
     "seed": 2654435769,
     "index": 25,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "O",
     "x": 0.37112275534309447,
     "changed": ["N", "E", "H"]
@@ -1893,7 +1893,7 @@
     "lang": "ru",
     "seed": 0,
     "index": 10,
-    "kind": "double",
+    "kind": "green",
     "letter": "В",
     "x": 0.9084002983290702,
     "changed": ["Е", "П", "Я"]
@@ -1983,7 +1983,7 @@
     "lang": "ru",
     "seed": 0,
     "index": 20,
-    "kind": "double",
+    "kind": "green",
     "letter": "Ш",
     "x": 0.18936309264972806,
     "changed": ["С", "Е", "Н"]
@@ -2163,7 +2163,7 @@
     "lang": "ru",
     "seed": 1,
     "index": 0,
-    "kind": "double",
+    "kind": "green",
     "letter": "Е",
     "x": 0.5117232985794544,
     "changed": ["О", "Р", "А"]
@@ -2334,7 +2334,7 @@
     "lang": "ru",
     "seed": 1,
     "index": 19,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "Ы",
     "x": 0.5769261117093265,
     "changed": ["О", "Г", "Д"]
@@ -2370,7 +2370,7 @@
     "lang": "ru",
     "seed": 1,
     "index": 23,
-    "kind": "double",
+    "kind": "green",
     "letter": "Т",
     "x": 0.589848181931302,
     "changed": ["К", "Р", "А"]
@@ -2379,8 +2379,8 @@
     "lang": "ru",
     "seed": 1,
     "index": 24,
-    "kind": "bomb",
-    "letter": "",
+    "kind": "double",
+    "letter": "Р",
     "x": 0.7081300816498697,
     "changed": []
   },
@@ -2487,7 +2487,7 @@
     "lang": "ru",
     "seed": 1,
     "index": 36,
-    "kind": "double",
+    "kind": "green",
     "letter": "Е",
     "x": 0.1478968756273389,
     "changed": ["Т", "Н", "П"]
@@ -2568,7 +2568,7 @@
     "lang": "ru",
     "seed": 123456789,
     "index": 5,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "Э",
     "x": 0.14707742515020072,
     "changed": ["Н", "Ч", "Р"]
@@ -2676,7 +2676,7 @@
     "lang": "ru",
     "seed": 123456789,
     "index": 17,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "Т",
     "x": 0.16799179068766534,
     "changed": ["З", "У", "О"]
@@ -2748,7 +2748,7 @@
     "lang": "ru",
     "seed": 123456789,
     "index": 25,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "У",
     "x": 0.593185298377648,
     "changed": ["Т", "О", "С"]
@@ -2847,8 +2847,8 @@
     "lang": "ru",
     "seed": 123456789,
     "index": 36,
-    "kind": "bomb",
-    "letter": "",
+    "kind": "double",
+    "letter": "Б",
     "x": 0.5872470785398036,
     "changed": []
   },
@@ -2856,8 +2856,8 @@
     "lang": "ru",
     "seed": 123456789,
     "index": 37,
-    "kind": "bomb",
-    "letter": "",
+    "kind": "double",
+    "letter": "Н",
     "x": 0.6752652530558407,
     "changed": []
   },
@@ -2937,7 +2937,7 @@
     "lang": "ru",
     "seed": 4294967295,
     "index": 6,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "У",
     "x": 0.13445276021957397,
     "changed": ["И", "В", "Т"]
@@ -2946,7 +2946,7 @@
     "lang": "ru",
     "seed": 4294967295,
     "index": 7,
-    "kind": "double",
+    "kind": "green",
     "letter": "А",
     "x": 0.2567092126701027,
     "changed": ["У", "И", "Р"]
@@ -2964,7 +2964,7 @@
     "lang": "ru",
     "seed": 4294967295,
     "index": 9,
-    "kind": "double",
+    "kind": "green",
     "letter": "Д",
     "x": 0.7314541335217655,
     "changed": ["Й", "А", "Х"]
@@ -2973,7 +2973,7 @@
     "lang": "ru",
     "seed": 4294967295,
     "index": 10,
-    "kind": "double",
+    "kind": "green",
     "letter": "А",
     "x": 0.5301454863511026,
     "changed": ["П", "О", "У"]
@@ -3081,7 +3081,7 @@
     "lang": "ru",
     "seed": 4294967295,
     "index": 22,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "И",
     "x": 0.03231857530772686,
     "changed": ["В", "Ц", "Т"]
@@ -3090,7 +3090,7 @@
     "lang": "ru",
     "seed": 4294967295,
     "index": 23,
-    "kind": "double",
+    "kind": "green",
     "letter": "В",
     "x": 0.6209103805013001,
     "changed": ["Т", "А", "Н"]
@@ -3108,8 +3108,8 @@
     "lang": "ru",
     "seed": 4294967295,
     "index": 25,
-    "kind": "bomb",
-    "letter": "",
+    "kind": "double",
+    "letter": "И",
     "x": 0.770199284190312,
     "changed": []
   },
@@ -3207,8 +3207,8 @@
     "lang": "ru",
     "seed": 4294967295,
     "index": 36,
-    "kind": "bomb",
-    "letter": "",
+    "kind": "double",
+    "letter": "Ы",
     "x": 0.961100151296705,
     "changed": []
   },
@@ -3387,7 +3387,7 @@
     "lang": "ru",
     "seed": 2654435769,
     "index": 16,
-    "kind": "double",
+    "kind": "green",
     "letter": "Е",
     "x": 0.4377182109747082,
     "changed": ["О", "Е", "Н"]
@@ -3414,7 +3414,7 @@
     "lang": "ru",
     "seed": 2654435769,
     "index": 19,
-    "kind": "double",
+    "kind": "green",
     "letter": "И",
     "x": 0.3138292725197971,
     "changed": ["П", "Х", "Ш"]
@@ -3468,7 +3468,7 @@
     "lang": "ru",
     "seed": 2654435769,
     "index": 25,
-    "kind": "green",
+    "kind": "pumpkin",
     "letter": "И",
     "x": 0.37112275534309447,
     "changed": ["С", "Е", "В"]
