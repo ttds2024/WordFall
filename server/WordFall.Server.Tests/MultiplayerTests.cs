@@ -68,9 +68,9 @@ public sealed class MultiplayerTests : IDisposable
     {
         using var alice = await Connect();
         using var bob = await Connect();
-        await Send(alice, new { type = "quick", lang = "en", name = "Alice" });
+        await Send(alice, new { type = "quick", lang = "en", name = "Alice", playerId = "11111111-1111-4111-8111-111111111111" });
         await Expect(alice, "waiting");
-        await Send(bob, new { type = "quick", lang = "en", name = "Bob" });
+        await Send(bob, new { type = "quick", lang = "en", name = "Bob", playerId = "22222222-2222-4222-8222-222222222222" });
 
         var aliceStart = await Expect(alice, "start");
         var bobStart = await Expect(bob, "start");
@@ -107,6 +107,17 @@ public sealed class MultiplayerTests : IDisposable
         var end = await Expect(alice, "end");
         Assert.Equal("left", end.GetProperty("reason").GetString());
         Assert.Equal(points, end.GetProperty("you").GetInt32());
+        Assert.Equal(1016, end.GetProperty("rating").GetInt32());
+        Assert.Equal(16, end.GetProperty("ratingChange").GetInt32());
+
+        var leaderboardResponse = await factory.CreateClient().GetAsync(
+            "/leaderboard?playerId=11111111-1111-4111-8111-111111111111");
+        Assert.True(leaderboardResponse.IsSuccessStatusCode);
+        using var leaderboard = JsonDocument.Parse(await leaderboardResponse.Content.ReadAsStringAsync());
+        var alice = leaderboard.RootElement.EnumerateArray()
+            .Single(entry => entry.GetProperty("name").GetString() == "Alice");
+        Assert.Equal(1016, alice.GetProperty("rating").GetInt32());
+        Assert.True(alice.GetProperty("isYou").GetBoolean());
     }
 
     [Fact]
