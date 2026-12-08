@@ -143,7 +143,9 @@ export function isServerMessage(value: unknown): value is ServerMessage {
       return (
         isInteger(value.you) &&
         isInteger(value.opponent) &&
-        (value.reason === 'time' || value.reason === 'left') &&\n        isInteger(value.rating) &&\n        Number.isInteger(value.ratingChange)
+        (value.reason === 'time' || value.reason === 'left') &&
+        isInteger(value.rating) &&
+        Number.isInteger(value.ratingChange)
       );
     case 'error':
       return (
