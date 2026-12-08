@@ -102,12 +102,12 @@ public sealed class RatingStore
         return created;
     }
 
-    private StoreState Load()
+    private RatingStoreState Load()
     {
         if (!File.Exists(path)) return new RatingStoreState();
         try
         {
-            return JsonSerializer.Deserialize<StoreState>(File.ReadAllText(path), json) ?? new RatingStoreState();
+            return JsonSerializer.Deserialize<RatingStoreState>(File.ReadAllText(path), json) ?? new RatingStoreState();
         }
         catch (JsonException)
         {
