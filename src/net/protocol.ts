@@ -7,11 +7,30 @@ import type { Language } from '../i18n';
  */
 export type ClientMessage =
   /** Play the next player who asks for the same language. */
-  | { type: 'quick'; lang: Language; name: string; playerId: string }
+  | {
+      type: 'quick';
+      lang: Language;
+      name: string;
+      playerId: string;
+      sessionToken?: string;
+    }
   /** Open a private room; the server answers with its code. */
-  | { type: 'create'; lang: Language; name: string; playerId: string }
+  | {
+      type: 'create';
+      lang: Language;
+      name: string;
+      playerId: string;
+      sessionToken?: string;
+    }
   /** Join a private room by its code. */
-  | { type: 'join'; code: string; lang: Language; name: string; playerId: string }
+  | {
+      type: 'join';
+      code: string;
+      lang: Language;
+      name: string;
+      playerId: string;
+      sessionToken?: string;
+    }
   /** The tiles in the word being built, shown to the other player. */
   | { type: 'pick'; tiles: number[] }
   /** Take a star from the field into the stock. */

@@ -15,6 +15,8 @@ export interface OnlineLobbyOptions {
   language: () => Language;
   playerName: () => string;
   playerId: () => string;
+  sessionToken: () => string | undefined;
+  identityReady: () => Promise<void>;
   onMessage: (message: ServerMessage) => void;
   onDisconnected: () => void;
 }
@@ -62,32 +64,37 @@ export class OnlineLobbyController {
     this.connection = connection;
   }
 
-  quickMatch(): void {
+  async quickMatch(): Promise<void> {
+    await this.options.identityReady();
     this.connect();
     this.send({
       type: 'quick',
       lang: this.options.language(),
       name: this.options.playerName(),
       playerId: this.options.playerId(),
+      sessionToken: this.options.sessionToken(),
     });
   }
 
-  createRoom(): void {
+  async createRoom(): Promise<void> {
+    await this.options.identityReady();
     this.connect();
     this.send({
       type: 'create',
       lang: this.options.language(),
       name: this.options.playerName(),
       playerId: this.options.playerId(),
+      sessionToken: this.options.sessionToken(),
     });
   }
 
-  joinRoom(): void {
+  async joinRoom(): Promise<void> {
     const code = normalizeCode(this.options.elements.code.value);
     if (!ROOM_CODE.test(code)) {
       this.showLobby(t(this.options.language(), 'noRoom'));
       return;
     }
+    await this.options.identityReady();
     this.connect();
     this.send({
       type: 'join',
@@ -95,6 +102,7 @@ export class OnlineLobbyController {
       lang: this.options.language(),
       name: this.options.playerName(),
       playerId: this.options.playerId(),
+      sessionToken: this.options.sessionToken(),
     });
   }
 

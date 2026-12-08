@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace WordFall.Server;
@@ -6,6 +8,8 @@ public sealed record RatingEntry(
     string PlayerId, string Name, int Rating, int Wins, int Losses, int Draws);
 
 public sealed record RatingUpdate(RatingEntry First, int FirstDelta, RatingEntry Second, int SecondDelta);
+
+public sealed record IdentitySession(string PlayerId, string Name, int Rating, string SessionToken);
 
 /// <summary>Persistent, server-authoritative Elo ratings for guest PvP identities.</summary>
 public sealed class RatingStore
@@ -25,6 +29,56 @@ public sealed class RatingStore
         this.path = path;
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         state = Load();
+    }
+
+    /// <summary>
+    /// Links a verified VK account to one persistent WordFall player and issues a random
+    /// bearer session. Only the SHA-256 hash of the bearer is persisted.
+    /// </summary>
+    public IdentitySession CreateVkSession(string vkUserId, string name, string? guestPlayerId = null)
+    {
+        lock (gate)
+        {
+            if (!state.VkAccounts.TryGetValue(vkUserId, out var playerId))
+            {
+                var guestId = Guid.TryParse(guestPlayerId, out var parsedGuestId)
+                    ? parsedGuestId.ToString("N")
+                    : null;
+                playerId = guestId is not null && !state.VkAccounts.Values.Contains(guestId, StringComparer.Ordinal)
+                    ? guestId
+                    : Guid.NewGuid().ToString("N");
+                state.VkAccounts[vkUserId] = playerId;
+            }
+
+            var player = GetOrCreate(playerId, name);
+            var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+                .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+            state.SessionTokens[tokenHash] = playerId;
+            Save();
+            return new IdentitySession(playerId, player.Name, player.Rating, token);
+        }
+    }
+
+    /// <summary>Resolves a bearer issued after server-side VK ID verification.</summary>
+    public bool TryResolveSessionToken(string? token, out RatingEntry player)
+    {
+        player = default!;
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 256) return false;
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+        lock (gate)
+        {
+            if (!state.SessionTokens.TryGetValue(hash, out var playerId) ||
+                !state.Players.TryGetValue(playerId, out var existing))
+                return false;
+            player = existing;
+            return true;
+        }
+    }
+
+    public bool IsLinkedPlayerId(string playerId)
+    {
+        lock (gate) return state.VkAccounts.Values.Contains(playerId, StringComparer.Ordinal);
     }
 
     public RatingEntry GetRating(string playerId, string name)
@@ -131,4 +185,6 @@ public sealed class RatingStoreState
     public RatingStoreState() { }
     public Dictionary<string, RatingEntry> Players { get; set; } = new(StringComparer.Ordinal);
     public HashSet<string> CompletedMatches { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> VkAccounts { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> SessionTokens { get; set; } = new(StringComparer.Ordinal);
 }

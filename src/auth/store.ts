@@ -2,9 +2,16 @@ import type { PendingLogin, Profile, Provider } from './auth';
 
 const PROFILE_KEY = 'wordfall.profile';
 const PENDING_KEY = 'wordfall.pendingLogin';
+const SESSION_KEY = 'wordfall.accountSession';
 const PROVIDERS: readonly Provider[] = ['yandex', 'vk'];
 
 /** Where sign-in state lives: the profile across visits, the pending login for this tab only. */
+export interface AccountSession {
+  playerId: string;
+  sessionToken: string;
+  name: string;
+}
+
 export interface AuthStorage {
   local: Storage | undefined;
   session: Storage | undefined;
@@ -42,7 +49,17 @@ export function loadProfile(storage: AuthStorage): Profile | undefined {
 }
 
 export function saveProfile(storage: AuthStorage, profile: Profile | undefined): void {
-  write(storage.local, PROFILE_KEY, profile);
+  write(
+    storage.local,
+    PROFILE_KEY,
+    profile
+      ? {
+          provider: profile.provider,
+          name: profile.name,
+          avatar: profile.avatar,
+        }
+      : undefined,
+  );
 }
 
 /** Reads and forgets the pending login: an answer from the provider can be used only once. */
@@ -59,4 +76,26 @@ export function takePending(storage: AuthStorage): PendingLogin | undefined {
 
 export function savePending(storage: AuthStorage, pending: PendingLogin): void {
   write(storage.session, PENDING_KEY, pending);
+}
+
+/** A server-issued identity session, shared by the player's devices after VK account sign-in. */
+export function loadSession(storage: AuthStorage): AccountSession | undefined {
+  const value = read(storage.local, SESSION_KEY) as Partial<AccountSession> | null;
+  if (
+    !value ||
+    typeof value.playerId !== 'string' ||
+    typeof value.sessionToken !== 'string' ||
+    typeof value.name !== 'string'
+  ) {
+    return undefined;
+  }
+  return {
+    playerId: value.playerId,
+    sessionToken: value.sessionToken,
+    name: value.name,
+  };
+}
+
+export function saveSession(storage: AuthStorage, session: AccountSession | undefined): void {
+  write(storage.local, SESSION_KEY, session);
 }

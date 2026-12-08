@@ -48,5 +48,40 @@ public sealed class RatingStoreTests : IDisposable
         Assert.Equal(1, duplicate.First.Wins);
     }
 
+    [Fact]
+    public void VkAccountKeepsOneRatingAcrossIndependentSessionsAndRestarts()
+    {
+        var store = new RatingStore(PathName);
+        store.RecordMatch("old-guest-match",
+            "11111111111141118111111111111111", "Guest Alice",
+            "22222222222242228222222222222222", "Opponent", 0);
+        var phoneSession = store.CreateVkSession("vk-user-42", "Ivan Petrov",
+            "11111111111141118111111111111111");
+        var opponent = store.CreateVkSession("vk-opponent-7", "Opponent");
+        store.RecordMatch("cross-device-match", phoneSession.PlayerId, phoneSession.Name,
+            opponent.PlayerId, opponent.Name, 0);
+
+        var desktopSession = store.CreateVkSession("vk-user-42", "Ivan Petrov");
+        Assert.Equal("11111111111141118111111111111111", phoneSession.PlayerId);
+        Assert.Equal(phoneSession.PlayerId, desktopSession.PlayerId);
+        Assert.True(store.IsLinkedPlayerId(phoneSession.PlayerId));
+        Assert.False(store.IsLinkedPlayerId("33333333333343338333333333333333"));
+        Assert.Equal(1531, desktopSession.Rating);
+
+        var reloaded = new RatingStore(PathName);
+        Assert.True(reloaded.TryResolveSessionToken(phoneSession.SessionToken, out var fromPhone));
+        Assert.True(reloaded.TryResolveSessionToken(desktopSession.SessionToken, out var fromDesktop));
+        Assert.Equal(fromPhone.PlayerId, fromDesktop.PlayerId);
+        Assert.Equal(1531, fromPhone.Rating);
+        Assert.Equal(1531, fromDesktop.Rating);
+    }
+
+    [Fact]
+    public void UnknownSessionTokenCannotResolveAnAccount()
+    {
+        var store = new RatingStore(PathName);
+        Assert.False(store.TryResolveSessionToken("not-a-session", out _));
+    }
+
     public void Dispose() => Directory.Delete(directory, true);
 }

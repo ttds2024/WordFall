@@ -172,12 +172,52 @@ explaining that it is the multiplayer server. Add the game's page origin on Yand
 
 PvP matches update a persistent Elo rating. New guest profiles start at **1500**; the K-factor is **32**. A win gains rating points and the opponent loses the same amount; a draw leaves both ratings unchanged. Leaving or disconnecting during a match counts as a loss. The server applies each match result once, after its authoritative timer/leave decision.
 
-The start menu has a **Leaderboard** entry. `GET /leaderboard?limit=50&playerId=<guest-id>` returns the top players and marks the current guest profile with `isYou`. Guest IDs are generated once per browser profile and stored locally; they are not authenticated provider IDs, so clearing browser storage or switching devices creates a new rating identity. Yandex ID/VK ID profiles are still client-side only and are not yet verified by the game server.
+The start menu has a **Leaderboard** entry. Guests use `GET /leaderboard?limit=50&playerId=<guest-id>`; linked VK accounts use the same endpoint with their WordFall session in `Authorization: Bearer <session-token>`. Both return the top players and mark the current player with `isYou`. Guest IDs are generated once per browser profile and stored locally; clearing browser storage or switching devices creates a new guest rating identity. Linking a VK account gives the player one rating across devices.
 
 Ratings are stored in `/data/ratings.json` inside the `wordfall_data` Docker volume. The volume survives container recreation and ordinary `docker compose down`; do not run `docker compose down -v` unless you intend to delete ratings. Back up the volume before replacing or migrating the server.
 
 ## Not yet
 
-- Verifying Yandex ID / VK ID tokens on the server and linking guest ratings to authenticated accounts.
+- Adding Yandex ID account synchronization and merging guest profiles from multiple devices.
 - Rematch in the same room, more than two players, ranked matchmaking.
 - Reconnecting after a dropped connection.
+
+## Cross-device rating synchronization
+
+Ratings are linked to a verified VK account, not to browser storage. Sign in with the same
+VK ID on desktop web and on Android/iOS to use one WordFall player identity and one Elo rating.
+A new linked account starts at 1500. On the first VK link, the current device's guest rating is
+carried over to the VK account; guest ratings from other devices are not automatically merged.
+
+When WordFall is opened as a VK Game, the client sends the original VK launch query to
+`POST /auth/vk/launch`. The server validates the HMAC-SHA256 `sign`, checks the app ID and
+15-minute timestamp window using the VK app's protected secret, and only then trusts
+`vk_user_id`. This is the primary login path on VK desktop web, Android and iOS. Outside VK,
+the existing VK ID OAuth flow exchanges its access token through `POST /auth/vk`.
+
+The server creates a stable internal player ID for the verified VK user and issues a random
+WordFall session token. Only a hash of the session token is stored in `ratings.json`; the VK ID
+OAuth access token, when used outside VK, is only used for the exchange and is not saved.
+Authenticated lobby requests and leaderboard reads use the server-issued session. Guest play
+continues to use the browser-local UUID and is not synced.
+
+Deployment configuration:
+
+- Set `VK_APP_ID` in `server/.env` to the VK application ID used by the client, and set
+  `VK_APP_SECRET` to the app's protected secret (server only; never put it in a frontend build).
+- Set the GitHub Actions variable `VITE_VK_APP_ID` (or the corresponding build environment
+  variable) to that VK ID application ID.
+- Keep `ratings.json` and the Docker volume `wordfall_data`; this file now stores account
+  links and hashed session credentials as well as ratings.
+- Use the same HTTPS game origin / registered VK ID redirect URI on each browser-based client.
+- For Capacitor builds, set `VITE_MULTIPLAYER_URL` and `VITE_VK_APP_ID` in the Mobile builds
+  workflow too (the workflow now reads the same repository variables as the web deployment).
+  Add the native WebView origins used by your Android/iOS builds to the server's
+  `ALLOWED_ORIGIN_1`, `ALLOWED_ORIGIN_2`, etc. (commonly `https://localhost` and
+  `capacitor://localhost`); otherwise the server's origin allow-list will reject WebSocket and
+  account-session requests from the native wrapper.
+
+On a device that has an old VK profile saved but no server session, launching the game inside VK
+links it automatically using the signed launch parameters; outside VK, the player signs in with
+VK ID once. Signing out removes the local session but does not erase the server-side rating or
+the account link.

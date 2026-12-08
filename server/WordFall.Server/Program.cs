@@ -14,6 +14,8 @@ builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 uint? fixedSeed = uint.TryParse(options["Seed"], out var seed) ? seed : null;
 
+builder.Services.AddHttpClient<VkIdentityService>();
+builder.Services.AddSingleton<VkLaunchParamsService>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
 builder.Services.AddSingleton(services => new RatingStore(
     builder.Configuration["Multiplayer:RatingPath"] ?? Path.Combine(AppContext.BaseDirectory, "ratings.json")));
@@ -36,12 +38,60 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 
 app.MapGet("/", () => "WordFall multiplayer server. Connect a WebSocket to /ws.");
 app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches = lobby.MatchCount }));
+app.MapPost("/auth/vk/launch", async (
+    HttpContext context, VkLaunchAuthRequest request, VkLaunchParamsService vk, RatingStore ratings,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var identity = await vk.VerifyAsync(request.LaunchParams ?? "", cancellationToken);
+    if (identity is null) return (IResult)Results.Unauthorized();
+    var displayName = Lobby.CleanName(request.Name);
+    var session = ratings.CreateVkSession(identity.UserId,
+        string.IsNullOrWhiteSpace(displayName) ? "VK Player" : displayName, request.GuestPlayerId);
+    return (IResult)Results.Ok(new
+    {
+        session.PlayerId,
+        session.Name,
+        session.Rating,
+        session.SessionToken,
+    });
+});
+
+app.MapPost("/auth/vk", async (
+    HttpContext context, VkAuthRequest request, VkIdentityService vk, RatingStore ratings,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var profile = await vk.VerifyAsync(request.AccessToken ?? "", cancellationToken);
+    if (profile is null) return (IResult)Results.Unauthorized();
+    var session = ratings.CreateVkSession(profile.UserId, profile.Name, request.GuestPlayerId);
+    return (IResult)Results.Ok(new
+    {
+        session.PlayerId,
+        session.Name,
+        session.Rating,
+        session.SessionToken,
+    });
+});
+
 app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStore ratings) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
-    var playerId = Guid.TryParse(request.Query["playerId"].ToString(), out var id) ? id.ToString("N") : "";
-    return Results.Ok(ratings.GetLeaderboard(limit).Select(p => new
+    var authorization = context.Request.Headers.Authorization.ToString();
+    string playerId;
+    if (authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+    {
+        if (!ratings.TryResolveSessionToken(authorization["Bearer ".Length..].Trim(), out var account))
+            return (IResult)Results.Unauthorized();
+        playerId = account.PlayerId;
+    }
+    else
+    {
+        playerId = Guid.TryParse(request.Query["playerId"].ToString(), out var id) ? id.ToString("N") : "";
+    }
+
+    return (IResult)Results.Ok(ratings.GetLeaderboard(limit).Select(p => new
     {
         p.Name, p.Rating, p.Wins, p.Losses, p.Draws,
         IsYou = string.Equals(p.PlayerId, playerId, StringComparison.Ordinal),
@@ -62,6 +112,9 @@ app.Map("/ws", async (HttpContext context, Lobby lobby, ILogger<PlayerSession> l
 });
 
 app.Run();
+
+public sealed record VkAuthRequest(string? AccessToken, string? GuestPlayerId);
+public sealed record VkLaunchAuthRequest(string? LaunchParams, string? Name, string? GuestPlayerId);
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>
 public partial class Program;

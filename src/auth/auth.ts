@@ -22,6 +22,8 @@ export interface Profile {
   provider: Provider;
   name: string;
   avatar?: string;
+  /** Ephemeral VK ID token; never persisted in the profile. */
+  accessToken?: string;
 }
 
 /** Remembered between leaving for the provider's page and coming back. */
@@ -171,7 +173,12 @@ export async function finishLogin(
     access_token: token.access_token,
   });
   const name = [info.user?.first_name, info.user?.last_name].filter(Boolean).join(' ');
-  return { provider: 'vk', name: name || 'VK ID', avatar: info.user?.avatar || undefined };
+  return {
+    provider: 'vk',
+    name: name || 'VK ID',
+    avatar: info.user?.avatar || undefined,
+    accessToken: token.access_token,
+  };
 }
 
 /** Reads the Yandex profile; if that fails the player is still signed in, just without a name. */

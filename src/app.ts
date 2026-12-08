@@ -87,8 +87,12 @@ export function startApp(
   const tracker = new WordTracker<WordItem>(undefined);
   const sounds = new Sounds();
   sounds.enabled = settings.sound;
-  const auth = setupAuth(() => settings.lang);
-  const leaderboard = setupLeaderboard(() => settings.lang);
+  const auth = setupAuth(() => settings.lang, vkPlayerName);
+  const leaderboard = setupLeaderboard(
+    () => settings.lang,
+    () => auth.playerId() ?? getPlayerId(),
+    () => auth.sessionToken(),
+  );
   let dictionaryState: DictionaryState = 'loading';
   /** Stars collected this round and not spent yet (one may be in the word being built). */
   let jokers = 0;
@@ -114,7 +118,9 @@ export function startApp(
     },
     language: () => settings.lang,
     playerName: () => vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player'),
-    playerId: getPlayerId,
+    playerId: () => auth.playerId() ?? getPlayerId(),
+    sessionToken: auth.sessionToken,
+    identityReady: auth.ready,
     onMessage: handleServer,
     onDisconnected() {
       if (roundController.round?.kind === 'pvp') {

@@ -21,6 +21,9 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npm run build
+        env:
+          VITE_VK_APP_ID: ${{ vars.VK_APP_ID }}
+          VITE_MULTIPLAYER_URL: ${{ vars.MULTIPLAYER_URL }}
       - name: Generate the Android project
         run: npx cap add android
       - name: Build debug APK
@@ -44,6 +47,9 @@ jobs:
           xcode-version: latest-stable
       - run: npm ci
       - run: npm run build
+        env:
+          VITE_VK_APP_ID: ${{ vars.VK_APP_ID }}
+          VITE_MULTIPLAYER_URL: ${{ vars.MULTIPLAYER_URL }}
       - name: Generate the iOS project
         run: npx cap add ios --packagemanager SPM
       - name: Build for the iOS simulator (unsigned)
