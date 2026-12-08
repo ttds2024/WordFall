@@ -7,10 +7,10 @@ describe('RoundController state machine', () => {
     vi.useRealTimers();
   });
 
-  it('starts immediately and follows running -> paused -> running -> finished', () => {
+  it('starts a bot round immediately and follows running -> paused -> running -> finished', () => {
     const onStart = vi.fn();
     const controller = new RoundController();
-    controller.start('solo', undefined, onStart);
+    controller.start('bot', undefined, onStart);
     expect(controller.snapshot.phase).toBe('running');
     expect(onStart).toHaveBeenCalledOnce();
     expect(controller.pause()).toBe(true);
@@ -19,8 +19,17 @@ describe('RoundController state machine', () => {
     expect(controller.resume()).toBe(true);
     expect(controller.snapshot.phase).toBe('running');
     expect(controller.advance(ROUND_MS)).toBe(true);
-    expect(controller.finish()).toMatchObject({ phase: 'finished', kind: 'solo', timeUp: true });
+    expect(controller.finish()).toMatchObject({ phase: 'finished', kind: 'bot', timeUp: true });
     expect(controller.round).toBeUndefined();
+  });
+
+  it('keeps solo play active indefinitely', () => {
+    const controller = new RoundController();
+    controller.start('solo', undefined, vi.fn());
+    expect(controller.round?.remaining).toBeUndefined();
+    expect(controller.advance(ROUND_MS * 10)).toBe(false);
+    expect(controller.snapshot.phase).toBe('running');
+    expect(controller.finish()).toMatchObject({ phase: 'finished', kind: 'solo', timeUp: false });
   });
 
   it('rejects invalid transitions', () => {
