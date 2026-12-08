@@ -92,7 +92,7 @@ public sealed class Lobby(Dictionaries dictionaries, ILogger<Lobby> logger, Rati
         lock (gate)
         {
             Forget(player);
-            player.Name = CleanName(message.Name);
+            SetIdentity(player, message);
             do code = NewCode(); while (rooms.ContainsKey(code));
             rooms[code] = (player, message.Lang!);
         }
