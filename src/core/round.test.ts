@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { ROUND_MS, RoundTimer } from './round';
 
 describe('RoundTimer', () => {
-  it('ends a round after 2 minutes, once', () => {
-    for (const kind of ['solo', 'bot'] as const) {
+  it('does not impose a time limit on solo play', () => {
+    const timer = new RoundTimer('solo');
+    expect(timer.remaining).toBeUndefined();
+    expect(timer.over).toBe(false);
+    expect(timer.advance(ROUND_MS * 10)).toBe(false);
+    expect(timer.remaining).toBeUndefined();
+  });
+
+  it('ends bot and PvP rounds after 3 minutes, once', () => {
+    for (const kind of ['bot', 'pvp'] as const) {
       const timer = new RoundTimer(kind);
       expect(timer.remaining).toBe(ROUND_MS);
       expect(timer.advance(ROUND_MS - 1)).toBe(false);
