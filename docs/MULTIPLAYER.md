@@ -168,8 +168,16 @@ open the game's settings and add the server's domain (`wss://your-server`) to th
 explaining that it is the multiplayer server. Add the game's page origin on Yandex Games to
 `AllowedOrigins` too.
 
+## Player ratings and leaderboard
+
+PvP matches update a persistent Elo rating. New guest profiles start at **1000**; the K-factor is **32**. A win gains rating points and the opponent loses the same amount; a draw leaves both ratings unchanged. Leaving or disconnecting during a match counts as a loss. The server applies each match result once, after its authoritative timer/leave decision.
+
+The start menu has a **Leaderboard** entry. `GET /leaderboard?limit=50&playerId=<guest-id>` returns the top players and marks the current guest profile with `isYou`. Guest IDs are generated once per browser profile and stored locally; they are not authenticated provider IDs, so clearing browser storage or switching devices creates a new rating identity. Yandex ID/VK ID profiles are still client-side only and are not yet verified by the game server.
+
+Ratings are stored in `/data/ratings.json` inside the `wordfall_data` Docker volume. The volume survives container recreation and ordinary `docker compose down`; do not run `docker compose down -v` unless you intend to delete ratings. Back up the volume before replacing or migrating the server.
+
 ## Not yet
 
-- Signing players in on the server (it trusts the name it is given; scores are not stored).
+- Verifying Yandex ID / VK ID tokens on the server and linking guest ratings to authenticated accounts.
 - Rematch in the same room, more than two players, ranked matchmaking.
 - Reconnecting after a dropped connection.
