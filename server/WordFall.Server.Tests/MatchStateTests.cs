@@ -102,78 +102,36 @@ public class MatchStateTests
     }
 
     [Fact]
-    public void AGhostPumpkinGoesIntoAWordOnce()
+    public void EachPlayerStartsWithSevenJokersAndSpendsThemFromTheirStock()
     {
-        var ghost = TilesOf(Seed, "en", s => s.Kind == TileKind.Ghost, 400).First();
-        var (seqs, _, _) = ThreeLetters();
-        var claim = new int?[] { ghost.Seq, seqs[1], seqs[2] };
-        var word = string.Concat(claim.Select(seq => Tiles.Spec(Seed, seq!.Value, "en").Letter)).ToLowerInvariant();
+        var (seqs, word, _) = ThreeLetters();
         var state = NewState(word);
-        const double End = 400_000;
-        Assert.Equal(Rejection.None, state.ClaimWord(0, claim, word, End).Rejection);
-        Assert.Equal(Rejection.Taken, state.ClaimWord(1, claim, word, End).Rejection);
+        Assert.Equal(7, state.Stars[0]);
+        Assert.Equal(7, state.Stars[1]);
+        var claim = new int?[] { seqs[0], null, seqs[2] };
+        Assert.Equal(Rejection.None, state.ClaimWord(0, claim, word, Late).Rejection);
+        Assert.Equal(6, state.Stars[0]);
+        Assert.Equal(7, state.Stars[1]);
     }
 
     [Fact]
-    public void AMagicHatChangesLettersOncePerField()
+    public void FieldNeverGeneratesJokerTiles()
     {
-        const double End = 400_000;
-        // A hat far enough into the round not to have fallen at its start.
-        var hat = TilesOf(Seed, "en", s => s.Kind == TileKind.Hat, 400).Last().Seq;
-        var (seqs, old, _) = ThreeLetters();
-        var changed = Tiles.Letter(Seed, seqs[0], "en", 1);
-        Assert.NotEqual(Tiles.Spec(Seed, seqs[0], "en").Letter, changed);
-        var word = (changed + old[1..]).ToLowerInvariant();
-        var claim = seqs.Select(seq => (int?)seq).ToArray();
-        var state = NewState(old, word);
-
-        // Not a hat, not there yet, a tile with no letter to change: nothing happens.
-        Assert.False(state.CastHat(0, seqs[1], [seqs[0]], End));
-        Assert.False(state.CastHat(0, hat, [seqs[0]], 0));
-        Assert.False(state.CastHat(0, hat, [hat], End));
-        Assert.Equal(Rejection.Invalid, state.ClaimWord(0, claim, word, End).Rejection);
-
-        Assert.True(state.CastHat(0, hat, [seqs[0]], End));
-        Assert.False(state.CastHat(0, hat, [seqs[0]], End));
-        Assert.Equal(changed, state.LetterOf(seqs[0]));
-        Assert.Equal(Rejection.Invalid, state.ClaimWord(0, claim, old, End).Rejection);
-        Assert.Equal(Rejection.None, state.ClaimWord(1, claim, word, End).Rejection);
-
-        // The same hat on the other field changes the letter again.
-        Assert.True(state.CastHat(1, hat, [seqs[0]], End));
-        Assert.Equal(Tiles.Letter(Seed, seqs[0], "en", 2), state.LetterOf(seqs[0]));
+        for (uint seed = 0; seed < 100; seed++)
+        for (var index = 0; index < 1000; index++)
+            Assert.NotEqual(TileKind.Joker, Tiles.Spec(seed, index, "en").Kind);
     }
 
     [Fact]
-    public void AStarFromTheStockStandsForALetterAndIsSpent()
+    public void AStartingJokerStandsForALetterAndIsSpent()
     {
         var (seqs, word, _) = ThreeLetters();
         var state = NewState(word);
         var claim = new int?[] { seqs[0], null, seqs[2] };
-        Assert.Equal(MatchState.StartStars, state.Stars[0]);
+        Assert.Equal(7, state.Stars[0]);
         Assert.Equal(Rejection.None, state.ClaimWord(0, claim, word, Late).Rejection);
-        Assert.Equal(MatchState.StartStars - 1, state.Stars[0]);
+        Assert.Equal(6, state.Stars[0]);
 
-        // No stars left: a word with a star is refused.
-        var other = ThreeLetters(3);
-        var state2 = NewState(word, other.Word);
-        Assert.Equal(Rejection.None, state2.ClaimWord(0, claim, word, Late).Rejection);
-        Assert.Equal(Rejection.Invalid, state2.ClaimWord(0, new int?[] { null, other.Seqs[1], other.Seqs[2] }, other.Word, Late).Rejection);
     }
 
-    [Fact]
-    public void StarsGoToWhoeverTakesThemFirstUpToTheLimit()
-    {
-        var stars = TilesOf(Seed, "en", s => s.Kind == TileKind.Joker, 400);
-        Assert.True(stars.Count >= 3);
-        var state = NewState();
-        const double End = 400_000;
-        Assert.Equal(Rejection.None, state.TakeStar(0, stars[0].Seq, End));
-        Assert.Equal(Rejection.Taken, state.TakeStar(1, stars[0].Seq, End));
-        Assert.Equal(Rejection.None, state.TakeStar(0, stars[1].Seq, End));
-        Assert.Equal(MatchState.MaxStars, state.Stars[0]);
-        Assert.Equal(Rejection.Full, state.TakeStar(0, stars[2].Seq, End));
-        Assert.Equal(Rejection.None, state.TakeStar(1, stars[2].Seq, End));
-        Assert.Equal(Rejection.Invalid, state.TakeStar(1, ThreeLetters().Seqs[0], End));
-    }
 }

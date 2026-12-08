@@ -24,7 +24,8 @@ public static class Tiles
 {
     public const string JokerLetter = "★";
 
-    public const double JokerChance = 0.04;
+    // Jokers are supplied from each player's starting stock, never spawned on the field.
+    public const double JokerChance = 0;
     public const double BombChance = 0.1;
     public const double DoubleChance = 0.08;
     public const double GreenChance = 0.05;

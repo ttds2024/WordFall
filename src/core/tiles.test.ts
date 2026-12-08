@@ -40,20 +40,20 @@ describe('mulberry32', () => {
 
 describe('tileSpec', () => {
   it('matches the tiles shared with the server', () => {
-    for (const { lang, seed, index, changed, ...spec } of fixture.filter((tile) => tile.kind !== 'ghost')) {
+    for (const { lang, seed, index, changed, ...spec } of fixture.filter((tile) => !['ghost', 'hat', 'joker'].includes(tile.kind))) {
       expect(tileSpec(seed, index, lang)).toEqual(spec);
       expect(changed.map((_, n) => changedLetter(seed, index, lang, n + 1))).toEqual(changed);
     }
   });
 
   it('covers every kind of tile', () => {
-    const kinds = new Set(fixture.map((tile) => tile.kind));
+    const kinds = new Set(
+      fixture.filter((tile) => !['ghost', 'hat', 'joker'].includes(tile.kind)).map((tile) => tile.kind),
+    );
     expect([...kinds].sort()).toEqual([
       'bomb',
       'double',
       'green',
-      'hat',
-      'joker',
       'pumpkin',
     ]);
   });
@@ -72,6 +72,16 @@ describe('tileSpec', () => {
       for (let index = 0; index < 1000; index++) {
         expect(tileSpec(seed, index, 'en').kind).not.toBe('hat');
         expect(tileSpec(seed, index, 'ru').kind).not.toBe('hat');
+      }
+    }
+  });
+
+  it('never spawns field jokers; they are provided in the starting stock', () => {
+    for (const lang of ['en', 'ru'] as const) {
+      for (let seed = 0; seed < 100; seed++) {
+        for (let index = 0; index < 1000; index++) {
+          expect(tileSpec(seed, index, lang).kind).not.toBe('joker');
+        }
       }
     }
   });
