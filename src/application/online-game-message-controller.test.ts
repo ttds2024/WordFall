@@ -43,7 +43,14 @@ describe('OnlineGameMessageController', () => {
       stars: 1,
     });
     controller.handle({ type: 'rejected', id: 2, reason: 'taken' });
-    controller.handle({ type: 'end', you: 10, opponent: 0, reason: 'time' });
+    controller.handle({
+      type: 'end',
+      you: 10,
+      opponent: 0,
+      reason: 'time',
+      rating: 1016,
+      ratingChange: 16,
+    });
 
     expect(handlers.waiting).toHaveBeenCalledOnce();
     expect(handlers.room).toHaveBeenCalledWith('ABCD');
