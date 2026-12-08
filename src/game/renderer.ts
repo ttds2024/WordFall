@@ -446,11 +446,7 @@ function notchedSquare(ctx: CanvasRenderingContext2D, half: number, notch: numbe
  * the joker purple with
  * ★, the bomb red with a pixel bomb.
  */
-function drawPixelTile(
-  ctx: CanvasRenderingContext2D,
-  tile: Tile,
-  lang: Language,
-): void {
+function drawPixelTile(ctx: CanvasRenderingContext2D, tile: Tile, lang: Language): void {
   const { x, y } = tile.body.position;
   const r = tile.body.circleRadius ?? 0;
   const half = Math.round(r * 0.9);
@@ -588,11 +584,7 @@ const XMAS = {
  * and see-through for ghosts), the joker as a gold star and the bomb as a lump of coal with a lit
  * fuse. Your picks glow gold, the bot's ice blue.
  */
-function drawChristmasTile(
-  ctx: CanvasRenderingContext2D,
-  tile: Tile,
-  lang: Language,
-): void {
+function drawChristmasTile(ctx: CanvasRenderingContext2D, tile: Tile, lang: Language): void {
   const { x, y } = tile.body.position;
   const r = tile.body.circleRadius ?? 0;
   ctx.save();
@@ -615,12 +607,7 @@ function drawChristmasTile(
   ctx.restore();
 }
 
-function drawBauble(
-  ctx: CanvasRenderingContext2D,
-  tile: Tile,
-  r: number,
-  lang: Language,
-): void {
+function drawBauble(ctx: CanvasRenderingContext2D, tile: Tile, r: number, lang: Language): void {
   const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
   const look =
     vowel && (tile.kind === 'pumpkin' || tile.kind === 'double')
@@ -655,15 +642,7 @@ function drawBauble(
   ctx.fill();
   ctx.fillStyle = XMAS.shine;
   ctx.beginPath();
-  ctx.ellipse(
-    -ball * 0.42,
-    cy - ball * 0.45,
-    ball * 0.24,
-    ball * 0.15,
-    -0.5,
-    0,
-    Math.PI * 2,
-  );
+  ctx.ellipse(-ball * 0.42, cy - ball * 0.45, ball * 0.24, ball * 0.15, -0.5, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = look.ink;
@@ -674,12 +653,7 @@ function drawBauble(
 }
 
 /** A five-pointed star filling a circle of radius r. */
-function drawStarShape(
-  ctx: CanvasRenderingContext2D,
-  r: number,
-  fill: string,
-  edge: string,
-): void {
+function drawStarShape(ctx: CanvasRenderingContext2D, r: number, fill: string, edge: string): void {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {
     const radius = i % 2 === 0 ? r : r * 0.45;
