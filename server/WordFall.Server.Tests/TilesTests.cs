@@ -30,6 +30,19 @@ public class TilesTests
     }
 
     [Fact]
+    public void DoesNotSpawnMagicHats()
+    {
+        for (uint seed = 0; seed < 100; seed++)
+        {
+            for (var index = 0; index < 1000; index++)
+            {
+                Assert.NotEqual(TileKind.Hat, Tiles.Spec(seed, index, "en").Kind);
+                Assert.NotEqual(TileKind.Hat, Tiles.Spec(seed, index, "ru").Kind);
+            }
+        }
+    }
+
+    [Fact]
     public void Mulberry32GivesNumbersInTheUnitInterval()
     {
         var random = new Mulberry32(42);
