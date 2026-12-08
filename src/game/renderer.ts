@@ -54,7 +54,6 @@ const BAD_ASPECT = 318 / 304;
 /** src/images/green.png is square; its stem takes the top fifth, so the body sits low. */
 const GREEN_LETTER_DROP = 0.3;
 
-
 const pictures = new Map<string, HTMLImageElement>();
 
 /** A picture once it has loaded; loading starts on first use. Until then tiles draw a stand-in. */
@@ -83,8 +82,9 @@ function drawCentred(
  * Draws the tiles: pumpkins with letters, large pumpkins (src/images/pumpkin-big.svg) for
  * double-score letters, letterless bad pumpkins (src/images/bad.png) that explode, green pumpkins
  * (src/images/green.png) with a letter that explode when tapped, pale see-through ghost pumpkins
- * with a letter, letterless magic hats that change the letters they touch, and joker stars. In the 8-bit style they are square pixel blocks instead, and at
- * Christmas baubles, a gold star and coal. Ghosts are drawn last, over the tiles they pass through.
+ * with a letter, letterless magic hats that change the letters they touch, and joker stars. In the
+ * 8-bit style they are square pixel blocks instead, and at Christmas baubles, a gold star and coal.
+ * Ghosts are drawn last, over the tiles they pass through.
  */
 export function drawTiles(
   ctx: CanvasRenderingContext2D,
@@ -584,8 +584,9 @@ const XMAS = {
 
 /**
  * A Christmas tile, hanging upright whatever the body's spin: a bauble with a gold cap and a
- * shine (red, green or blue; lime with a lit fuse for the ones
- * that explode when tapped; frosted and see-through for ghosts), the joker as a gold star and the bomb as a lump of coal with a lit fuse. Your picks glow gold, the bot's ice blue.
+ * shine (red, green or blue; lime with a lit fuse for the ones that explode when tapped; frosted
+ * and see-through for ghosts), the joker as a gold star and the bomb as a lump of coal with a lit
+ * fuse. Your picks glow gold, the bot's ice blue.
  */
 function drawChristmasTile(
   ctx: CanvasRenderingContext2D,
@@ -625,10 +626,10 @@ function drawBauble(
     vowel && (tile.kind === 'pumpkin' || tile.kind === 'double')
       ? XMAS.vowel
       : tile.kind === 'green'
-          ? XMAS.lime
-          : tile.kind === 'ghost'
-            ? XMAS.frost
-            : XMAS.letter;
+        ? XMAS.lime
+        : tile.kind === 'ghost'
+          ? XMAS.frost
+          : XMAS.letter;
   const ball = r * 0.9;
   const cy = r * 0.1;
   if (tile.selected || tile.bot) {
@@ -654,7 +655,15 @@ function drawBauble(
   ctx.fill();
   ctx.fillStyle = XMAS.shine;
   ctx.beginPath();
-  ctx.ellipse(-ball * 0.42, cy - ball * 0.45, ball * 0.24, ball * 0.15, -0.5, 0, Math.PI * 2);
+  ctx.ellipse(
+    -ball * 0.42,
+    cy - ball * 0.45,
+    ball * 0.24,
+    ball * 0.15,
+    -0.5,
+    0,
+    Math.PI * 2,
+  );
   ctx.fill();
 
   ctx.fillStyle = look.ink;
@@ -662,11 +671,15 @@ function drawBauble(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(tile.letter, 0, cy + r * 0.06);
-
 }
 
 /** A five-pointed star filling a circle of radius r. */
-function drawStarShape(ctx: CanvasRenderingContext2D, r: number, fill: string, edge: string): void {
+function drawStarShape(
+  ctx: CanvasRenderingContext2D,
+  r: number,
+  fill: string,
+  edge: string,
+): void {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {
     const radius = i % 2 === 0 ? r : r * 0.45;

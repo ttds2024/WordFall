@@ -40,7 +40,9 @@ describe('mulberry32', () => {
 
 describe('tileSpec', () => {
   it('matches the tiles shared with the server', () => {
-    for (const { lang, seed, index, changed, ...spec } of fixture.filter((tile) => !['ghost', 'hat', 'joker'].includes(tile.kind))) {
+    for (const { lang, seed, index, changed, ...spec } of fixture.filter((tile) =>
+      !['ghost', 'hat', 'joker'].includes(tile.kind),
+    )) {
       expect(tileSpec(seed, index, lang)).toEqual(spec);
       expect(changed.map((_, n) => changedLetter(seed, index, lang, n + 1))).toEqual(changed);
     }
@@ -48,7 +50,9 @@ describe('tileSpec', () => {
 
   it('covers every kind of tile', () => {
     const kinds = new Set(
-      fixture.filter((tile) => !['ghost', 'hat', 'joker'].includes(tile.kind)).map((tile) => tile.kind),
+      fixture
+        .filter((tile) => !['ghost', 'hat', 'joker'].includes(tile.kind))
+        .map((tile) => tile.kind),
     );
     expect([...kinds].sort()).toEqual([
       'bomb',
