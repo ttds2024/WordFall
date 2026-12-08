@@ -19,6 +19,7 @@ public sealed class PlayerSession(WebSocket socket, Lobby lobby, ILogger logger)
         new BoundedChannelOptions(MaxQueued) { SingleReader = true, FullMode = BoundedChannelFullMode.DropWrite });
 
     public string Name { get; set; } = "";
+    public string PlayerId { get; set; } = Guid.NewGuid().ToString("N");
 
     public void Send(ServerMessage message)
     {
