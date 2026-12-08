@@ -106,7 +106,7 @@ export function drawTiles(
   ctx: CanvasRenderingContext2D,
   tiles: readonly Tile[],
   theme: Theme = 'halloween',
-  difficulty: Difficulty = 'medium',
+  _difficulty: Difficulty = 'medium',
   lang: Language = 'en',
 ): void {
   tiles = [
@@ -114,11 +114,11 @@ export function drawTiles(
     ...tiles.filter((tile) => tile.kind === 'ghost'),
   ];
   if (theme === '8bit') {
-    for (const tile of tiles) drawPixelTile(ctx, tile, difficulty, lang);
+    for (const tile of tiles) drawPixelTile(ctx, tile, lang);
     return;
   }
   if (theme === 'christmas') {
-    for (const tile of tiles) drawChristmasTile(ctx, tile, difficulty, lang);
+    for (const tile of tiles) drawChristmasTile(ctx, tile, lang);
     return;
   }
   for (const tile of tiles) {
@@ -481,7 +481,6 @@ function notchedSquare(ctx: CanvasRenderingContext2D, half: number, notch: numbe
 function drawPixelTile(
   ctx: CanvasRenderingContext2D,
   tile: Tile,
-  difficulty: Difficulty,
   lang: Language,
 ): void {
   const { x, y } = tile.body.position;
@@ -653,7 +652,7 @@ function drawChristmasTile(
     drawHat(ctx, r, XMAS.hat.fill, XMAS.hat.shade, XMAS.hat.trim);
   } else {
     if (tile.kind === 'ghost') ctx.globalAlpha = GHOST_ALPHA;
-    drawBauble(ctx, tile, r, difficulty, lang);
+    drawBauble(ctx, tile, r, lang);
   }
   ctx.restore();
 }
