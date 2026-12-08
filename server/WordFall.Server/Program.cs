@@ -39,7 +39,7 @@ app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches 
 app.MapGet("/leaderboard", (HttpRequest request, RatingStore ratings) =>
 {
     var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
-    var playerId = Guid.TryParse(request.Query["playerId"], out var id) ? id.ToString("N") : "";
+    var playerId = Guid.TryParse(request.Query["playerId"].ToString(), out var id) ? id.ToString("N") : "";
     return Results.Ok(ratings.GetLeaderboard(limit).Select(p => new
     {
         p.Name, p.Rating, p.Wins, p.Losses, p.Draws,
