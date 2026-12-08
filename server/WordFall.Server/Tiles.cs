@@ -29,7 +29,8 @@ public static class Tiles
     public const double DoubleChance = 0.08;
     public const double GreenChance = 0.05;
     public const double GhostChance = 0;
-    public const double HatChance = 0.04;
+    // Magic-hat spawning is temporarily disabled.
+    public const double HatChance = 0;
 
     // Letter frequencies, in the same order as LETTER_WEIGHTS (the order changes the result).
     private static readonly (string Letter, double Weight)[] English =
