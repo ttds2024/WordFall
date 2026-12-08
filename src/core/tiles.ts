@@ -13,8 +13,8 @@ import { JOKER } from './word';
  */
 export type TileKind = 'pumpkin' | 'double' | 'bomb' | 'green' | 'ghost' | 'hat' | 'joker';
 
-/** Share of falling tiles that are jokers. */
-export const JOKER_CHANCE = 0.04;
+/** Jokers are supplied from the player's starting stock, never spawned on the field. */
+export const JOKER_CHANCE = 0;
 /** Share of falling tiles that are bombs (no letter; they explode when they hit something). */
 export const BOMB_CHANCE = 0.1;
 /** Share of falling tiles that are ×2 letters. */
