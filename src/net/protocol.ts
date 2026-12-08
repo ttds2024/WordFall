@@ -88,7 +88,7 @@ export type ServerMessage =
     }
   | { type: 'error'; reason: ErrorReason };
 
-/** taken: the other player got there first; used: already found; full: 3 stars already. */
+/** taken: the other player got there first; used: already found; full: stock limit reached. */
 export type RejectReason = 'taken' | 'used' | 'invalid' | 'full';
 /** noRoom: no open room with that code; language: the room plays another language. */
 export type ErrorReason = 'noRoom' | 'language' | 'badRequest';
@@ -133,7 +133,7 @@ export function isServerMessage(value: unknown): value is ServerMessage {
         isInteger(value.durationMs, 1, 3_600_000) &&
         typeof value.opponent === 'string' &&
         value.opponent.length <= 80 &&
-        isInteger(value.stars, 0, 3)
+        isInteger(value.stars, 0, 7)
       );
     case 'pick':
     case 'hat':
@@ -142,7 +142,7 @@ export function isServerMessage(value: unknown): value is ServerMessage {
       return (
         (value.by === 'you' || value.by === 'opponent') &&
         isInteger(value.tile) &&
-        isInteger(value.stars, 0, 3)
+        isInteger(value.stars, 0, 7)
       );
     case 'claimed':
       return (
