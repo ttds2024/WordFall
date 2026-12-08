@@ -36,8 +36,9 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 
 app.MapGet("/", () => "WordFall multiplayer server. Connect a WebSocket to /ws.");
 app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches = lobby.MatchCount }));
-app.MapGet("/leaderboard", (HttpRequest request, RatingStore ratings) =>
+app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStore ratings) =>
 {
+    context.Response.Headers.CacheControl = "no-store";
     var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
     var playerId = Guid.TryParse(request.Query["playerId"].ToString(), out var id) ? id.ToString("N") : "";
     return Results.Ok(ratings.GetLeaderboard(limit).Select(p => new
