@@ -31,8 +31,8 @@ public sealed class MatchState(uint seed, string lang, WordList words)
     /// so one may be early, and the rest is for a little lag and rounding.
     /// </summary>
     public const int SpawnSlack = 4;
-    public const int StartStars = 1;
-    public const int MaxStars = 3;
+    public const int StartStars = 7;
+    public const int MaxStars = 7;
     public const int PointsPerLetter = 100;
     public const int MaxWordLength = 24;
     /// <summary>The most tiles one magic hat can reach (a few more than fit round it).</summary>
