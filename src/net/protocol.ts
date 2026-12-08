@@ -7,11 +7,11 @@ import type { Language } from '../i18n';
  */
 export type ClientMessage =
   /** Play the next player who asks for the same language. */
-  | { type: 'quick'; lang: Language; name: string }
+  | { type: 'quick'; lang: Language; name: string; playerId: string }
   /** Open a private room; the server answers with its code. */
-  | { type: 'create'; lang: Language; name: string }
+  | { type: 'create'; lang: Language; name: string; playerId: string }
   /** Join a private room by its code. */
-  | { type: 'join'; code: string; lang: Language; name: string }
+  | { type: 'join'; code: string; lang: Language; name: string; playerId: string }
   /** The tiles in the word being built, shown to the other player. */
   | { type: 'pick'; tiles: number[] }
   /** Take a star from the field into the stock. */
@@ -59,7 +59,7 @@ export type ServerMessage =
   /** Your claim (a word, or a star when `id` is absent) was refused. */
   | { type: 'rejected'; id?: number; reason: RejectReason }
   /** The round is over. */
-  | { type: 'end'; you: number; opponent: number; reason: 'time' | 'left' }
+  | { type: 'end'; you: number; opponent: number; reason: 'time' | 'left'; rating: number; ratingChange: number }
   | { type: 'error'; reason: ErrorReason };
 
 /** taken: the other player got there first; used: already found; full: 3 stars already. */
@@ -143,7 +143,7 @@ export function isServerMessage(value: unknown): value is ServerMessage {
       return (
         isInteger(value.you) &&
         isInteger(value.opponent) &&
-        (value.reason === 'time' || value.reason === 'left')
+        (value.reason === 'time' || value.reason === 'left') &&\n        isInteger(value.rating) &&\n        Number.isInteger(value.ratingChange)
       );
     case 'error':
       return (
