@@ -59,7 +59,14 @@ export type ServerMessage =
   /** Your claim (a word, or a star when `id` is absent) was refused. */
   | { type: 'rejected'; id?: number; reason: RejectReason }
   /** The round is over. */
-  | { type: 'end'; you: number; opponent: number; reason: 'time' | 'left'; rating: number; ratingChange: number }
+  | {
+      type: 'end';
+      you: number;
+      opponent: number;
+      reason: 'time' | 'left';
+      rating: number;
+      ratingChange: number;
+    }
   | { type: 'error'; reason: ErrorReason };
 
 /** taken: the other player got there first; used: already found; full: 3 stars already. */
@@ -144,7 +151,7 @@ export function isServerMessage(value: unknown): value is ServerMessage {
         isInteger(value.you) &&
         isInteger(value.opponent) &&
         (value.reason === 'time' || value.reason === 'left') &&
-        isInteger(value.rating) &&
+        Number.isInteger(value.rating) &&
         Number.isInteger(value.ratingChange)
       );
     case 'error':
