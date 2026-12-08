@@ -117,7 +117,7 @@ public sealed class Lobby(Dictionaries dictionaries, ILogger<Lobby> logger, Rati
             }
             Forget(player);
             rooms.Remove(code);
-            player.Name = CleanName(message.Name);
+            SetIdentity(player, message);
         }
         StartMatch(room.Host, player, room.Lang);
     }
