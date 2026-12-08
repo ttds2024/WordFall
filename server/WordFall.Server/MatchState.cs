@@ -23,7 +23,7 @@ public readonly record struct WordResult(Rejection Rejection, string Word = "", 
 /// </summary>
 public sealed class MatchState(uint seed, string lang, WordList words)
 {
-    public const int RoundMs = 2 * 60 * 1000;
+    public const int RoundMs = 3 * 60 * 1000;
     /// <summary>The game releases one tile every this-many ms on average (SPAWN_INTERVAL_MS).</summary>
     public const int SpawnIntervalMs = 900;
     /// <summary>
