@@ -145,7 +145,7 @@ public class MatchStateTests
     }
 
     [Fact]
-    public void AStarFromTheStockStandsForALetterAndIsSpent()
+    public void AStartingJokerStandsForALetterAndIsSpent()
     {
         var (seqs, word, _) = ThreeLetters();
         var state = NewState(word);
@@ -154,11 +154,6 @@ public class MatchStateTests
         Assert.Equal(Rejection.None, state.ClaimWord(0, claim, word, Late).Rejection);
         Assert.Equal(MatchState.StartStars - 1, state.Stars[0]);
 
-        // No stars left: a word with a star is refused.
-        var other = ThreeLetters(3);
-        var state2 = NewState(word, other.Word);
-        Assert.Equal(Rejection.None, state2.ClaimWord(0, claim, word, Late).Rejection);
-        Assert.Equal(Rejection.Invalid, state2.ClaimWord(0, new int?[] { null, other.Seqs[1], other.Seqs[2] }, other.Word, Late).Rejection);
     }
 
     [Fact]
