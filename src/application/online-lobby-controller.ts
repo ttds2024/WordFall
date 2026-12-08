@@ -14,6 +14,7 @@ export interface OnlineLobbyOptions {
   elements: OnlineLobbyElements;
   language: () => Language;
   playerName: () => string;
+  playerId: () => string;
   onMessage: (message: ServerMessage) => void;
   onDisconnected: () => void;
 }
@@ -63,12 +64,22 @@ export class OnlineLobbyController {
 
   quickMatch(): void {
     this.connect();
-    this.send({ type: 'quick', lang: this.options.language(), name: this.options.playerName() });
+    this.send({
+      type: 'quick',
+      lang: this.options.language(),
+      name: this.options.playerName(),
+      playerId: this.options.playerId(),
+    });
   }
 
   createRoom(): void {
     this.connect();
-    this.send({ type: 'create', lang: this.options.language(), name: this.options.playerName() });
+    this.send({
+      type: 'create',
+      lang: this.options.language(),
+      name: this.options.playerName(),
+      playerId: this.options.playerId(),
+    });
   }
 
   joinRoom(): void {
@@ -83,6 +94,7 @@ export class OnlineLobbyController {
       code,
       lang: this.options.language(),
       name: this.options.playerName(),
+      playerId: this.options.playerId(),
     });
   }
 

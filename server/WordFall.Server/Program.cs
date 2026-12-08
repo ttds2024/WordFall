@@ -8,16 +8,23 @@ else if (string.IsNullOrEmpty(builder.Configuration["ASPNETCORE_URLS"]) && strin
     builder.WebHost.UseUrls("http://0.0.0.0:8080");
 
 var options = builder.Configuration.GetSection("Multiplayer");
-var allowedOrigins = options.GetSection("AllowedOrigins").Get<string[]>() ?? [];
+var allowedOrigins = (options.GetSection("AllowedOrigins").Get<string[]>() ?? [])
+    .Where(origin => !string.IsNullOrWhiteSpace(origin)).ToArray();
+builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 uint? fixedSeed = uint.TryParse(options["Seed"], out var seed) ? seed : null;
 
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
+builder.Services.AddSingleton(services => new RatingStore(
+    builder.Configuration["Multiplayer:RatingPath"] ?? Path.Combine(AppContext.BaseDirectory, "ratings.json")));
 builder.Services.AddSingleton(services => new Lobby(
     services.GetRequiredService<Dictionaries>(),
     services.GetRequiredService<ILogger<Lobby>>(),
+    services.GetRequiredService<RatingStore>(),
     fixedSeed));
 
 var app = builder.Build();
+app.UseCors();
 
 var dictionaries = app.Services.GetRequiredService<Dictionaries>();
 if (!dictionaries.Languages.Any())
@@ -29,6 +36,17 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 
 app.MapGet("/", () => "WordFall multiplayer server. Connect a WebSocket to /ws.");
 app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches = lobby.MatchCount }));
+app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStore ratings) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
+    var playerId = Guid.TryParse(request.Query["playerId"].ToString(), out var id) ? id.ToString("N") : "";
+    return Results.Ok(ratings.GetLeaderboard(limit).Select(p => new
+    {
+        p.Name, p.Rating, p.Wins, p.Losses, p.Draws,
+        IsYou = string.Equals(p.PlayerId, playerId, StringComparison.Ordinal),
+    }));
+});
 
 app.Map("/ws", async (HttpContext context, Lobby lobby, ILogger<PlayerSession> logger) =>
 {

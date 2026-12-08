@@ -7,6 +7,7 @@ public interface IPlayer
 {
     /// <summary>The name the player gave in the lobby.</summary>
     string Name { get; set; }
+    string PlayerId { get; set; }
     /// <summary>Queues a message; never blocks.</summary>
     void Send(ServerMessage message);
 }
@@ -23,12 +24,15 @@ public sealed class Match
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private readonly CancellationTokenSource timer = new();
     private readonly Action<Match>? onEnd;
+    private readonly RatingStore ratings;
+    private readonly string matchId = Guid.NewGuid().ToString("N");
     private bool over;
 
-    public Match(IPlayer first, IPlayer second, MatchState state, Action<Match>? onEnd = null)
+    public Match(IPlayer first, IPlayer second, MatchState state, RatingStore ratings, Action<Match>? onEnd = null)
     {
         players = [first, second];
         this.state = state;
+        this.ratings = ratings;
         this.onEnd = onEnd;
     }
 
@@ -132,7 +136,11 @@ public sealed class Match
             over = true;
             timer.Cancel();
             var other = 1 - seat;
-            players[other].Send(new EndMessage(state.Scores[other], state.Scores[seat], "left"));
+            var update = ApplyRating(other);
+            players[other].Send(new EndMessage(
+                state.Scores[other], state.Scores[seat], "left",
+                other == 0 ? update.First.Rating : update.Second.Rating,
+                other == 0 ? update.FirstDelta : update.SecondDelta));
         }
         onEnd?.Invoke(this);
     }
@@ -141,10 +149,21 @@ public sealed class Match
     {
         if (over) return;
         over = true;
+        var winner = state.Scores[0] == state.Scores[1] ? -1 : state.Scores[0] > state.Scores[1] ? 0 : 1;
+        var update = ApplyRating(winner);
         for (var seat = 0; seat < 2; seat++)
-            players[seat].Send(new EndMessage(state.Scores[seat], state.Scores[1 - seat], reason));
+            players[seat].Send(new EndMessage(
+                state.Scores[seat], state.Scores[1 - seat], reason,
+                seat == 0 ? update.First.Rating : update.Second.Rating,
+                seat == 0 ? update.FirstDelta : update.SecondDelta));
         onEnd?.Invoke(this);
     }
+
+    private RatingUpdate ApplyRating(int winnerSeat) => ratings.RecordMatch(
+        matchId,
+        players[0].PlayerId, players[0].Name,
+        players[1].PlayerId, players[1].Name,
+        winnerSeat);
 
     private static string Reason(Rejection rejection) => rejection switch
     {
