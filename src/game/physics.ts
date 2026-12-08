@@ -27,6 +27,8 @@ const PUSH_RADII = 5;
 const PUSH_SPEED = 6;
 /** A ghost drifts down this many of its radii per second. */
 export const GHOST_RADII_PER_S = 3.5;
+/** A joker drifts through the field at half the ghost's speed, so it can be caught in time. */
+export const JOKER_RADII_PER_S = GHOST_RADII_PER_S / 2;
 
 /** A bomb or green pumpkin that went off: where, how far its blast reached, and the tiles it destroyed. */
 export interface Explosion {
@@ -88,7 +90,9 @@ export class PhysicsWorld {
       const x = Math.min(Math.max(tile.body.position.x, r), width - r);
       // A ghost is not held by the floor: it may be on its way out below it.
       const y =
-        tile.kind === 'ghost' ? tile.body.position.y : Math.min(tile.body.position.y, height - r);
+        tile.kind === 'ghost' || tile.kind === 'joker'
+          ? tile.body.position.y
+          : Math.min(tile.body.position.y, height - r);
       Matter.Body.setPosition(tile.body, { x, y });
     }
   }
@@ -98,8 +102,8 @@ export class PhysicsWorld {
   }
 
   /**
-   * Adds a tile centred at (x, y). A ghost touches nothing: the engine neither moves it nor
-   * collides it, and step() carries it down.
+   * Adds a tile centred at (x, y). Ghosts and jokers pass through other tiles: the engine neither
+   * moves nor collides them, and step() carries them down.
    */
   spawn(
     letter: string,
@@ -110,7 +114,7 @@ export class PhysicsWorld {
     seq = -1,
   ): Tile {
     const body =
-      kind === 'ghost'
+      kind === 'ghost' || kind === 'joker'
         ? Bodies.circle(x, y, radius, { isStatic: true, collisionFilter: { mask: 0 } })
         : Bodies.circle(x, y, radius, {
             restitution: 0.3,
@@ -148,11 +152,11 @@ export class PhysicsWorld {
     for (const tile of this.tiles.values()) {
       const { x: tx, y: ty } = tile.body.position;
       const gap = Math.hypot(tx - x, ty - y) - (tile.body.circleRadius ?? 0);
-      const ghost = tile.kind === 'ghost' && gap <= 0;
-      if (ghost === bestGhost ? gap <= bestGap : ghost) {
+      const passThrough = (tile.kind === 'ghost' || tile.kind === 'joker') && gap <= 0;
+      if (passThrough === bestGhost ? gap <= bestGap : passThrough) {
         best = tile;
         bestGap = gap;
-        bestGhost = ghost;
+        bestGhost = passThrough;
       }
     }
     return best;
@@ -165,11 +169,14 @@ export class PhysicsWorld {
    */
   step(ms: number): Explosion[] {
     for (const tile of this.tiles.values()) {
-      if (tile.kind !== 'ghost') continue;
+      if (tile.kind !== 'ghost' && tile.kind !== 'joker') continue;
       const r = tile.body.circleRadius ?? 0;
       const { x, y } = tile.body.position;
       if (y - r > this.height) this.remove(tile);
-      else Body.setPosition(tile.body, { x, y: y + (r * GHOST_RADII_PER_S * ms) / 1000 });
+      else {
+        const speed = tile.kind === 'joker' ? JOKER_RADII_PER_S : GHOST_RADII_PER_S;
+        Body.setPosition(tile.body, { x, y: y + (r * speed * ms) / 1000 });
+      }
     }
     Engine.update(this.engine, ms);
     const explosions: Explosion[] = [];
@@ -218,7 +225,7 @@ export class PhysicsWorld {
     this.remove(bomb);
     const destroyed: Tile[] = [];
     for (const tile of this.tiles.values()) {
-      if (tile.kind === 'ghost') continue;
+      if (tile.kind === 'ghost' || tile.kind === 'joker') continue;
       const dx = tile.body.position.x - x;
       const dy = tile.body.position.y - y;
       const distance = Math.hypot(dx, dy);
