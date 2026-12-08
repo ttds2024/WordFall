@@ -9,6 +9,8 @@ else if (string.IsNullOrEmpty(builder.Configuration["ASPNETCORE_URLS"]) && strin
 
 var options = builder.Configuration.GetSection("Multiplayer");
 var allowedOrigins = options.GetSection("AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 uint? fixedSeed = uint.TryParse(options["Seed"], out var seed) ? seed : null;
 
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
@@ -21,6 +23,7 @@ builder.Services.AddSingleton(services => new Lobby(
     fixedSeed));
 
 var app = builder.Build();
+app.UseCors();
 
 var dictionaries = app.Services.GetRequiredService<Dictionaries>();
 if (!dictionaries.Languages.Any())
