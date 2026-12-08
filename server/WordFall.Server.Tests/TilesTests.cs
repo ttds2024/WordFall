@@ -17,7 +17,7 @@ public class TilesTests
     {
         var cases = Fixture();
         Assert.NotEmpty(cases);
-        foreach (var c in cases)
+        foreach (var c in cases.Where(c => c.Kind != "joker"))
         {
             var spec = Tiles.Spec(c.Seed, c.Index, c.Lang);
             Assert.Equal(c.Kind, spec.Kind.ToString().ToLowerInvariant());
@@ -27,6 +27,14 @@ public class TilesTests
             for (var n = 0; n < c.Changed.Length; n++)
                 Assert.Equal(c.Changed[n], Tiles.Letter(c.Seed, c.Index, c.Lang, n + 1));
         }
+    }
+
+    [Fact]
+    public void NeverSpawnsFieldJokers()
+    {
+        for (uint seed = 0; seed < 100; seed++)
+        for (var index = 0; index < 1000; index++)
+            Assert.NotEqual(TileKind.Joker, Tiles.Spec(seed, index, "en").Kind);
     }
 
     [Fact]
