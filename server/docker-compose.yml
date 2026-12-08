@@ -1,0 +1,41 @@
+# Multiplayer server behind Caddy. Run from this directory:
+#   cp .env.example .env   # set DOMAIN and the allowed page origins
+#   docker compose up -d --build
+# The game connects to wss://DOMAIN/ws. See docs/MULTIPLAYER.md.
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      # Explicit origin allow-list. Add ALLOWED_ORIGIN_1, _2, ... in .env as needed.
+      Multiplayer__AllowedOrigins__0: ${ALLOWED_ORIGIN_0:-https://ttds2024.github.io}
+      Multiplayer__AllowedOrigins__1: ${ALLOWED_ORIGIN_1:-}
+      Multiplayer__AllowedOrigins__2: ${ALLOWED_ORIGIN_2:-}
+      Multiplayer__AllowedOrigins__3: ${ALLOWED_ORIGIN_3:-}
+      Multiplayer__AllowedOrigins__4: ${ALLOWED_ORIGIN_4:-}
+      Multiplayer__AllowedOrigins__5: ${ALLOWED_ORIGIN_5:-}
+    # Reached only through Caddy: no host port is published.
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in server/.env to the server's domain name}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

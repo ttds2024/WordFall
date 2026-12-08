@@ -92,28 +92,73 @@ pick **Play with a friend** in one and type the code in the other.
 
 ## Deploying the server
 
-The game is static (GitHub Pages); the server runs anywhere that runs a container or .NET, for
-example a VPS or Yandex Cloud (Serverless Containers or a VM), close to the players.
+The game is static (GitHub Pages); the multiplayer server runs on a VPS or another host that
+supports Docker. The recommended VPS setup uses Docker Compose with Caddy in front of the
+server. Caddy obtains and renews the TLS certificate automatically, and forwards WebSocket
+connections.
+
+On the VPS, clone the repository and enter the server directory:
 
 ```sh
-docker build -f server/Dockerfile -t wordfall-server .   # from the repository root
-docker run -p 8080:8080 wordfall-server
+git clone https://github.com/ttds2024/WordFall.git
+cd WordFall/server
+cp .env.example .env
 ```
 
-- It listens on plain HTTP on `PORT` (default 8080). Put it behind TLS: browsers on an `https://`
-  page only connect to `wss://`. A reverse proxy (nginx, Caddy, or the cloud's load balancer)
-  with a certificate in front is the usual way; it must pass WebSocket upgrades through.
-- Settings (environment variables, or `appsettings.json` under `Multiplayer`):
-  - `Multiplayer__DataPath`: the folder with `words_<lang>.txt` (the image sets `/app/data`).
-  - `Multiplayer__AllowedOrigins__0`, `__1`, …: the pages allowed to connect, e.g.
-    `https://ttds2024.github.io`. Unset, any page may connect.
-- `GET /healthz` answers `{"status":"ok","matches":N}` for health checks.
-- All matches live in one process's memory: run a single instance (it handles many matches;
-  each is a few small messages per second). Restarting it ends the matches in progress.
+Edit `.env` and set `DOMAIN` to a DNS name pointing to the VPS. Set
+`ALLOWED_ORIGIN_0` to the origin of the game page (the default is GitHub Pages). For additional
+game hosts, set `ALLOWED_ORIGIN_1`, `ALLOWED_ORIGIN_2`, and so on; the Compose file maps these
+to ASP.NET Core's `Multiplayer__AllowedOrigins__N` settings.
 
-Then point the game at it: in GitHub **Settings → Secrets and variables → Actions → Variables**
-add `MULTIPLAYER_URL` = `wss://your-server/ws`; the next deploy shows **Play vs player**. For a
-local build put `VITE_MULTIPLAYER_URL` in `.env.local`.
+Start the server and Caddy:
+
+```sh
+docker compose up -d --build
+docker compose ps
+docker compose logs -f server
+```
+
+Open ports 80 and 443 (TCP) on the VPS and point the domain's DNS A/AAAA records to it. Caddy
+needs these ports to obtain and renew its certificate. The game server itself is not published
+to the internet; it is reachable only by Caddy on the internal Compose network.
+
+Check the deployment at `https://DOMAIN/healthz`; it should return
+`{"status":"ok","matches":0}`. The game connects to `wss://DOMAIN/ws`.
+
+To update after pulling new code:
+
+```sh
+git pull
+docker compose up -d --build
+```
+
+To stop the stack, run `docker compose down`. Caddy's certificate data is kept in named
+volumes and survives container recreation; do not remove those volumes unless you intend to
+discard the stored certificates.
+
+For a quick local/container test without TLS, from the repository root run:
+
+```sh
+docker build -f server/Dockerfile -t wordfall-server .
+docker run --rm -p 8080:8080 wordfall-server
+```
+
+Then check `http://localhost:8080/healthz`. A browser game served over HTTPS must use the
+production `wss://` endpoint; browsers block insecure `ws://` connections from HTTPS pages.
+
+- The server listens on plain HTTP on `PORT` (default 8080). In production, keep it behind a TLS
+  reverse proxy; Caddy handles the WebSocket upgrade automatically.
+- `Multiplayer__DataPath` points to the folder containing `words_<lang>.txt`; the Docker image
+  sets it to `/app/data`.
+- `Multiplayer__AllowedOrigins__0`, `__1`, … restrict which page origins may open WebSockets.
+  The Compose deployment defaults to `https://ttds2024.github.io`. Configure additional origins
+  explicitly in `.env`; do not leave the list unrestricted in a public deployment.
+- `GET /healthz` returns `{"status":"ok","matches":N}`.
+- Matches live in process memory. Run one server instance; restarting it ends matches in progress.
+
+Then point the game at the server: in GitHub **Settings → Secrets and variables → Actions → Variables**
+set `MULTIPLAYER_URL` to `wss://your-domain/ws`. For a local frontend build, set
+`VITE_MULTIPLAYER_URL=ws://localhost:8080/ws` in `.env.local`.
 
 ### Yandex Games
 

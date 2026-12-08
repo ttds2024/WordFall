@@ -5,3 +5,5 @@ android
 ios
 server/**/bin
 server/**/obj
+.github/workflows/ci.yml
+server/docker-compose.yml
