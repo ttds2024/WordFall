@@ -3,10 +3,10 @@
  */
 export type RoundKind = 'solo' | 'bot' | 'pvp';
 
-/** Length of a round: 2 minutes. */
-export const ROUND_MS = 2 * 60 * 1000;
+/** Length of a competitive round: 3 minutes. Solo play has no time limit. */
+export const ROUND_MS = 3 * 60 * 1000;
 
-/** Counts a round down. */
+/** Counts a competitive round down; solo rounds run until the player leaves. */
 export class RoundTimer {
   private elapsed = 0;
   private readonly startAt: number;
@@ -24,18 +24,19 @@ export class RoundTimer {
     this.startAt = clock ? clock() + delay : 0;
   }
 
-  /** Milliseconds left. */
-  get remaining(): number {
+  /** Milliseconds left; undefined means an unlimited solo round. */
+  get remaining(): number | undefined {
+    if (this.kind === 'solo') return undefined;
     return Math.max(0, ROUND_MS - this.elapsed);
   }
 
   get over(): boolean {
-    return this.remaining === 0;
+    return this.kind !== 'solo' && this.remaining === 0;
   }
 
   /** Advances play time (or reads the clock); returns true on the call that ends the round. */
   advance(ms: number): boolean {
-    if (this.over) return false;
+    if (this.kind === 'solo' || this.over) return false;
     this.elapsed = this.clock ? Math.max(0, this.clock() - this.startAt) : this.elapsed + ms;
     return this.over;
   }
