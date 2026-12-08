@@ -109,6 +109,7 @@ export function drawTiles(
   _difficulty: Difficulty = 'medium',
   lang: Language = 'en',
 ): void {
+  void _difficulty;
   tiles = [
     ...tiles.filter((tile) => tile.kind !== 'ghost'),
     ...tiles.filter((tile) => tile.kind === 'ghost'),
