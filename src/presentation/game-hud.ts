@@ -87,9 +87,12 @@ export class GameHud {
     rivalScore: number,
     theme: Theme,
     lang: Language,
+    showTimer = true,
   ): void {
     this.elements.vsYouScore.textContent = String(score);
     this.elements.vsBotScore.textContent = String(rivalScore);
+    this.elements.vsRing.hidden = !showTimer;
+    if (!showTimer) return;
     const seconds = Math.ceil(remaining / 1000);
     this.elements.vsSeconds.textContent = String(seconds);
     this.elements.vsRingFill.style.strokeDasharray = ringDashes(remaining / ROUND_MS, theme);

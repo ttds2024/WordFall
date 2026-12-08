@@ -502,7 +502,7 @@ export function startApp(
 
   function render(): void {
     const status = tracker.status();
-    const remaining = roundController.round?.remaining;
+    const activeRound = roundController.round;
     hud.renderWord({
       word: tracker.word,
       multiplier: wordMultiplier(tracker.items),
@@ -511,8 +511,15 @@ export function startApp(
       lang: settings.lang,
       resolved: tracker.resolved,
     });
-    if (remaining !== undefined) {
-      hud.renderBar(remaining, wordSubmission.score, rivalScore, settings.theme, settings.lang);
+    if (activeRound) {
+      hud.renderBar(
+        activeRound.remaining ?? 0,
+        wordSubmission.score,
+        rivalScore,
+        settings.theme,
+        settings.lang,
+        activeRound.kind !== 'solo',
+      );
     }
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
     sendPicks();
