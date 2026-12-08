@@ -10,6 +10,7 @@ export function setupLeaderboard(language: () => Language): { render(): void } {
 
   const button = document.createElement('button');
   button.type = 'button';
+  button.id = 'menu-leaderboard';
 
   const dialog = document.createElement('dialog');
   dialog.className = 'online leaderboard';
