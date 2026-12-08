@@ -170,7 +170,7 @@ explaining that it is the multiplayer server. Add the game's page origin on Yand
 
 ## Player ratings and leaderboard
 
-PvP matches update a persistent Elo rating. New guest profiles start at **1000**; the K-factor is **32**. A win gains rating points and the opponent loses the same amount; a draw leaves both ratings unchanged. Leaving or disconnecting during a match counts as a loss. The server applies each match result once, after its authoritative timer/leave decision.
+PvP matches update a persistent Elo rating. New guest profiles start at **1500**; the K-factor is **32**. A win gains rating points and the opponent loses the same amount; a draw leaves both ratings unchanged. Leaving or disconnecting during a match counts as a loss. The server applies each match result once, after its authoritative timer/leave decision.
 
 The start menu has a **Leaderboard** entry. `GET /leaderboard?limit=50&playerId=<guest-id>` returns the top players and marks the current guest profile with `isYou`. Guest IDs are generated once per browser profile and stored locally; they are not authenticated provider IDs, so clearing browser storage or switching devices creates a new rating identity. Yandex ID/VK ID profiles are still client-side only and are not yet verified by the game server.
 
