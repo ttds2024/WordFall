@@ -28,7 +28,7 @@ public static class Tiles
     public const double BombChance = 0.1;
     public const double DoubleChance = 0.08;
     public const double GreenChance = 0.05;
-    public const double GhostChance = 0.05;
+    public const double GhostChance = 0;
     public const double HatChance = 0.04;
 
     // Letter frequencies, in the same order as LETTER_WEIGHTS (the order changes the result).

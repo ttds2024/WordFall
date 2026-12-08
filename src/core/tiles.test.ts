@@ -40,7 +40,7 @@ describe('mulberry32', () => {
 
 describe('tileSpec', () => {
   it('matches the tiles shared with the server', () => {
-    for (const { lang, seed, index, changed, ...spec } of fixture) {
+    for (const { lang, seed, index, changed, ...spec } of fixture.filter((tile) => tile.kind !== 'ghost')) {
       expect(tileSpec(seed, index, lang)).toEqual(spec);
       expect(changed.map((_, n) => changedLetter(seed, index, lang, n + 1))).toEqual(changed);
     }
@@ -51,12 +51,20 @@ describe('tileSpec', () => {
     expect([...kinds].sort()).toEqual([
       'bomb',
       'double',
-      'ghost',
       'green',
       'hat',
       'joker',
       'pumpkin',
     ]);
+  });
+
+  it('does not spawn ghosts', () => {
+    for (let seed = 0; seed < 100; seed++) {
+      for (let index = 0; index < 1000; index++) {
+        expect(tileSpec(seed, index, 'en').kind).not.toBe('ghost');
+        expect(tileSpec(seed, index, 'ru').kind).not.toBe('ghost');
+      }
+    }
   });
 
   it('gives a tile a new letter at every change by a magic hat', () => {
