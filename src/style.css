@@ -852,6 +852,25 @@ dialog .primary {
   user-select: all;
 }
 
+/* Leaderboard list inside the online-style dialog. */
+.leaderboard ol {
+  max-height: 55vh;
+  overflow-y: auto;
+  margin: 0;
+  padding-left: 28px;
+  text-align: left;
+}
+
+.leaderboard li {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--panel-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard li:last-child {
+  border-bottom: 0;
+}
+
 /* The result window: the title, the score (and the bot's), then Play again and Menu. */
 .result {
   text-align: center;
@@ -958,7 +977,8 @@ dialog .primary {
 }
 
 /* Settings on the menu: a quiet text button. */
-#menu-settings {
+#menu-settings,
+#menu-leaderboard {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
