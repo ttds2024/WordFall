@@ -6,7 +6,7 @@ namespace WordFall.Server;
 /// Pairs players up: a quick-match queue per language, and private rooms joined by a 4-letter
 /// code. Each player is in at most one of: the queue, a room of their own, a match.
 /// </summary>
-public sealed class Lobby(Dictionaries dictionaries, ILogger<Lobby> logger, uint? fixedSeed = null)
+public sealed class Lobby(Dictionaries dictionaries, ILogger<Lobby> logger, RatingStore ratings, uint? fixedSeed = null)
 {
     /// <summary>Room code letters: no I, L or O, which look like 1 and 0.</summary>
     private const string CodeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -74,7 +74,7 @@ public sealed class Lobby(Dictionaries dictionaries, ILogger<Lobby> logger, uint
         lock (gate)
         {
             Forget(player);
-            player.Name = CleanName(message.Name);
+            SetIdentity(player, message);
             if (!queue.Remove(lang, out opponent) || opponent == player)
             {
                 queue[lang] = player;
@@ -129,7 +129,7 @@ public sealed class Lobby(Dictionaries dictionaries, ILogger<Lobby> logger, uint
         Match match;
         lock (gate)
         {
-            match = new Match(first, second, state, Finished);
+            match = new Match(first, second, state, ratings, Finished);
             matches[first] = match;
             matches[second] = match;
         }
@@ -166,6 +166,14 @@ public sealed class Lobby(Dictionaries dictionaries, ILogger<Lobby> logger, uint
             if (waiting == player) queue.Remove(lang);
         foreach (var (code, room) in rooms.ToArray())
             if (room.Host == player) rooms.Remove(code);
+    }
+
+    private static void SetIdentity(IPlayer player, ClientMessage message)
+    {
+        player.Name = CleanName(message.Name);
+        player.PlayerId = Guid.TryParse(message.PlayerId, out var id)
+            ? id.ToString("N")
+            : player.PlayerId;
     }
 
     private static string NewCode() =>
