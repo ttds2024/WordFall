@@ -155,7 +155,7 @@ export function isServerMessage(value: unknown): value is ServerMessage {
         isInteger(value.points) &&
         isInteger(value.you) &&
         isInteger(value.opponent) &&
-        isInteger(value.stars, 0, 3)
+        isInteger(value.stars, 0, 7)
       );
     case 'rejected':
       return (
