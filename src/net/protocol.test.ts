@@ -12,12 +12,12 @@ describe('parseServerMessage', () => {
   it('validates every supported message shape before trusting it', () => {
     expect(
       parseServerMessage(
-        '{"type":"start","seed":42,"lang":"en","durationMs":60000,"opponent":"Alex","stars":7}',
+        '{"type":"start","seed":42,"lang":"en","durationMs":60000,"opponent":"Alex","stars":5}',
       ),
     ).toMatchObject({ type: 'start' });
     expect(
       parseServerMessage(
-        '{"type":"start","seed":-1,"lang":"xx","durationMs":0,"opponent":{},"stars":9}',
+        '{"type":"start","seed":-1,"lang":"xx","durationMs":0,"opponent":{},"stars":6}',
       ),
     ).toBeUndefined();
     expect(

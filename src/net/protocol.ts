@@ -133,7 +133,7 @@ export function isServerMessage(value: unknown): value is ServerMessage {
         isInteger(value.durationMs, 1, 3_600_000) &&
         typeof value.opponent === 'string' &&
         value.opponent.length <= 80 &&
-        isInteger(value.stars, 0, 7)
+        isInteger(value.stars, 0, 5)
       );
     case 'pick':
     case 'hat':
@@ -142,7 +142,7 @@ export function isServerMessage(value: unknown): value is ServerMessage {
       return (
         (value.by === 'you' || value.by === 'opponent') &&
         isInteger(value.tile) &&
-        isInteger(value.stars, 0, 7)
+        isInteger(value.stars, 0, 5)
       );
     case 'claimed':
       return (
@@ -155,7 +155,7 @@ export function isServerMessage(value: unknown): value is ServerMessage {
         isInteger(value.points) &&
         isInteger(value.you) &&
         isInteger(value.opponent) &&
-        isInteger(value.stars, 0, 7)
+        isInteger(value.stars, 0, 5)
       );
     case 'rejected':
       return (
