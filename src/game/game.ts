@@ -215,7 +215,7 @@ export class Game {
     this.ctx.clearRect(0, 0, width, height);
     drawTiles(this.ctx, this.world.all(), this.theme, this.difficulty, this.lang);
     this.blasts = drawExplosions(this.ctx, this.blasts, performance.now(), this.theme);
-    this.drawBat(width, height);
+    this.drawBat(width);
   }
 
   private updateBat(elapsed: number): void {
@@ -247,7 +247,7 @@ export class Game {
   }
 
   /** Draws the bat and a temporary glow around every letter currently in the player's word. */
-  private drawBat(width: number, height: number): void {
+  private drawBat(width: number): void {
     if (this.batStartedAt === undefined || !this.batEnabled()) return;
     const progress = Math.min(1, (this.batClock - this.batStartedAt) / BAT_FLIGHT_MS);
     const x = -BAT_SIZE + progress * (width + BAT_SIZE * 2);
