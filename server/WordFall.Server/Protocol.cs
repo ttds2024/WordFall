@@ -16,7 +16,8 @@ public sealed record ClientMessage(
     int? Tile = null,
     int? Hat = null,
     int? Id = null,
-    string? Word = null);
+    string? Word = null,
+    string? PlayerId = null);
 
 /// <summary>Messages to a player (see ServerMessage in src/net/protocol.ts).</summary>
 public abstract record ServerMessage(string Type);
@@ -46,7 +47,7 @@ public sealed record ClaimedMessage(
 
 public sealed record RejectedMessage(int? Id, string Reason) : ServerMessage("rejected");
 
-public sealed record EndMessage(int You, int Opponent, string Reason) : ServerMessage("end");
+public sealed record EndMessage(int You, int Opponent, string Reason, int Rating, int RatingChange) : ServerMessage("end");
 
 public sealed record ErrorMessage(string Reason) : ServerMessage("error");
 
