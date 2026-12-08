@@ -110,8 +110,8 @@ export function drawTiles(
   lang: Language = 'en',
 ): void {
   tiles = [
-    ...tiles.filter((tile) => tile.kind !== 'ghost'),
-    ...tiles.filter((tile) => tile.kind === 'ghost'),
+    ...tiles.filter((tile) => tile.kind !== 'ghost' && tile.kind !== 'joker'),
+    ...tiles.filter((tile) => tile.kind === 'ghost' || tile.kind === 'joker'),
   ];
   if (theme === '8bit') {
     for (const tile of tiles) drawPixelTile(ctx, tile, lang);
