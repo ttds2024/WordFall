@@ -46,6 +46,15 @@ describe('tileSpec', () => {
     }
   });
 
+  it('does not spawn magic hats', () => {
+    for (let seed = 0; seed < 100; seed++) {
+      for (let index = 0; index < 1000; index++) {
+        expect(tileSpec(seed, index, 'en').kind).not.toBe('hat');
+        expect(tileSpec(seed, index, 'ru').kind).not.toBe('hat');
+      }
+    }
+  });
+
   it('covers every kind of tile', () => {
     const kinds = new Set(fixture.map((tile) => tile.kind));
     expect([...kinds].sort()).toEqual([
