@@ -1,7 +1,7 @@
 import { t, type Language } from '../i18n';
+import { serverUrl } from '../net/match';
 import { fetchLeaderboard } from '../net/leaderboard';
 import { getPlayerId } from '../net/player-id';
-import { serverUrl } from '../net/match';
 
 /** Adds a leaderboard dialog to the start menu without coupling it to game rendering. */
 export function setupLeaderboard(language: () => Language): { render(): void } {
@@ -10,16 +10,21 @@ export function setupLeaderboard(language: () => Language): { render(): void } {
 
   const button = document.createElement('button');
   button.type = 'button';
+
   const dialog = document.createElement('dialog');
   dialog.className = 'online leaderboard';
+
   const form = document.createElement('form');
   form.method = 'dialog';
+
   const heading = document.createElement('h2');
   const status = document.createElement('p');
   status.className = 'online-status';
+
   const list = document.createElement('ol');
   const close = document.createElement('button');
   close.value = 'close';
+
   form.append(heading, status, list, close);
   dialog.append(form);
   links.append(button, dialog);
@@ -34,17 +39,21 @@ export function setupLeaderboard(language: () => Language): { render(): void } {
     list.replaceChildren();
     status.textContent = t(language(), 'loading');
     dialog.showModal();
+
     try {
       const entries = await fetchLeaderboard(getPlayerId());
       list.replaceChildren();
+
       if (entries.length === 0) {
         status.textContent = t(language(), 'leaderboardEmpty');
         return;
       }
+
       status.textContent = '';
       for (const [index, entry] of entries.entries()) {
         const item = document.createElement('li');
-        item.textContent = `${index + 1}. ${entry.name} — ${entry.rating} · ${entry.wins}W / ${entry.losses}L`;
+        item.textContent =
+          `${index + 1}. ${entry.name} — ${entry.rating} · ${entry.wins}W / ${entry.losses}L`;
         if (entry.isYou) item.style.fontWeight = 'bold';
         list.append(item);
       }
