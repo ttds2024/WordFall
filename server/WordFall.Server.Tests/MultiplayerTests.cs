@@ -77,7 +77,9 @@ public sealed class MultiplayerTests : IDisposable
         Assert.Equal("Bob", aliceStart.GetProperty("opponent").GetString());
         Assert.Equal("Alice", bobStart.GetProperty("opponent").GetString());
         Assert.Equal(Seed, aliceStart.GetProperty("seed").GetUInt32());
+        Assert.Equal(180_000, aliceStart.GetProperty("durationMs").GetInt32());
         Assert.Equal(1, aliceStart.GetProperty("stars").GetInt32());
+        Assert.Equal(180_000, bobStart.GetProperty("durationMs").GetInt32());
 
         // Alice's picks show up for Bob.
         await Send(alice, new { type = "pick", tiles = seqs.Take(2) });
