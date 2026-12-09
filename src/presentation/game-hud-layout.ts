@@ -9,6 +9,7 @@ export function setupGameHudLayout(): void {
   const bot = document.querySelector<HTMLElement>('.vs-bot');
   const wordBox = document.querySelector<HTMLElement>('.word-box');
   const joker = document.querySelector<HTMLButtonElement>('#joker-button');
+  const scanner = document.querySelector<HTMLButtonElement>('#scanner-button');
   const badDefuser = document.querySelector<HTMLElement>('#bad-defuser-counter');
   const youScore = document.querySelector<HTMLElement>('#vs-you-score');
   const botScore = document.querySelector<HTMLElement>('#vs-bot-score');
@@ -20,6 +21,7 @@ export function setupGameHudLayout(): void {
     !bot ||
     !wordBox ||
     !joker ||
+    !scanner ||
     !badDefuser ||
     !youScore ||
     !botScore
@@ -27,7 +29,7 @@ export function setupGameHudLayout(): void {
     throw new Error('Could not initialize the game HUD');
   }
 
-  you.append(joker, badDefuser);
+  you.append(joker, scanner, badDefuser);
   addMetricLabel(youScore);
   addMetricLabel(botScore);
   you.setAttribute('aria-label', 'Your score and joker stock');
@@ -123,6 +125,32 @@ export function setupGameHudLayout(): void {
     .hud .vs-metric-label {
       color: var(--muted);
       font-size: 10px;
+    }
+    .hud .scanner-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 42px;
+      min-width: 42px;
+      height: 42px;
+      padding: 7px;
+      border: 1px solid rgba(183, 255, 84, .55);
+      border-radius: 14px;
+      background: rgba(183, 255, 84, .08);
+      box-shadow: none;
+      cursor: pointer;
+    }
+    .hud .scanner-button img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .hud .scanner-button:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+      filter: grayscale(1);
     }
     .hud .bad-defuser-counter {
       position: relative;
@@ -274,6 +302,13 @@ export function setupGameHudLayout(): void {
       }
       .hud .vs-seconds small {
         font-size: 8px;
+      }
+      .hud .scanner-button {
+        width: 34px;
+        min-width: 34px;
+        height: 34px;
+        padding: 5px;
+        border-radius: 11px;
       }
       .hud .bad-defuser-counter {
         width: 34px;
