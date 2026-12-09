@@ -89,8 +89,8 @@ export class GameHud {
     lang: Language,
     showTimer = true,
   ): void {
-    this.elements.vsYouScore.textContent = String(score);
-    this.elements.vsBotScore.textContent = String(rivalScore);
+    this.elements.vsYouScore.textContent = score.toLocaleString();
+    this.elements.vsBotScore.textContent = rivalScore.toLocaleString();
     this.elements.vsRing.hidden = !showTimer;
     if (!showTimer) return;
     const seconds = Math.ceil(remaining / 1000);
