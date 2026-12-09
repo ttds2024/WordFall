@@ -48,6 +48,7 @@ export class Game {
   /** The round's seed, which decides every tile, and the number of the next tile to spawn. */
   private seed = randomSeed();
   private nextSeq = 0;
+  private spawningEnabled = true;
   /** How many times magic hats have changed each tile's letter, by the tile's number. */
   private readonly changes = new Map<number, number>();
   private batEnabled: () => boolean = () => false;
@@ -97,11 +98,13 @@ export class Game {
     lang: Language = this.lang,
     seed: number = randomSeed(),
     difficulty: Difficulty = this.difficulty,
+    prefilled = false,
   ): void {
     this.lang = lang;
     this.difficulty = difficulty;
     this.seed = seed;
     this.nextSeq = 0;
+    this.spawningEnabled = !prefilled;
     this.changes.clear();
     this.acc = 0;
     this.batStartedAt = undefined;
@@ -109,6 +112,7 @@ export class Game {
     this.spawner = this.newSpawner(this.spawner.maxTiles);
     for (const tile of this.world.all()) this.world.remove(tile);
     this.blasts = [];
+    if (prefilled) this.populateDailyField();
     this.draw();
   }
 
@@ -192,6 +196,7 @@ export class Game {
   }
 
   private spawnDue(ms: number): void {
+    if (!this.spawningEnabled) return;
     const due = this.spawner.update(ms, this.world.count);
     const { width } = this.world.size;
     const r = this.radius;
@@ -206,6 +211,28 @@ export class Game {
       placed.push({ x, y });
       this.world.spawn(this.letterOf(seq), x, y, r, spec.kind, seq);
     }
+  }
+
+  /** Creates the same dense, pre-filled field for every player using the daily seed. */
+  private populateDailyField(): void {
+    const { width, height } = this.world.size;
+    const columns = Math.max(4, Math.floor(width / (this.radius * 2.15)));
+    const rows = Math.max(4, Math.floor(height / (this.radius * 2.35)));
+    const count = Math.min(42, columns * rows);
+    const random = mulberry32((this.seed ^ 0x4d595df4) >>> 0);
+    for (let seq = 0; seq < count; seq++) {
+      const spec = tileSpec(this.seed, seq, this.lang, this.difficulty);
+      const kind = spec.letter ? (spec.kind === 'double' ? 'double' : 'pumpkin') : 'pumpkin';
+      const letter = spec.letter || changedLetter(this.seed, seq + 97, this.lang, 0, this.difficulty);
+      const column = seq % columns;
+      const row = Math.floor(seq / columns);
+      const cellWidth = width / columns;
+      const cellHeight = Math.min(this.radius * 2.15, height / rows);
+      const x = Math.min(width - this.radius, Math.max(this.radius, (column + 0.5 + (random() - 0.5) * 0.22) * cellWidth));
+      const y = Math.min(height - this.radius, this.radius + row * cellHeight + (random() - 0.5) * this.radius * 0.25);
+      this.world.spawn(letter, x, y, this.radius, kind, seq);
+    }
+    this.nextSeq = count;
   }
 
   private draw(): void {
