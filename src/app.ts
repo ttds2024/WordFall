@@ -344,7 +344,8 @@ export function startApp(
       dailyChallengeDate = challenge.date;
       resultDialog.close();
       startRound('daily', { seed: challenge.seed, delay: 0 });
-    } catch {
+    } catch (error) {
+      console.error('Failed to start Daily Challenge:', error);
       showToast(t(settings.lang, 'offline'), 'bad');
     }
   }
