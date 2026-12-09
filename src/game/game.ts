@@ -1,6 +1,12 @@
 import type { Language } from '../i18n';
 import type { Difficulty, Theme } from '../settings';
-import { changedLetter, mulberry32, pickLetterForDifficulty, randomSeed, tileSpec } from '../core/tiles';
+import {
+  changedLetter,
+  mulberry32,
+  pickLetterForDifficulty,
+  randomSeed,
+  tileSpec,
+} from '../core/tiles';
 import { PhysicsWorld, type Explosion, type Spell, type Tile } from './physics';
 import { drawExplosions, drawTiles, type Blast } from './renderer';
 import batUrl from '../images/bat-svgrepo-com.svg';
