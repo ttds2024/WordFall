@@ -250,6 +250,7 @@ function addMetricLabel(score: HTMLElement): void {
   metric.className = 'vs-metric';
   const label = document.createElement('small');
   label.className = 'vs-metric-label';
+  label.dataset.i18n = 'score';
   label.textContent = 'Score';
   score.parentElement?.insertBefore(metric, score);
   metric.append(score, label);
