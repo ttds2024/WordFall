@@ -222,7 +222,6 @@ links it automatically using the signed launch parameters; outside VK, the playe
 VK ID once. Signing out removes the local session but does not erase the server-side rating or
 the account link.
 
-
 ## Daily Challenge
 
 The server exposes `GET /daily-challenge/today?language=en|ru`, which returns a UTC date, a deterministic daily seed and a 60-second duration. The browser uses that seed to create the same pre-filled field for every player; tile spawning is disabled for this mode. English and Russian challenges have separate leaderboards. `POST /daily-challenge/score` stores only the best submitted score per player, UTC date and language; `GET /daily-challenge/leaderboard?date=YYYY-MM-DD&language=en|ru` returns that day's top scores. Scores are persisted in `/data/daily-challenge.json` on the Compose data volume.
