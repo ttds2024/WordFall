@@ -33,6 +33,7 @@ export function getAppElements() {
     menu: element('#menu'),
     playTimed: element<HTMLButtonElement>('#play-timed'),
     playBot: element<HTMLButtonElement>('#play-bot'),
+    playDaily: element<HTMLButtonElement>('#play-daily'),
     menuButton: element<HTMLButtonElement>('#menu-button'),
     menuSettings: element<HTMLButtonElement>('#menu-settings'),
     menuClose: element<HTMLButtonElement>('#menu-close'),
