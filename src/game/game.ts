@@ -27,7 +27,7 @@ export interface GameHandlers {
   onTap(tile: Tile): void;
   /** The field was tapped away from any tile. */
   onTapEmpty(): void;
-  /** A bomb or green pumpkin exploded and destroyed these tiles. */
+  /** A bomb exploded and destroyed these tiles. */
   onExplode?(destroyed: Tile[]): void;
   /** Magic hat number `hat` touched a tile and gave these tiles new letters. */
   onSpell?(hat: number, changed: Tile[]): void;
@@ -147,12 +147,6 @@ export class Game {
 
   removeTiles(tiles: readonly Tile[]): void {
     for (const tile of tiles) this.world.remove(tile);
-  }
-
-  /** Blows up a tile (a tapped green pumpkin) and the tiles around it. */
-  explode(tile: Tile): void {
-    if (!this.world.all().includes(tile)) return;
-    this.showExplosion(this.world.explode(tile), performance.now());
   }
 
   /**
