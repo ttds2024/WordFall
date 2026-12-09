@@ -1,5 +1,6 @@
 import badUrl from '../images/bad.png';
 import greenUrl from '../images/green.png';
+import pumpkinUrl from '../images/pumpkin.svg';
 import pumpkinBigUrl from '../images/pumpkin-big.svg';
 import starUrl from '../images/star.svg';
 import type { Difficulty, Theme } from '../settings';
@@ -109,11 +110,12 @@ function drawGreenImageTile(
 }
 
 /**
- * Draws the tiles: pumpkins with letters, large pumpkins (src/images/pumpkin-big.svg) for
- * double-score letters, letterless bad pumpkins (src/images/bad.png) that explode, green pumpkins
+ * Draws the tiles: pumpkin images (src/images/pumpkin.svg) with letters, large pumpkin images
+ * (src/images/pumpkin-big.svg) for double-score letters, letterless bad pumpkins (src/images/bad.png) that explode, green pumpkins
  * (src/images/green.png) with a selectable letter, pale see-through ghost pumpkins
  * with a letter, letterless magic hats that change the letters they touch, and joker stars. Green
- * letter tiles always use green.png in every theme. Ghosts are drawn last, over the tiles they pass through.
+ * letter tiles always use green.png. Pumpkin artwork is loaded from image assets, never drawn as shapes.
+ * Ghosts are drawn last, over the tiles they pass through.
  */
 export function drawTiles(
   ctx: CanvasRenderingContext2D,
@@ -168,7 +170,6 @@ export function drawTiles(
     if (tile.kind === 'bomb') {
       const image = picture(badUrl);
       if (image) drawCentred(ctx, image, r * 2.15, BAD_ASPECT);
-      else drawPumpkin(ctx, r, false);
       ctx.restore();
       continue;
     }
@@ -185,15 +186,13 @@ export function drawTiles(
     }
 
     const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
-    const double = tile.kind === 'double' ? picture(pumpkinBigUrl) : undefined;
-    if (double) {
-      if (tile.selected) drawHalo(ctx, r);
+    const pumpkin = picture(tile.kind === 'double' ? pumpkinBigUrl : pumpkinUrl);
+    if (tile.selected) drawHalo(ctx, r);
+    if (pumpkin) {
       ctx.shadowBlur = 0;
       ctx.filter = vowel ? 'hue-rotate(75deg) saturate(1.2)' : 'none';
-      drawCentred(ctx, double, r * 2.3, 1);
+      drawCentred(ctx, pumpkin, r * 2.3, 1);
       ctx.filter = 'none';
-    } else {
-      drawPumpkin(ctx, r, tile.selected, vowel ? '#76a95a' : undefined);
     }
 
     ctx.rotate(-tile.body.angle);
@@ -204,30 +203,6 @@ export function drawTiles(
     ctx.fillText(tile.letter, 0, r * 0.14);
     ctx.restore();
   }
-}
-
-function drawPumpkin(
-  ctx: CanvasRenderingContext2D,
-  r: number,
-  selected: boolean,
-  body: string = COLORS.body,
-): void {
-  ctx.fillStyle = selected ? COLORS.bodySelected : body;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, r, r * 0.92, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  ctx.strokeStyle = COLORS.rib;
-  ctx.lineWidth = Math.max(1, r * 0.06);
-  for (const k of [-0.5, 0.5]) {
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * Math.abs(k), r * 0.9, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = COLORS.stem;
-  ctx.fillRect(-r * 0.1, -r * 1.12, r * 0.2, r * 0.28);
 }
 
 /** A ghost pumpkin: pale, glowing and see-through, with a fading trail above it. */
@@ -245,7 +220,12 @@ function drawGhost(ctx: CanvasRenderingContext2D, r: number, letter: string): vo
   ctx.globalAlpha = GHOST_ALPHA;
   ctx.shadowColor = COLORS.ghostGlow;
   ctx.shadowBlur = r * 0.7;
-  drawPumpkin(ctx, r, false, COLORS.ghost);
+  const image = picture(pumpkinUrl);
+  if (image) {
+    ctx.filter = 'hue-rotate(190deg) saturate(0.35) brightness(1.5)';
+    drawCentred(ctx, image, r * 2.3, 800 / 600);
+    ctx.filter = 'none';
+  }
   ctx.globalAlpha = 1;
   ctx.fillStyle = COLORS.letter;
   ctx.font = `bold ${Math.round(r * 1.05)}px system-ui, sans-serif`;
