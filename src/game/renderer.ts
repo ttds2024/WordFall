@@ -185,7 +185,7 @@ export function drawTiles(
       continue;
     }
 
-    const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
+    const vowel = isVowel(tile.letter, lang);
     const pumpkin = picture(tile.kind === 'double' ? pumpkinBigUrl : pumpkinUrl);
     if (tile.selected) drawHalo(ctx, r);
     if (pumpkin) {
