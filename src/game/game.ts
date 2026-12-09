@@ -228,9 +228,12 @@ export class Game {
       const column = seq % columns;
       const row = Math.floor(seq / columns);
       const cellWidth = width / columns;
-      const cellHeight = Math.min(this.radius * 2.15, height / rows);
+      const cellHeight = height / rows;
       const x = Math.min(width - this.radius, Math.max(this.radius, (column + 0.5 + (random() - 0.5) * 0.22) * cellWidth));
-      const y = Math.min(height - this.radius, this.radius + row * cellHeight + (random() - 0.5) * this.radius * 0.25);
+      const y = Math.min(
+        height - this.radius,
+        Math.max(this.radius, (row + 0.5) * cellHeight + (random() - 0.5) * this.radius * 0.25),
+      );
       this.world.spawn(letter, x, y, this.radius, kind, seq);
     }
     this.nextSeq = count;
