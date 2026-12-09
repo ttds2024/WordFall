@@ -223,13 +223,20 @@ export class Game {
     const random = mulberry32((this.seed ^ 0x4d595df4) >>> 0);
     for (let seq = 0; seq < count; seq++) {
       const spec = tileSpec(this.seed, seq, this.lang, this.difficulty);
-      const kind = spec.letter ? (spec.kind === 'double' ? 'double' : 'pumpkin') : 'pumpkin';
+      const kind = spec.letter
+        ? spec.kind === 'double'
+          ? 'double'
+          : 'pumpkin'
+        : 'pumpkin';
       const letter = spec.letter || pickLetterForDifficulty(this.lang, this.difficulty, random);
       const column = seq % columns;
       const row = Math.floor(seq / columns);
       const cellWidth = width / columns;
       const cellHeight = height / rows;
-      const x = Math.min(width - this.radius, Math.max(this.radius, (column + 0.5 + (random() - 0.5) * 0.22) * cellWidth));
+      const x = Math.min(
+        width - this.radius,
+        Math.max(this.radius, (column + 0.5 + (random() - 0.5) * 0.22) * cellWidth),
+      );
       const y = Math.min(
         height - this.radius,
         Math.max(this.radius, (row + 0.5) * cellHeight + (random() - 0.5) * this.radius * 0.25),
