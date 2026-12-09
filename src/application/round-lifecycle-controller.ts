@@ -53,7 +53,8 @@ export class RoundLifecycleController {
     o.game.reset(
       o.language(),
       start?.seed,
-      kind === 'pvp' ? 'medium' : (o.difficulty?.() ?? 'medium'),
+      kind === 'pvp' || kind === 'daily' ? 'medium' : (o.difficulty?.() ?? 'medium'),
+      kind === 'daily',
     );
     o.setMenu(false, false);
     o.rounds.start(kind, start, () => o.game.start());
@@ -63,6 +64,11 @@ export class RoundLifecycleController {
     const o = this.options;
     if (!o.rounds.round) return;
 
+    if (o.rounds.round.kind === 'daily') {
+      // Daily Challenge is a real-time attempt: opening the menu must not pause its clock.
+      o.setMenu(true, true);
+      return;
+    }
     if (o.rounds.round.kind !== 'pvp') {
       o.rounds.pause();
       o.game.stop();
