@@ -82,6 +82,7 @@ export function startApp(
     status: ui.status,
     jokerCount: ui.jokerCount,
     jokerButton: ui.jokerButton,
+    badDefuserCount: ui.badDefuserCount,
     vsYouScore: ui.vsYouScore,
     vsBotScore: ui.vsBotScore,
     vsSeconds: ui.vsSeconds,
