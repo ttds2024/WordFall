@@ -1,6 +1,6 @@
 import type { Language } from '../i18n';
 import type { Difficulty, Theme } from '../settings';
-import { changedLetter, mulberry32, randomSeed, tileSpec } from '../core/tiles';
+import { changedLetter, mulberry32, pickLetterForDifficulty, randomSeed, tileSpec } from '../core/tiles';
 import { PhysicsWorld, type Explosion, type Spell, type Tile } from './physics';
 import { drawExplosions, drawTiles, type Blast } from './renderer';
 import batUrl from '../images/bat-svgrepo-com.svg';
@@ -224,7 +224,7 @@ export class Game {
     for (let seq = 0; seq < count; seq++) {
       const spec = tileSpec(this.seed, seq, this.lang, this.difficulty);
       const kind = spec.letter ? (spec.kind === 'double' ? 'double' : 'pumpkin') : 'pumpkin';
-      const letter = spec.letter || changedLetter(this.seed, seq + 97, this.lang, 0, this.difficulty);
+      const letter = spec.letter || pickLetterForDifficulty(this.lang, this.difficulty, random);
       const column = seq % columns;
       const row = Math.floor(seq / columns);
       const cellWidth = width / columns;
