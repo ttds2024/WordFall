@@ -373,7 +373,9 @@ export function startApp(
         score: wordSubmission.score,
         language: settings.lang,
         date: dailyChallengeDate,
-      }).catch(() => showToast(t(settings.lang, 'leaderboardFailed'), 'bad'));
+      })
+        .then(() => showToast(t(settings.lang, 'dailyScoreSaved'), 'good'))
+        .catch(() => showToast(t(settings.lang, 'leaderboardFailed'), 'bad'));
     }
     roundLifecycle.end(title);
   }
