@@ -556,6 +556,7 @@ button:disabled {
 /* Feedback pill: green for a found word, red for a miss. */
 .toast {
   position: absolute;
+  z-index: 2;
   top: 16px;
   left: 50%;
   transform: translate(-50%, -8px) scale(0.96);

@@ -81,7 +81,7 @@ function drawCentred(
 /**
  * Draws the tiles: pumpkins with letters, large pumpkins (src/images/pumpkin-big.svg) for
  * double-score letters, letterless bad pumpkins (src/images/bad.png) that explode, green pumpkins
- * (src/images/green.png) with a letter that explode when tapped, pale see-through ghost pumpkins
+ * (src/images/green.png) with a selectable letter, pale see-through ghost pumpkins
  * with a letter, letterless magic hats that change the letters they touch, and joker stars. In the
  * 8-bit style they are square pixel blocks instead, and at Christmas baubles, a gold star and coal.
  * Ghosts are drawn last, over the tiles they pass through.
@@ -441,8 +441,7 @@ function notchedSquare(ctx: CanvasRenderingContext2D, half: number, notch: numbe
 
 /**
  * An 8-bit tile: a square block, upright whatever the body's spin, with a bevel and a frame
- * (yellow when you picked it, blue when the bot did). Letters orange (green for the ones that
- * explode when tapped, white and see-through for ghosts), double-score tiles without a badge,
+ * (yellow when you picked it, blue when the bot did). Letters orange (green for green letter tiles, white and see-through for ghosts), double-score tiles without a badge,
  * the joker purple with
  * ★, the bomb red with a pixel bomb.
  */
@@ -558,7 +557,7 @@ const XMAS = {
     { fill: '#2e6fa3', shade: '#1d4f73', ink: '#fff6e5' },
   ],
   gold: { fill: '#f2c14e', shade: '#b8862b', ink: '#3a2a00' },
-  /** The bauble that explodes when tapped: lime, with a lit fuse on its cap. */
+  /** A lime-green letter bauble. */
   lime: { fill: '#9be564', shade: '#4f8a2a', ink: '#173300' },
   /** The ghost: a frosted, see-through bauble. */
   frost: { fill: '#eef6fc', shade: '#a9c4d8', ink: '#1d4f73' },
@@ -580,7 +579,7 @@ const XMAS = {
 
 /**
  * A Christmas tile, hanging upright whatever the body's spin: a bauble with a gold cap and a
- * shine (red, green or blue; lime with a lit fuse for the ones that explode when tapped; frosted
+ * shine (red, green or blue; lime for green letter tiles; frosted
  * and see-through for ghosts), the joker as a gold star and the bomb as a lump of coal with a lit
  * fuse. Your picks glow gold, the bot's ice blue.
  */
@@ -630,7 +629,6 @@ function drawBauble(ctx: CanvasRenderingContext2D, tile: Tile, r: number, lang: 
   ctx.fillRect(-r * 0.22, cy - ball - r * 0.2, r * 0.44, r * 0.26);
   ctx.fillStyle = XMAS.capShade;
   ctx.fillRect(-r * 0.22, cy - ball, r * 0.44, r * 0.06);
-  if (tile.kind === 'green') drawFuse(ctx, cy - ball - r * 0.2, r);
 
   ctx.fillStyle = look.shade;
   ctx.beginPath();
@@ -698,21 +696,6 @@ function drawCoal(ctx: CanvasRenderingContext2D, r: number): void {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-}
-
-/** A short lit fuse rising from `top` (a bauble's cap). */
-function drawFuse(ctx: CanvasRenderingContext2D, top: number, r: number): void {
-  ctx.strokeStyle = XMAS.fuse;
-  ctx.lineWidth = Math.max(2, r * 0.08);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, top);
-  ctx.quadraticCurveTo(r * 0.05, top - r * 0.25, r * 0.28, top - r * 0.3);
-  ctx.stroke();
-  ctx.fillStyle = XMAS.spark;
-  ctx.beginPath();
-  ctx.arc(r * 0.3, top - r * 0.3, r * 0.12, 0, Math.PI * 2);
-  ctx.fill();
 }
 
 /** A Christmas explosion: flakes of snow and gold flying out and fading. */

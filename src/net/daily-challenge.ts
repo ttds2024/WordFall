@@ -1,0 +1,56 @@
+import type { Language } from '../i18n';
+import { serverUrl } from './match';
+
+export interface DailyChallenge {
+  date: string;
+  seed: number;
+  durationMs: number;
+}
+export interface DailyScore {
+  playerId: string;
+  name: string;
+  score: number;
+  language: Language;
+  date: string;
+}
+
+function endpoint(path: string): URL {
+  const ws = serverUrl();
+  if (!ws) throw new Error('Daily Challenge requires the multiplayer server');
+  const url = new URL(ws);
+  url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
+  url.pathname = path;
+  url.search = '';
+  return url;
+}
+
+export async function fetchDailyChallenge(language: Language): Promise<DailyChallenge> {
+  const url = endpoint('/daily-challenge/today');
+  url.searchParams.set('language', language);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()) as DailyChallenge;
+}
+
+export async function submitDailyScore(score: DailyScore): Promise<DailyScore> {
+  const response = await fetch(endpoint('/daily-challenge/score'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(score),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()) as DailyScore;
+}
+
+export async function fetchDailyLeaderboard(
+  date: string,
+  language: Language,
+): Promise<DailyScore[]> {
+  const url = endpoint('/daily-challenge/leaderboard');
+  url.searchParams.set('date', date);
+  url.searchParams.set('language', language);
+  url.searchParams.set('limit', '50');
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()) as DailyScore[];
+}

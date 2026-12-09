@@ -10,7 +10,6 @@ function setup(roundKind: 'solo' | 'bot' | 'pvp' | undefined = 'solo', pending =
   const calls = {
     submit: vi.fn(),
     clear: vi.fn(),
-    explode: vi.fn(),
     collect: vi.fn(),
     add: vi.fn(),
     remove: vi.fn(),
@@ -32,7 +31,6 @@ function setup(roundKind: 'solo' | 'bot' | 'pvp' | undefined = 'solo', pending =
     removeFromField: calls.removeField,
     submitWord: calls.submit,
     clearWord: calls.clear,
-    explode: calls.explode,
     collectJoker: calls.collect,
     playClick: calls.click,
     render: calls.render,
@@ -46,20 +44,21 @@ function setup(roundKind: 'solo' | 'bot' | 'pvp' | undefined = 'solo', pending =
 }
 
 describe('GameFieldController', () => {
-  it('routes special tiles and normal letter selection', () => {
+  it('routes special tiles and selects green tiles like normal letters', () => {
     const { controller, calls } = setup();
+    const green = tile('green');
     controller.onTap(tile('bomb'));
     controller.onTap(tile('hat'));
-    controller.onTap(tile('green'));
+    controller.onTap(green);
     controller.onTap(tile('joker'));
     controller.onTap(tile('pumpkin'));
     controller.onTap(tile('ghost'));
-    expect(calls.explode).toHaveBeenCalledTimes(1);
+    expect(green.selected).toBe(true);
     expect(calls.collect).toHaveBeenCalledTimes(1);
-    expect(calls.add).toHaveBeenCalledTimes(2);
+    expect(calls.add).toHaveBeenCalledTimes(3);
     expect(calls.removeField).toHaveBeenCalledTimes(1);
-    expect(calls.click).toHaveBeenCalledTimes(2);
-    expect(calls.render).toHaveBeenCalledTimes(2);
+    expect(calls.click).toHaveBeenCalledTimes(3);
+    expect(calls.render).toHaveBeenCalledTimes(3);
   });
 
   it('blocks bot-picked tiles and pending claims', () => {

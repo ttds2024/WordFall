@@ -11,7 +11,6 @@ export interface GameFieldActions {
   removeFromField(tile: Tile): void;
   submitWord(): void;
   clearWord(): void;
-  explode(tile: Tile): void;
   collectJoker(tile: Tile): void;
   playClick(): void;
   render(): void;
@@ -32,10 +31,6 @@ export class GameFieldController implements GameHandlers {
     if (tile.bot && a.roundKind() !== 'pvp') return;
     if (a.hasPendingWord()) return;
 
-    if (tile.kind === 'green') {
-      a.explode(tile);
-      return;
-    }
     if (tile.kind === 'joker') {
       a.collectJoker(tile);
       return;

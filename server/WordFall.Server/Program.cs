@@ -17,6 +17,8 @@ uint? fixedSeed = uint.TryParse(options["Seed"], out var seed) ? seed : null;
 builder.Services.AddHttpClient<VkIdentityService>();
 builder.Services.AddSingleton<VkLaunchParamsService>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
+builder.Services.AddSingleton(services => new DailyChallengeStore(
+    builder.Configuration["Multiplayer:DailyChallengePath"] ?? Path.Combine(AppContext.BaseDirectory, "daily-challenge.json")));
 builder.Services.AddSingleton(services => new RatingStore(
     builder.Configuration["Multiplayer:RatingPath"] ?? Path.Combine(AppContext.BaseDirectory, "ratings.json")));
 builder.Services.AddSingleton(services => new Lobby(
@@ -72,6 +74,28 @@ app.MapPost("/auth/vk", async (
         session.Rating,
         session.SessionToken,
     });
+});
+
+app.MapGet("/daily-challenge/today", (HttpRequest request) =>
+{
+    var language = request.Query["language"].ToString();
+    if (language is not ("en" or "ru")) return Results.BadRequest();
+    var challenge = DailyChallengeStore.Today(language);
+    return Results.Ok(new { date = challenge.Date, seed = challenge.Seed, durationMs = 60_000 });
+});
+
+app.MapGet("/daily-challenge/leaderboard", (HttpRequest request, DailyChallengeStore daily) =>
+{
+    var date = request.Query["date"].ToString();
+    var language = request.Query["language"].ToString();
+    var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
+    return Results.Ok(daily.GetLeaderboard(date, language, limit));
+});
+
+app.MapPost("/daily-challenge/score", (DailyChallengeSubmission submission, DailyChallengeStore daily) =>
+{
+    var entry = daily.Submit(submission);
+    return entry is null ? Results.BadRequest(new { error = "Invalid or expired challenge result." }) : Results.Ok(entry);
 });
 
 app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStore ratings) =>

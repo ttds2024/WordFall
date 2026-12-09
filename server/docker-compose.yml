@@ -17,6 +17,7 @@ services:
       Multiplayer__AllowedOrigins__4: ${ALLOWED_ORIGIN_4:-}
       Multiplayer__AllowedOrigins__5: ${ALLOWED_ORIGIN_5:-}
       Multiplayer__RatingPath: /data/ratings.json
+      Multiplayer__DailyChallengePath: /data/daily-challenge.json
       VK__AppId: ${VK_APP_ID:-}
       VK__AppSecret: ${VK_APP_SECRET:-}
     volumes:

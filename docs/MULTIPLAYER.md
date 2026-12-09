@@ -221,3 +221,9 @@ On a device that has an old VK profile saved but no server session, launching th
 links it automatically using the signed launch parameters; outside VK, the player signs in with
 VK ID once. Signing out removes the local session but does not erase the server-side rating or
 the account link.
+
+## Daily Challenge
+
+The server exposes `GET /daily-challenge/today?language=en|ru`, which returns a UTC date, a deterministic daily seed and a 60-second duration. The browser uses that seed to create the same pre-filled field for every player; tile spawning is disabled for this mode. English and Russian challenges have separate leaderboards. `POST /daily-challenge/score` stores only the best submitted score per player, UTC date and language; `GET /daily-challenge/leaderboard?date=YYYY-MM-DD&language=en|ru` returns that day's top scores. Scores are persisted in `/data/daily-challenge.json` on the Compose data volume.
+
+**Anti-cheat limitation:** this first implementation validates the date, language and score bounds, but the client currently submits its final score. It does not replay/verify every word claim on the server, so the public score table is not cheat-proof yet. Treat this as an MVP leaderboard until server-authoritative Daily Challenge word validation is added.

@@ -1,6 +1,12 @@
 import type { Language } from '../i18n';
 import type { Difficulty, Theme } from '../settings';
-import { changedLetter, mulberry32, randomSeed, tileSpec } from '../core/tiles';
+import {
+  changedLetter,
+  mulberry32,
+  pickLetterForDifficulty,
+  randomSeed,
+  tileSpec,
+} from '../core/tiles';
 import { PhysicsWorld, type Explosion, type Spell, type Tile } from './physics';
 import { drawExplosions, drawTiles, type Blast } from './renderer';
 import batUrl from '../images/bat-svgrepo-com.svg';
@@ -21,7 +27,7 @@ export interface GameHandlers {
   onTap(tile: Tile): void;
   /** The field was tapped away from any tile. */
   onTapEmpty(): void;
-  /** A bomb or green pumpkin exploded and destroyed these tiles. */
+  /** A bomb exploded and destroyed these tiles. */
   onExplode?(destroyed: Tile[]): void;
   /** Magic hat number `hat` touched a tile and gave these tiles new letters. */
   onSpell?(hat: number, changed: Tile[]): void;
@@ -48,6 +54,7 @@ export class Game {
   /** The round's seed, which decides every tile, and the number of the next tile to spawn. */
   private seed = randomSeed();
   private nextSeq = 0;
+  private spawningEnabled = true;
   /** How many times magic hats have changed each tile's letter, by the tile's number. */
   private readonly changes = new Map<number, number>();
   private batEnabled: () => boolean = () => false;
@@ -97,11 +104,13 @@ export class Game {
     lang: Language = this.lang,
     seed: number = randomSeed(),
     difficulty: Difficulty = this.difficulty,
+    prefilled = false,
   ): void {
     this.lang = lang;
     this.difficulty = difficulty;
     this.seed = seed;
     this.nextSeq = 0;
+    this.spawningEnabled = !prefilled;
     this.changes.clear();
     this.acc = 0;
     this.batStartedAt = undefined;
@@ -109,6 +118,7 @@ export class Game {
     this.spawner = this.newSpawner(this.spawner.maxTiles);
     for (const tile of this.world.all()) this.world.remove(tile);
     this.blasts = [];
+    if (prefilled) this.populateDailyField();
     this.draw();
   }
 
@@ -137,12 +147,6 @@ export class Game {
 
   removeTiles(tiles: readonly Tile[]): void {
     for (const tile of tiles) this.world.remove(tile);
-  }
-
-  /** Blows up a tile (a tapped green pumpkin) and the tiles around it. */
-  explode(tile: Tile): void {
-    if (!this.world.all().includes(tile)) return;
-    this.showExplosion(this.world.explode(tile), performance.now());
   }
 
   /**
@@ -192,6 +196,7 @@ export class Game {
   }
 
   private spawnDue(ms: number): void {
+    if (!this.spawningEnabled) return;
     const due = this.spawner.update(ms, this.world.count);
     const { width } = this.world.size;
     const r = this.radius;
@@ -206,6 +211,33 @@ export class Game {
       placed.push({ x, y });
       this.world.spawn(this.letterOf(seq), x, y, r, spec.kind, seq);
     }
+  }
+
+  /** Creates the same dense, pre-filled field for every player using the daily seed. */
+  private populateDailyField(): void {
+    const { width, height } = this.world.size;
+    // Keep the same 6×7 logical tile layout on every screen size; only positions scale.
+    const columns = 6;
+    const rows = 7;
+    const count = columns * rows;
+    const random = mulberry32((this.seed ^ 0x4d595df4) >>> 0);
+    for (let seq = 0; seq < count; seq++) {
+      const spec = tileSpec(this.seed, seq, this.lang, this.difficulty);
+      const kind = spec.letter && spec.kind === 'double' ? 'double' : 'pumpkin';
+      const letter = spec.letter || pickLetterForDifficulty(this.lang, this.difficulty, random);
+      const column = seq % columns;
+      const row = Math.floor(seq / columns);
+      const cellWidth = width / columns;
+      const cellHeight = height / rows;
+      const jitterX = (random() - 0.5) * 0.22;
+      const jitterY = (random() - 0.5) * this.radius * 0.25;
+      const rawX = (column + 0.5 + jitterX) * cellWidth;
+      const rawY = (row + 0.5) * cellHeight + jitterY;
+      const x = Math.max(this.radius, Math.min(width - this.radius, rawX));
+      const y = Math.max(this.radius, Math.min(height - this.radius, rawY));
+      this.world.spawn(letter, x, y, this.radius, kind, seq);
+    }
+    this.nextSeq = count;
   }
 
   private draw(): void {
