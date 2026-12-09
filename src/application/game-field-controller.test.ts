@@ -11,6 +11,7 @@ function setup(roundKind: 'solo' | 'bot' | 'pvp' | undefined = 'solo', pending =
     submit: vi.fn(),
     clear: vi.fn(),
     collect: vi.fn(),
+    defuse: vi.fn(),
     add: vi.fn(),
     remove: vi.fn(),
     removeField: vi.fn(),
@@ -32,6 +33,7 @@ function setup(roundKind: 'solo' | 'bot' | 'pvp' | undefined = 'solo', pending =
     submitWord: calls.submit,
     clearWord: calls.clear,
     collectJoker: calls.collect,
+    defuseBomb: calls.defuse,
     playClick: calls.click,
     render: calls.render,
     invalidateBot: calls.invalidate,
@@ -55,6 +57,7 @@ describe('GameFieldController', () => {
     controller.onTap(tile('ghost'));
     expect(green.selected).toBe(true);
     expect(calls.collect).toHaveBeenCalledTimes(1);
+    expect(calls.defuse).toHaveBeenCalledTimes(1);
     expect(calls.add).toHaveBeenCalledTimes(3);
     expect(calls.removeField).toHaveBeenCalledTimes(1);
     expect(calls.click).toHaveBeenCalledTimes(3);
@@ -68,6 +71,8 @@ describe('GameFieldController', () => {
 
     const pending = setup('pvp', true);
     pending.controller.onTap(tile('pumpkin'));
+    pending.controller.onTap(tile('bomb'));
+    expect(pending.calls.defuse).not.toHaveBeenCalled();
     expect(pending.calls.add).not.toHaveBeenCalled();
   });
 

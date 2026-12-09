@@ -12,6 +12,7 @@ export interface GameFieldActions {
   submitWord(): void;
   clearWord(): void;
   collectJoker(tile: Tile): void;
+  defuseBomb(tile: Tile): void;
   playClick(): void;
   render(): void;
   invalidateBot(changed: readonly Tile[]): void;
@@ -27,7 +28,11 @@ export class GameFieldController implements GameHandlers {
 
   onTap(tile: Tile): void {
     const a = this.actions;
-    if (tile.kind === 'bomb' || tile.kind === 'hat') return;
+    if (tile.kind === 'bomb') {
+      if (!a.hasPendingWord()) a.defuseBomb(tile);
+      return;
+    }
+    if (tile.kind === 'hat') return;
     if (tile.bot && a.roundKind() !== 'pvp') return;
     if (a.hasPendingWord()) return;
 

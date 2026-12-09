@@ -106,9 +106,9 @@ function drawGreenImageTile(ctx: CanvasRenderingContext2D, tile: Tile, rotate = 
 }
 
 /**
- * Draws the tiles from image assets: pumpkin.svg for regular letters,
- * pumpkin-big.svg for double-score letters, bad.png for bombs, and green.png
- * for selectable green letters. Ghost pumpkins use a tinted pumpkin.svg.
+ * Draws the tiles from image assets: green.png for vowels and selectable green letters,
+ * pumpkin-big.svg for consonants and double-score letters, and bad.png for bombs.
+ * Ghost pumpkins use a tinted pumpkin.svg.
  * Magic hats change the letters they touch; joker stars remain image-based.
  * Pumpkin artwork is never drawn as procedural shapes.
  * Ghosts are drawn last, over the tiles they pass through.
@@ -182,13 +182,11 @@ export function drawTiles(
     }
 
     const vowel = isVowel(tile.letter, lang);
-    const pumpkin = picture(tile.kind === 'double' ? pumpkinBigUrl : pumpkinUrl);
+    const pumpkin = picture(tile.kind === 'double' || !vowel ? pumpkinBigUrl : greenUrl);
     if (tile.selected) drawHalo(ctx, r);
     if (pumpkin) {
       ctx.shadowBlur = 0;
-      ctx.filter = vowel ? 'hue-rotate(75deg) saturate(1.2)' : 'none';
       drawCentred(ctx, pumpkin, r * 2.3, 1);
-      ctx.filter = 'none';
     }
 
     ctx.rotate(-tile.body.angle);

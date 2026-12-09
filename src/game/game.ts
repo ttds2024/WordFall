@@ -59,6 +59,7 @@ export class Game {
   private readonly changes = new Map<number, number>();
   private batEnabled: () => boolean = () => false;
   private batTargets: () => readonly Tile[] = () => [];
+  private manualBatTargets: readonly Tile[] | undefined;
   private readonly batImage = new Image();
   private batClock = 0;
   private nextBatAt = 0;
@@ -114,6 +115,7 @@ export class Game {
     this.changes.clear();
     this.acc = 0;
     this.batStartedAt = undefined;
+    this.manualBatTargets = undefined;
     this.scheduleBat();
     this.spawner = this.newSpawner(this.spawner.maxTiles);
     for (const tile of this.world.all()) this.world.remove(tile);
@@ -127,6 +129,16 @@ export class Game {
     this.batEnabled = enabled;
     this.batTargets = targets;
     this.scheduleBat();
+  }
+
+  /** Starts an immediate bat scan, highlighting the opponent's currently selected tiles. */
+  scanOpponent(targets: readonly Tile[]): boolean {
+    if (!this.batEnabled()) return false;
+    this.manualBatTargets = [...targets];
+    this.batStartedAt = this.batClock;
+    this.batY = this.world.size.height * (0.2 + Math.random() * 0.6);
+    this.draw();
+    return true;
   }
 
   setTheme(theme: Theme): void {
@@ -253,6 +265,7 @@ export class Game {
   private updateBat(elapsed: number): void {
     if (!this.batEnabled()) {
       this.batStartedAt = undefined;
+      this.manualBatTargets = undefined;
       this.nextBatAt = 0;
       return;
     }
@@ -260,6 +273,7 @@ export class Game {
     if (this.batStartedAt !== undefined) {
       if (this.batClock - this.batStartedAt >= BAT_FLIGHT_MS) {
         this.batStartedAt = undefined;
+        this.manualBatTargets = undefined;
         this.scheduleBat();
       }
       return;
@@ -283,7 +297,7 @@ export class Game {
     if (this.batStartedAt === undefined || !this.batEnabled()) return;
     const progress = Math.min(1, (this.batClock - this.batStartedAt) / BAT_FLIGHT_MS);
     const x = -BAT_SIZE + progress * (width + BAT_SIZE * 2);
-    const targets = this.batTargets();
+    const targets = this.manualBatTargets ?? this.batTargets();
     this.ctx.save();
     for (const tile of targets) {
       if (!this.world.all().includes(tile)) continue;
