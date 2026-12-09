@@ -13,7 +13,7 @@ export interface RoundLifecycleOptions {
   game: {
     start(): void;
     stop(): void;
-    reset(language: Language, seed?: number, difficulty?: Difficulty): void;
+    reset(language: Language, seed?: number, difficulty?: Difficulty, prefilled?: boolean): void;
   };
   bot: { start(enabled: boolean): void; stop(): void };
   words: { reset(): void };
