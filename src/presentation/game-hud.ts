@@ -32,6 +32,7 @@ export interface GameHudElements {
   status: HTMLElement;
   jokerCount: HTMLElement;
   jokerButton: HTMLButtonElement;
+  scannerButton: HTMLButtonElement;
   badDefuserCount: HTMLElement;
   vsYouScore: HTMLElement;
   vsBotScore: HTMLElement;
@@ -80,6 +81,16 @@ export class GameHud {
     this.elements.jokerButton.classList.toggle('empty', left === 0);
     this.elements.jokerButton.setAttribute('aria-pressed', String(inWord));
     this.elements.jokerButton.setAttribute('aria-label', `${t(lang, 'useJoker')}: ${left}`);
+  }
+
+  renderScanner(enabled: boolean, lang: Language): void {
+    this.elements.scannerButton.disabled = !enabled;
+    this.elements.scannerButton.setAttribute(
+      'aria-label',
+      lang === 'ru' ? 'Показать выбранные противником буквы' : "Reveal opponent's selected letters",
+    );
+    this.elements.scannerButton.title =
+      lang === 'ru' ? 'Показать выбранные противником буквы' : "Reveal opponent's selected letters";
   }
 
   renderBombDefusers(count: number): void {
