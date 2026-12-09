@@ -1,10 +1,11 @@
 import type { Language } from '../i18n';
 import { t } from '../i18n';
 import { fetchDailyChallenge, fetchDailyLeaderboard } from '../net/daily-challenge';
+import { serverUrl } from '../net/match';
 
 export function setupDailyLeaderboard(language: () => Language): { render(): void } {
   const links = document.querySelector<HTMLElement>('.menu-links');
-  if (!links) return { render() {} };
+  if (!links || !serverUrl()) return { render() {} };
   const button = document.createElement('button');
   button.type = 'button';
   const dialog = document.createElement('dialog');
