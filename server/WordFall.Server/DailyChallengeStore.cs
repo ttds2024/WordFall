@@ -32,9 +32,9 @@ public sealed class DailyChallengeStore
     public DailyChallengeEntry? Submit(DailyChallengeSubmission submission)
     {
         if (submission.Language is not ("en" or "ru") ||
-            !DateOnly.TryParseExact(submission.Date, "yyyy-MM-dd", out _) ||
-            submission.PlayerId.Length is < 1 or > 128 ||
-            submission.Name.Length > 64 ||
+            submission.Date is null || !DateOnly.TryParseExact(submission.Date, "yyyy-MM-dd", out _) ||
+            submission.PlayerId is null || submission.PlayerId.Length is < 1 or > 128 ||
+            submission.Name is { Length: > 64 } ||
             submission.Score is < 0 or > 1_000_000)
             return null;
 
