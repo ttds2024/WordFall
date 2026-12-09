@@ -88,6 +88,7 @@ export class GameHud {
     theme: Theme,
     lang: Language,
     showTimer = true,
+    durationMs = ROUND_MS,
   ): void {
     this.elements.vsYouScore.textContent = score.toLocaleString();
     this.elements.vsBotScore.textContent = rivalScore.toLocaleString();
@@ -95,7 +96,7 @@ export class GameHud {
     if (!showTimer) return;
     const seconds = Math.ceil(remaining / 1000);
     this.elements.vsSeconds.textContent = String(seconds);
-    this.elements.vsRingFill.style.strokeDasharray = ringDashes(remaining / ROUND_MS, theme);
+    this.elements.vsRingFill.style.strokeDasharray = ringDashes(remaining / durationMs, theme);
     this.elements.vsRing.classList.toggle('low', remaining <= LOW_TIME_MS);
     this.elements.vsRing.setAttribute('aria-label', `${seconds} ${t(lang, 'sec')}`);
   }
