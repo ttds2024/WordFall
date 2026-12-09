@@ -66,6 +66,18 @@ export function setupGameHudLayout(): void {
       min-width: 0;
     }
     .hud .vs-avatar {
+      display: none;
+    }
+    .hud .vs-who {
+      gap: 0;
+    }
+    .hud .vs-avatar-placeholder {
+      display: none;
+    }
+    .hud .vs-avatar-unused {
+      display: none;
+    }
+    .hud .vs-avatar {
       width: clamp(34px, 4vw, 48px);
       height: clamp(34px, 4vw, 48px);
       font-size: 18px;
