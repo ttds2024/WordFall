@@ -294,6 +294,8 @@ export function startApp(
     setMode(kind, opponentName) {
       document.getElementById('app')!.dataset.mode = kind;
       ui.vsBotLabel.textContent = versusPlayer(kind) ? opponentName : t(settings.lang, 'bot');
+      const playerName = vkPlayerName() ?? auth.name() ?? t(settings.lang, 'you');
+      document.getElementById('vs-you-label')!.textContent = playerName;
       ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
       ui.vsAvatar.textContent = (vkPlayerName() ?? auth.name() ?? t(settings.lang, 'you'))
         .charAt(0)
