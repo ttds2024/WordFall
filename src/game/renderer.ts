@@ -78,11 +78,7 @@ function drawCentred(
 }
 
 /** Draws green letter tiles from green.png. */
-function drawGreenImageTile(
-  ctx: CanvasRenderingContext2D,
-  tile: Tile,
-  rotate = true,
-): void {
+function drawGreenImageTile(ctx: CanvasRenderingContext2D, tile: Tile, rotate = true): void {
   const { x, y } = tile.body.position;
   const r = tile.body.circleRadius ?? 0;
   const image = picture(greenUrl);
