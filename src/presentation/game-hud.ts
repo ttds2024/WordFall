@@ -32,6 +32,7 @@ export interface GameHudElements {
   status: HTMLElement;
   jokerCount: HTMLElement;
   jokerButton: HTMLButtonElement;
+  badDefuserCount: HTMLElement;
   vsYouScore: HTMLElement;
   vsBotScore: HTMLElement;
   vsSeconds: HTMLElement;
@@ -79,6 +80,12 @@ export class GameHud {
     this.elements.jokerButton.classList.toggle('empty', left === 0);
     this.elements.jokerButton.setAttribute('aria-pressed', String(inWord));
     this.elements.jokerButton.setAttribute('aria-label', `${t(lang, 'useJoker')}: ${left}`);
+  }
+
+  renderBombDefusers(count: number): void {
+    this.elements.badDefuserCount.textContent = String(count);
+    this.elements.badDefuserCount.parentElement?.classList.toggle('empty', count === 0);
+    this.elements.badDefuserCount.parentElement?.setAttribute('aria-label', `Anti bad pumpkin: ${count}`);
   }
 
   renderBar(
