@@ -9,8 +9,6 @@ import type { Tile } from './physics';
 
 const COLORS = {
   body: '#ff7a18',
-  /** A green pumpkin while its picture loads. */
-  green: '#76a95a',
   ghost: '#eef3ff',
   ghostGlow: 'rgba(190, 215, 255, 0.9)',
   bodySelected: '#ffd23f',
@@ -78,6 +76,38 @@ function drawCentred(
   ctx.drawImage(image, -width / 2, -height / 2, width, height);
 }
 
+/** Draws every green letter tile with the single shared src/images/green.png asset. */
+function drawGreenImageTile(
+  ctx: CanvasRenderingContext2D,
+  tile: Tile,
+  rotate = true,
+): void {
+  const { x, y } = tile.body.position;
+  const r = tile.body.circleRadius ?? 0;
+  const image = picture(greenUrl);
+  if (!image) return;
+
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotate) ctx.rotate(tile.body.angle);
+  if (tile.selected) {
+    ctx.shadowColor = COLORS.glow;
+    ctx.shadowBlur = r * 0.6;
+    drawHalo(ctx, r);
+  }
+  if (tile.bot) drawBotRing(ctx, r);
+  ctx.shadowBlur = 0;
+  drawCentred(ctx, image, r * 2.3, 1);
+
+  if (rotate) ctx.rotate(-tile.body.angle);
+  ctx.fillStyle = COLORS.letter;
+  ctx.font = `bold ${Math.round(r * 1.05)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(tile.letter, 0, r * GREEN_LETTER_DROP);
+  ctx.restore();
+}
+
 /**
  * Draws the tiles: pumpkins with letters, large pumpkins (src/images/pumpkin-big.svg) for
  * double-score letters, letterless bad pumpkins (src/images/bad.png) that explode, green pumpkins
@@ -99,14 +129,24 @@ export function drawTiles(
     ...tiles.filter((tile) => tile.kind === 'ghost'),
   ];
   if (theme === '8bit') {
-    for (const tile of tiles) drawPixelTile(ctx, tile, lang);
+    for (const tile of tiles) {
+      if (tile.kind === 'green') drawGreenImageTile(ctx, tile, false);
+      else drawPixelTile(ctx, tile, lang);
+    }
     return;
   }
   if (theme === 'christmas') {
-    for (const tile of tiles) drawChristmasTile(ctx, tile, lang);
+    for (const tile of tiles) {
+      if (tile.kind === 'green') drawGreenImageTile(ctx, tile, false);
+      else drawChristmasTile(ctx, tile, lang);
+    }
     return;
   }
   for (const tile of tiles) {
+    if (tile.kind === 'green') {
+      drawGreenImageTile(ctx, tile);
+      continue;
+    }
     const { x, y } = tile.body.position;
     const r = tile.body.circleRadius ?? 0;
 
@@ -147,22 +187,14 @@ export function drawTiles(
 
     const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
     const double = tile.kind === 'double' ? picture(pumpkinBigUrl) : undefined;
-    const green = tile.kind === 'green' ? picture(greenUrl) : undefined;
     if (double) {
       if (tile.selected) drawHalo(ctx, r);
       ctx.shadowBlur = 0;
       ctx.filter = vowel ? 'hue-rotate(75deg) saturate(1.2)' : 'none';
       drawCentred(ctx, double, r * 2.3, 1);
       ctx.filter = 'none';
-    } else if (green) {
-      drawCentred(ctx, green, r * 2.3, 1);
     } else {
-      drawPumpkin(
-        ctx,
-        r,
-        tile.selected,
-        tile.kind === 'green' ? COLORS.green : vowel ? '#76a95a' : undefined,
-      );
+      drawPumpkin(ctx, r, tile.selected, vowel ? '#76a95a' : undefined);
     }
 
     ctx.rotate(-tile.body.angle);
@@ -170,7 +202,7 @@ export function drawTiles(
     ctx.font = `bold ${Math.round(r * 1.05)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(tile.letter, 0, r * (green ? GREEN_LETTER_DROP : 0.14));
+    ctx.fillText(tile.letter, 0, r * 0.14);
     ctx.restore();
   }
 }
