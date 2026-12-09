@@ -160,7 +160,7 @@ const strings = {
     dailyChallengeHint: 'Общее поле · 60 секунд · лучший результат за день.',
     dailyLeaderboard: 'Рейтинг дня',
     dailyLeaderboardEmpty: 'Сегодня результатов пока нет. Станьте первым!',
-    dailyScoreSaved: 'Результат сохранён.'
+    dailyScoreSaved: 'Результат сохранён.',
     leaderboardEmpty: 'Пока нет рейтинговых игр. Сыграйте в PvP, чтобы попасть в таблицу.',
     leaderboardFailed: 'Не удалось загрузить таблицу лидеров.',
     rating: 'Рейтинг',
