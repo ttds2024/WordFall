@@ -16,6 +16,8 @@ export function getAppElements() {
     vsRivalInitial: element('#vs-rival-initial'),
     jokerButton: element<HTMLButtonElement>('#joker-button'),
     jokerCount: element('#joker-count'),
+    scannerButton: element<HTMLButtonElement>('#scanner-button'),
+    scannerIcon: element<HTMLImageElement>('#scanner-icon'),
     badDefuserCount: element('#bad-defuser-count'),
     badDefuserIcon: element<HTMLImageElement>('#bad-defuser-icon'),
     vsRing: element('#vs-ring'),
