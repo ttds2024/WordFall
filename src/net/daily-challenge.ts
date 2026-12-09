@@ -19,7 +19,7 @@ function endpoint(path: string): URL {
   if (!ws) throw new Error('Daily Challenge requires the multiplayer server');
   const url = new URL(ws);
   url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
-  url.pathname = url.pathname.replace(/\\/ws\\/?$/, path);
+  url.pathname = path;
   url.search = '';
   return url;
 }
