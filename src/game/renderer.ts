@@ -110,11 +110,11 @@ function drawGreenImageTile(
 }
 
 /**
- * Draws the tiles: pumpkin images (src/images/pumpkin.svg) with letters, large pumpkin images
- * (src/images/pumpkin-big.svg) for double-score letters, letterless bad pumpkins (src/images/bad.png) that explode, green pumpkins
- * (src/images/green.png) with a selectable letter, pale see-through ghost pumpkins
- * with a letter, letterless magic hats that change the letters they touch, and joker stars. Green
- * letter tiles always use green.png. Pumpkin artwork is loaded from image assets, never drawn as shapes.
+ * Draws the tiles from image assets: pumpkin.svg for regular letters,
+ * pumpkin-big.svg for double-score letters, bad.png for bombs, and green.png
+ * for selectable green letters. Ghost pumpkins use a tinted pumpkin.svg.
+ * Magic hats change the letters they touch; joker stars remain image-based.
+ * Pumpkin artwork is never drawn as procedural shapes.
  * Ghosts are drawn last, over the tiles they pass through.
  */
 export function drawTiles(
