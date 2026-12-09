@@ -42,7 +42,10 @@ export async function submitDailyScore(score: DailyScore): Promise<DailyScore> {
   return (await response.json()) as DailyScore;
 }
 
-export async function fetchDailyLeaderboard(date: string, language: Language): Promise<DailyScore[]> {
+export async function fetchDailyLeaderboard(
+  date: string,
+  language: Language,
+): Promise<DailyScore[]> {
   const url = endpoint('/daily-challenge/leaderboard');
   url.searchParams.set('date', date);
   url.searchParams.set('language', language);
