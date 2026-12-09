@@ -53,6 +53,7 @@ async function fetchDictionary(lang: Language): Promise<Dictionary | undefined> 
 export function startApp(
   defaultLanguage: Language,
   vkPlayerName: () => string | undefined = () => undefined,
+  vkPlayerAvatar: () => string | undefined = () => undefined,
 ): void {
   const storage = (() => {
     try {
@@ -295,7 +296,12 @@ export function startApp(
       document.getElementById('app')!.dataset.mode = kind;
       ui.vsBotLabel.textContent = versusPlayer(kind) ? opponentName : t(settings.lang, 'bot');
       ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
-      ui.vsAvatar.textContent = (vkPlayerName() ?? auth.name() ?? t(settings.lang, 'you'))
+      const avatar = vkPlayerAvatar();
+      ui.vsAvatarImage.hidden = !avatar;
+      if (avatar) ui.vsAvatarImage.src = avatar;
+      else ui.vsAvatarImage.removeAttribute('src');
+      ui.vsAvatarInitial.hidden = Boolean(avatar);
+      ui.vsAvatarInitial.textContent = (vkPlayerName() ?? auth.name() ?? t(settings.lang, 'you'))
         .charAt(0)
         .toUpperCase();
       sentPicks = '';

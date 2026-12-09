@@ -18,5 +18,9 @@ document.documentElement.dataset.device = isMobile(
 // VK Bridge is available in VK Games on desktop, Android and iOS. Outside VK it
 // fails quickly and the game continues with the normal browser sign-in flow.
 void initializeVkBridge().then((profile) => {
-  startApp(detectLanguage(navigator.languages), () => profile?.name);
+  startApp(
+    detectLanguage(navigator.languages),
+    () => profile?.name,
+    () => profile?.avatar,
+  );
 });

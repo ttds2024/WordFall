@@ -8,6 +8,8 @@ function element<T extends HTMLElement>(selector: string): T {
 export function getAppElements() {
   return {
     vsAvatar: element('#vs-avatar'),
+    vsAvatarImage: element<HTMLImageElement>('#vs-avatar-image'),
+    vsAvatarInitial: element<HTMLElement>('#vs-avatar-initial'),
     vsYouScore: element('#vs-you-score'),
     vsBotScore: element('#vs-bot-score'),
     vsBotLabel: element('#vs-bot-label'),

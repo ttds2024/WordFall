@@ -71,6 +71,17 @@ export function setupGameHudLayout(): void {
       font-size: 18px;
       border-width: 2px;
     }
+    .hud .vs-avatar img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .hud .vs-avatar img[hidden],
+    .hud .vs-avatar #vs-avatar-initial[hidden] {
+      display: none;
+    }
     .hud .vs-avatar svg {
       width: 65%;
       height: 65%;

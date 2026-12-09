@@ -2,6 +2,7 @@ import bridge from '@vkontakte/vk-bridge';
 
 export interface VkPlayerProfile {
   name: string;
+  avatar?: string;
 }
 
 /**
@@ -15,7 +16,8 @@ export async function initializeVkBridge(): Promise<VkPlayerProfile | undefined>
       await bridge.send('VKWebAppInit');
       const user = await bridge.send('VKWebAppGetUserInfo');
       const name = [user.first_name, user.last_name].filter(Boolean).join(' ').trim();
-      return name ? { name } : undefined;
+      const avatar = user.photo_100 || user.photo_200 || undefined;
+      return name ? { name, avatar } : undefined;
     } catch {
       return undefined;
     }
