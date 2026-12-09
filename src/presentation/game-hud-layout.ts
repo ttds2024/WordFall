@@ -50,7 +50,7 @@ export function setupGameHudLayout(): void {
       gap: clamp(5px, 1vw, 12px);
       min-width: 0;
       padding: 8px 12px;
-      border: 1px solid rgba(88, 204, 2, .38);
+      border: none;
       border-radius: 22px;
       background: rgba(19, 31, 36, .55);
     }
