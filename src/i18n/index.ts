@@ -77,7 +77,7 @@ const strings = {
     dailyChallenge: 'Daily Challenge',
     dailyChallengeHint: 'One shared field · 60 seconds · best score of the day.',
     dailyLeaderboard: 'Daily Challenge ranking',
-    dailyLeaderboardEmpty: 'No scores yet today. Be the first! ',
+    dailyLeaderboardEmpty: 'No scores yet today. Be the first!',
     dailyScoreSaved: 'Daily Challenge score saved.',
     leaderboardEmpty: 'No rated matches yet. Play a PvP game to appear here.',
     leaderboardFailed: 'Could not load the leaderboard.',
