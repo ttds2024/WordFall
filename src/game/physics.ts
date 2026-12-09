@@ -19,7 +19,7 @@ export interface Tile {
 }
 
 const WALL = 200;
-/** A blast (a bomb's or a green pumpkin's) destroys tiles whose centres are within this many tile radii of it. */
+/** A bomb's blast destroys tiles whose centres are within this many tile radii of it. */
 export const BLAST_RADII = 2.6;
 /** Tiles within this many radii (but outside the blast) are pushed away. */
 const PUSH_RADII = 5;
@@ -28,7 +28,7 @@ const PUSH_SPEED = 6;
 /** A ghost drifts down this many of its radii per second. */
 export const GHOST_RADII_PER_S = 3.5;
 
-/** A bomb or green pumpkin that went off: where, how far its blast reached, and the tiles it destroyed. */
+/** A bomb that went off: where, how far its blast reached, and the tiles it destroyed. */
 export interface Explosion {
   x: number;
   y: number;
@@ -208,7 +208,7 @@ export class PhysicsWorld {
   }
 
   /**
-   * Removes the bomb (or green pumpkin) and every tile in its blast, and pushes the tiles just
+   * Removes the bomb and every tile in its blast, and pushes the tiles just
    * beyond it away. Ghosts are untouched.
    */
   explode(bomb: Tile): Explosion {
