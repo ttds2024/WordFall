@@ -112,9 +112,8 @@ function drawGreenImageTile(
  * Draws the tiles: pumpkins with letters, large pumpkins (src/images/pumpkin-big.svg) for
  * double-score letters, letterless bad pumpkins (src/images/bad.png) that explode, green pumpkins
  * (src/images/green.png) with a selectable letter, pale see-through ghost pumpkins
- * with a letter, letterless magic hats that change the letters they touch, and joker stars. In the
- * 8-bit style they are square pixel blocks instead, and at Christmas baubles, a gold star and coal.
- * Ghosts are drawn last, over the tiles they pass through.
+ * with a letter, letterless magic hats that change the letters they touch, and joker stars. Green
+ * letter tiles always use green.png in every theme. Ghosts are drawn last, over the tiles they pass through.
  */
 export function drawTiles(
   ctx: CanvasRenderingContext2D,
