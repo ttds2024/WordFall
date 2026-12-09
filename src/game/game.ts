@@ -235,14 +235,12 @@ export class Game {
       const row = Math.floor(seq / columns);
       const cellWidth = width / columns;
       const cellHeight = height / rows;
-      const x = Math.min(
-        width - this.radius,
-        Math.max(this.radius, (column + 0.5 + (random() - 0.5) * 0.22) * cellWidth),
-      );
-      const y = Math.min(
-        height - this.radius,
-        Math.max(this.radius, (row + 0.5) * cellHeight + (random() - 0.5) * this.radius * 0.25),
-      );
+      const jitterX = (random() - 0.5) * 0.22;
+      const jitterY = (random() - 0.5) * this.radius * 0.25;
+      const rawX = (column + 0.5 + jitterX) * cellWidth;
+      const rawY = (row + 0.5) * cellHeight + jitterY;
+      const x = Math.max(this.radius, Math.min(width - this.radius, rawX));
+      const y = Math.max(this.radius, Math.min(height - this.radius, rawY));
       this.world.spawn(letter, x, y, this.radius, kind, seq);
     }
     this.nextSeq = count;
