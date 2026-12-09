@@ -34,6 +34,7 @@ import type { Tile } from './game/physics';
 import { loadSettings, type Settings } from './settings';
 import { Sounds } from './sound';
 import { t, type Language } from './i18n';
+import badUrl from './images/bad.png';
 
 const TOAST_MS = 1400;
 /** A joker from the player's stock in the word being built; it is not a tile on the field. */
@@ -71,6 +72,7 @@ export function startApp(
   );
 
   const ui = getAppElements();
+  ui.badDefuserIcon.src = badUrl;
   setupGameHudLayout();
   const resultDialog = new ResultDialog(ui.resultDialog);
 
@@ -103,6 +105,8 @@ export function startApp(
   let dictionaryState: DictionaryState = 'loading';
   /** Stars collected this round and not spent yet (one may be in the word being built). */
   let jokers = 0;
+  /** Bombs the player can manually defuse this round. */
+  let bombDefusers = 5;
   let toastTimer = 0;
   const roundController = new RoundController();
   /** The finished round the result window is showing. */
@@ -230,6 +234,7 @@ export function startApp(
     submitWord,
     clearWord,
     collectJoker,
+    defuseBomb,
     playClick: () => sounds.play('clicked'),
     render,
     invalidateBot: (changed) => botController?.invalidate(changed),
@@ -350,7 +355,9 @@ export function startApp(
   }
 
   function startRound(kind: RoundKind, start?: RoundStart): void {
+    bombDefusers = 5;
     roundLifecycle.start(kind, start);
+    hud.renderBombDefusers(bombDefusers);
   }
 
   function pauseRound(): void {
@@ -429,6 +436,16 @@ export function startApp(
     jokers++;
     sounds.play('clicked');
     bumpScore(ui.jokerButton);
+    render();
+  }
+
+  /** A bomb tap consumes one anti-bomb charge and removes that bomb from the field. */
+  function defuseBomb(tile: Tile): void {
+    if (bombDefusers <= 0 || !roundController.round || wordSubmission.pending !== undefined) return;
+    bombDefusers--;
+    game.removeTiles([tile]);
+    sounds.play('clicked');
+    bumpScore(ui.badDefuserCount.parentElement ?? ui.badDefuserCount);
     render();
   }
 
@@ -567,6 +584,7 @@ export function startApp(
       );
     }
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
+    hud.renderBombDefusers(bombDefusers);
     sendPicks();
   }
 
