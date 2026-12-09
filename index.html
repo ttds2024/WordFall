@@ -21,63 +21,47 @@
       <header class="hud">
         <!-- Your score, the round timer as a ring and, against the bot, its score. -->
         <div class="versus">
-          <!-- Each side: the avatar with the name under it, and the score. -->
-          <div class="vs-card vs-you">
-            <span class="vs-who">
-              <span id="vs-avatar" class="vs-avatar"></span>
+          <section class="vs-card vs-you" aria-label="Your score">
+            <span class="vs-avatar" id="vs-avatar" aria-hidden="true"></span>
+            <div class="vs-player">
               <span class="vs-label" data-i18n="you"></span>
-            </span>
-            <b id="vs-you-score" class="vs-score">0</b>
-          </div>
+              <span class="vs-rank" id="vs-you-rank" hidden></span>
+            </div>
+            <div class="vs-metric">
+              <b id="vs-you-score" class="vs-score">0</b>
+              <small class="vs-metric-label" data-i18n="score"></small>
+            </div>
+            <button id="joker-button" class="joker-button" type="button">
+              <span class="joker-star" aria-hidden="true"></span>
+              <b id="joker-count" class="joker-count">0</b>
+              <span class="joker-label" data-i18n="jokers"></span>
+            </button>
+          </section>
           <div id="vs-ring" class="vs-ring" role="img">
             <svg viewBox="0 0 64 64" aria-hidden="true">
               <circle class="vs-ring-track" cx="32" cy="32" r="28" />
-              <circle
-                id="vs-ring-fill"
-                class="vs-ring-fill"
-                cx="32"
-                cy="32"
-                r="28"
-                pathLength="100"
-              />
+              <circle id="vs-ring-fill" class="vs-ring-fill" cx="32" cy="32" r="28" pathLength="100" />
             </svg>
-            <span class="vs-seconds">
-              <b id="vs-seconds"></b>
-              <small data-i18n="sec"></small>
-            </span>
+            <span class="vs-seconds"><b id="vs-seconds"></b><small data-i18n="sec"></small></span>
           </div>
-          <div class="vs-card vs-bot">
-            <b id="vs-bot-score" class="vs-score">0</b>
-            <span class="vs-who">
-              <!-- The bot's face, or the online opponent's initial. -->
-              <span class="vs-avatar"
-                ><b id="vs-rival-initial" class="vs-rival-initial"></b
-                ><svg
-                  class="vs-bot-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="4" y="8" width="16" height="11" rx="3" />
-                  <path d="M12 8V4" />
-                  <circle cx="12" cy="3" r="1" />
-                  <circle cx="9" cy="13" r="1.3" />
-                  <circle cx="15" cy="13" r="1.3" /></svg
-              ></span>
+          <section class="vs-card vs-bot" aria-label="Opponent score">
+            <div class="vs-metric">
+              <b id="vs-bot-score" class="vs-score">0</b>
+              <small class="vs-metric-label" data-i18n="score"></small>
+            </div>
+            <div class="vs-player">
               <span id="vs-bot-label" class="vs-label" data-i18n="bot"></span>
+              <span class="vs-rank" id="vs-bot-rank" hidden></span>
+            </div>
+            <span class="vs-avatar">
+              <b id="vs-rival-initial" class="vs-rival-initial"></b>
+              <svg class="vs-bot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="8" width="16" height="11" rx="3" /><path d="M12 8V4" /><circle cx="12" cy="3" r="1" /><circle cx="9" cy="13" r="1.3" /><circle cx="15" cy="13" r="1.3" />
+              </svg>
             </span>
-          </div>
+          </section>
         </div>
         <div class="word-box">
-          <!-- Stars collected this round, under your avatar: tap to put one into the word. -->
-          <button id="joker-button" class="joker-button" type="button">
-            <span class="joker-star" aria-hidden="true"></span>
-            <b id="joker-count" class="joker-count">0</b>
-          </button>
           <div class="word-line">
             <div id="word" class="word" aria-live="polite"></div>
             <span id="multiplier" class="multiplier" hidden></span>
