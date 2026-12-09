@@ -229,7 +229,6 @@ export function startApp(
     removeFromField: (tile) => game.removeTiles([tile]),
     submitWord,
     clearWord,
-    explode: (tile) => game.explode(tile),
     collectJoker,
     playClick: () => sounds.play('clicked'),
     render,
