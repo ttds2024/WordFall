@@ -6,7 +6,7 @@ import { JOKER } from './word';
 /**
  * A pumpkin is an ordinary letter; a double is a letter that doubles the score of a word using
  * it; a bomb (a bad pumpkin) has no letter and explodes when it hits something; a green pumpkin
- * shows a letter but explodes when tapped; a ghost is a letter that drifts straight down through
+ * shows a letter and can be selected like any other letter; a ghost is a letter that drifts straight down through
  * the other tiles and out of the field, and is used up by a tap (it vanishes, its letter joins the
  * word); a hat (a magic hat) has no letter and, when it touches a tile, gives the letters around
  * it new ones; a joker (a star, letter JOKER) stands for any one letter.
@@ -19,7 +19,7 @@ export const JOKER_CHANCE = 0;
 export const BOMB_CHANCE = 0.1;
 /** Share of falling tiles that are ×2 letters. */
 export const DOUBLE_CHANCE = 0.08;
-/** Share of falling tiles that are green pumpkins (a letter; they explode when tapped). */
+/** Share of falling tiles that are green pumpkins (ordinary selectable letters). */
 export const GREEN_CHANCE = 0.05;
 /** Share of falling tiles that are ghost pumpkins (a letter; they pass through everything). */
 /** Ghost spawning is temporarily disabled. */
