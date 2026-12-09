@@ -369,7 +369,7 @@ export function startApp(
     if (roundController.round?.kind === 'daily' && dailyChallengeDate) {
       void submitDailyScore({
         playerId: auth.playerId() ?? getPlayerId(),
-        name: vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player'),
+        name: (vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player')).slice(0, 64),
         score: wordSubmission.score,
         language: settings.lang,
         date: dailyChallengeDate,
