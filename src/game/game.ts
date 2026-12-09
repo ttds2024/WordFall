@@ -216,9 +216,10 @@ export class Game {
   /** Creates the same dense, pre-filled field for every player using the daily seed. */
   private populateDailyField(): void {
     const { width, height } = this.world.size;
-    const columns = Math.max(4, Math.floor(width / (this.radius * 2.15)));
-    const rows = Math.max(4, Math.floor(height / (this.radius * 2.35)));
-    const count = Math.min(42, columns * rows);
+    // Keep the same 6×7 logical tile layout on every screen size; only positions scale.
+    const columns = 6;
+    const rows = 7;
+    const count = columns * rows;
     const random = mulberry32((this.seed ^ 0x4d595df4) >>> 0);
     for (let seq = 0; seq < count; seq++) {
       const spec = tileSpec(this.seed, seq, this.lang, this.difficulty);
