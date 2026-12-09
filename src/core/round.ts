@@ -1,10 +1,11 @@
 /**
  * A round on your own, against the bot, or online against another player on one shared field.
  */
-export type RoundKind = 'solo' | 'bot' | 'pvp';
+export type RoundKind = 'solo' | 'bot' | 'pvp' | 'daily';
 
 /** Length of a competitive round: 3 minutes. Solo play has no time limit. */
 export const ROUND_MS = 3 * 60 * 1000;
+export const DAILY_ROUND_MS = 60 * 1000;
 
 /** Counts a competitive round down; solo rounds run until the player leaves. */
 export class RoundTimer {
@@ -25,9 +26,13 @@ export class RoundTimer {
   }
 
   /** Milliseconds left; undefined means an unlimited solo round. */
+  get durationMs(): number {
+    return this.kind === 'daily' ? DAILY_ROUND_MS : ROUND_MS;
+  }
+
   get remaining(): number | undefined {
     if (this.kind === 'solo') return undefined;
-    return Math.max(0, ROUND_MS - this.elapsed);
+    return Math.max(0, this.durationMs - this.elapsed);
   }
 
   get over(): boolean {
