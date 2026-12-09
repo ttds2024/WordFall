@@ -5,6 +5,7 @@ import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
 import { OnlineLobbyController } from './application/online-lobby-controller';
 import { GameHud, type DictionaryState, wordStatusKey } from './presentation/game-hud';
+import { setupGameHudLayout } from './presentation/game-hud-layout';
 import { ResultDialog } from './presentation/result-dialog';
 import { getAppElements } from './presentation/app-elements';
 import { GameKeyboardController } from './application/game-keyboard-controller';
@@ -66,6 +67,7 @@ export function startApp(
   );
 
   const ui = getAppElements();
+  setupGameHudLayout();
   const resultDialog = new ResultDialog(ui.resultDialog);
 
   const hud = new GameHud({
