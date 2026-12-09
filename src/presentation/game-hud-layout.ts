@@ -13,7 +13,17 @@ export function setupGameHudLayout(): void {
   const youScore = document.querySelector<HTMLElement>('#vs-you-score');
   const botScore = document.querySelector<HTMLElement>('#vs-bot-score');
 
-  if (!hud || !versus || !you || !bot || !wordBox || !joker || !badDefuser || !youScore || !botScore) {
+  if (
+    !hud ||
+    !versus ||
+    !you ||
+    !bot ||
+    !wordBox ||
+    !joker ||
+    !badDefuser ||
+    !youScore ||
+    !botScore
+  ) {
     throw new Error('Could not initialize the game HUD');
   }
 
