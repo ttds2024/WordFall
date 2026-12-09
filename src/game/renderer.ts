@@ -77,7 +77,7 @@ function drawCentred(
   ctx.drawImage(image, -width / 2, -height / 2, width, height);
 }
 
-/** Draws every green letter tile with the single shared src/images/green.png asset. */
+/** Draws green letter tiles from green.png. */
 function drawGreenImageTile(
   ctx: CanvasRenderingContext2D,
   tile: Tile,
