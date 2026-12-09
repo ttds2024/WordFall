@@ -698,21 +698,6 @@ function drawCoal(ctx: CanvasRenderingContext2D, r: number): void {
   ctx.stroke();
 }
 
-/** A short lit fuse rising from `top` (a bauble's cap). */
-function drawFuse(ctx: CanvasRenderingContext2D, top: number, r: number): void {
-  ctx.strokeStyle = XMAS.fuse;
-  ctx.lineWidth = Math.max(2, r * 0.08);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, top);
-  ctx.quadraticCurveTo(r * 0.05, top - r * 0.25, r * 0.28, top - r * 0.3);
-  ctx.stroke();
-  ctx.fillStyle = XMAS.spark;
-  ctx.beginPath();
-  ctx.arc(r * 0.3, top - r * 0.3, r * 0.12, 0, Math.PI * 2);
-  ctx.fill();
-}
-
 /** A Christmas explosion: flakes of snow and gold flying out and fading. */
 function drawSnowBlast(ctx: CanvasRenderingContext2D, blast: Blast, now: number): void {
   const t = Math.max(0, now - blast.start) / BLAST_MS;
