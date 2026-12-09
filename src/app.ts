@@ -1,6 +1,9 @@
 import { setupAuth } from './auth/ui';
 import { getPlayerId } from './net/player-id';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
+import { setupDailyLeaderboard } from './presentation/daily-leaderboard-dialog';
+import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
+import { serverUrl } from './net/match';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
 import { OnlineLobbyController } from './application/online-lobby-controller';
@@ -91,6 +94,7 @@ export function startApp(
   const sounds = new Sounds();
   sounds.enabled = settings.sound;
   const auth = setupAuth(() => settings.lang, vkPlayerName);
+  const dailyLeaderboard = setupDailyLeaderboard(() => settings.lang);
   const leaderboard = setupLeaderboard(
     () => settings.lang,
     () => auth.playerId() ?? getPlayerId(),
@@ -107,6 +111,7 @@ export function startApp(
   // The other side's score: the bot's, or the online opponent's.
   let rivalScore = 0;
   let onlineRivalName = '';
+  let dailyChallengeDate = '';
   const roundResultController = new RoundResultController();
   // Online on a shared field: the other player's name and the picks last shown to the other player.
   let sentPicks = '';
@@ -333,6 +338,17 @@ export function startApp(
     showResult: () => resultDialog.show(),
   });
 
+  async function startDailyChallenge(): Promise<void> {
+    try {
+      const challenge = await fetchDailyChallenge(settings.lang);
+      dailyChallengeDate = challenge.date;
+      resultDialog.close();
+      startRound('daily', { seed: challenge.seed, delay: 0 });
+    } catch {
+      showToast(t(settings.lang, 'offline'), 'bad');
+    }
+  }
+
   function startRound(kind: RoundKind, start?: RoundStart): void {
     roundLifecycle.start(kind, start);
   }
@@ -350,6 +366,15 @@ export function startApp(
   }
 
   function endRound(title?: string): void {
+    if (roundController.round?.kind === 'daily' && dailyChallengeDate) {
+      void submitDailyScore({
+        playerId: auth.playerId() ?? getPlayerId(),
+        name: vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player'),
+        score: wordSubmission.score,
+        language: settings.lang,
+        date: dailyChallengeDate,
+      }).catch(() => showToast(t(settings.lang, 'leaderboardFailed'), 'bad'));
+    }
     roundLifecycle.end(title);
   }
 
@@ -383,6 +408,7 @@ export function startApp(
     roundController.clearFinished();
     if (!again) return;
     if (roundController.lastKind === 'pvp') openOnline();
+    else if (roundController.lastKind === 'daily') void startDailyChallenge();
     else startRound(roundController.lastKind);
   }
 
@@ -535,6 +561,7 @@ export function startApp(
         settings.theme,
         settings.lang,
         activeRound.kind !== 'solo',
+        activeRound.durationMs,
       );
     }
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
@@ -544,6 +571,7 @@ export function startApp(
   function translate(): void {
     hud.translate(settings.lang, () => auth.render());
     leaderboard.render();
+    dailyLeaderboard.render();
   }
 
   const dictionaryLoader = new DictionaryLoader(fetchDictionary);
@@ -577,6 +605,8 @@ export function startApp(
   ui.jokerButton.addEventListener('click', useJoker);
   ui.menuClose.addEventListener('click', resumeRound);
   ui.playTimed.addEventListener('click', () => startRound('solo'));
+  ui.playDaily.hidden = !serverUrl();
+  ui.playDaily.addEventListener('click', () => void startDailyChallenge());
   ui.playBot.addEventListener('click', () => startRound('bot'));
   ui.playOnline.hidden = !online.available;
   ui.playOnline.addEventListener('click', openOnline);
