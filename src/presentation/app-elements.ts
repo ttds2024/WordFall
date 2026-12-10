@@ -35,6 +35,7 @@ export function getAppElements() {
     fieldWrap: element('.field-wrap'),
     field: element<HTMLCanvasElement>('#field'),
     menu: element('#menu'),
+    menuTitle: element('#menu-title'),
     playTimed: element<HTMLButtonElement>('#play-timed'),
     playBot: element<HTMLButtonElement>('#play-bot'),
     playDaily: element<HTMLButtonElement>('#play-daily'),
