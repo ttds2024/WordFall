@@ -1,9 +1,10 @@
+import http from 'k6/http';
 import ws from 'k6/ws';
 import { check, sleep } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 
 const BASE_URL = (__ENV.BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
-const WS_URL = (__ENV.WS_URL || BASE_URL.replace(/^http/, 'ws') + '/ws');
+const WS_URL = __ENV.WS_URL || BASE_URL.replace(/^http/, 'ws') + '/ws';
 const VUS = Number(__ENV.VUS || 20);
 const SESSION_SECONDS = Number(__ENV.SESSION_SECONDS || 30);
 const PICK_INTERVAL_MS = Number(__ENV.PICK_INTERVAL_MS || 1000);
@@ -12,7 +13,9 @@ const started = new Rate('matches_started');
 const connectionErrors = new Counter('websocket_connection_errors');
 const startLatency = new Trend('match_start_latency', true);
 const pickRoundTrip = new Trend('pick_round_trip', true);
+const rejectedClaimRoundTrip = new Trend('rejected_claim_round_trip', true);
 const receivedMessages = new Counter('websocket_messages_received');
+const rejectedClaims = new Counter('invalid_word_claims_rejected');
 
 export const options = {
   scenarios: {
@@ -28,17 +31,20 @@ export const options = {
     matches_started: ['rate>0.95'],
     match_start_latency: ['p(95)<15000'],
     pick_round_trip: ['p(95)<500'],
+    rejected_claim_round_trip: ['p(95)<500'],
     checks: ['rate>0.95'],
   },
 };
 
 export default function () {
-  const startedAt = Date.now();
-  let matchStartedAt = 0;
+  const connectedAt = Date.now();
   let lastPickSentAt = 0;
+  let lastClaimSentAt = 0;
   let pickTimer;
+  let claimTimer;
   let matched = false;
   let receivedStart = false;
+  let claimId = 0;
 
   const response = ws.connect(WS_URL, {
     headers: { Origin: __ENV.ORIGIN || 'https://ttds2024.github.io' },
@@ -66,16 +72,31 @@ export default function () {
       if (message.type === 'start' && !receivedStart) {
         receivedStart = true;
         matched = true;
-        matchStartedAt = Date.now();
-        startLatency.add(matchStartedAt - startedAt);
         started.add(true);
+        new Trend('match_start_latency', true).add(Date.now() - connectedAt);
         pickTimer = socket.setInterval(() => {
           lastPickSentAt = Date.now();
           socket.send(JSON.stringify({ type: 'pick', tiles: [1, 2, 3] }));
         }, PICK_INTERVAL_MS);
+        // Deliberately invalid tile IDs exercise the authoritative rejection path without
+        // changing scores, consuming tiles, or touching persistent ratings.
+        claimTimer = socket.setInterval(() => {
+          lastClaimSentAt = Date.now();
+          claimId += 1;
+          socket.send(JSON.stringify({
+            type: 'word',
+            id: claimId,
+            tiles: [999999, 999998, 999997],
+            word: 'zzz',
+          }));
+        }, 5000);
       } else if (message.type === 'pick' && lastPickSentAt > 0) {
         pickRoundTrip.add(Date.now() - lastPickSentAt);
         lastPickSentAt = 0;
+      } else if (message.type === 'rejected' && lastClaimSentAt > 0) {
+        rejectedClaims.add(1);
+        rejectedClaimRoundTrip.add(Date.now() - lastClaimSentAt);
+        lastClaimSentAt = 0;
       } else if (message.type === 'error') {
         connectionErrors.add(1);
       }
@@ -84,6 +105,7 @@ export default function () {
     socket.on('error', () => connectionErrors.add(1));
     socket.setTimeout(() => {
       if (pickTimer) socket.clearInterval(pickTimer);
+      if (claimTimer) socket.clearInterval(claimTimer);
       socket.close();
     }, SESSION_SECONDS * 1000);
   });
@@ -101,21 +123,10 @@ export default function () {
 export function teardown() {
   // Disconnecting either player ends the match; allow the lobby cleanup callback to run.
   sleep(2);
-  const response = httpGetHealth();
-  if (response && response.status === 200) {
-    const body = response.json();
-    check(body, {
+  const response = http.get(`${BASE_URL}/healthz`, { tags: { endpoint: 'healthz-teardown' } });
+  if (response.status === 200) {
+    check(response.json(), {
       'all load-test matches were cleaned up': (value) => value.matches === 0,
     });
   }
-}
-
-function httpGetHealth() {
-  // Dynamic import is not available in k6; use the standard HTTP module below.
-  return healthRequest();
-}
-
-import http from 'k6/http';
-function healthRequest() {
-  return http.get(`${BASE_URL}/healthz`, { tags: { endpoint: 'healthz-teardown' } });
 }
