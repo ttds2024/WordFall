@@ -122,8 +122,8 @@ public sealed class MatchState(uint seed, string lang, WordList words)
         }
         if (!words.Contains(normal)) return new(Rejection.Invalid);
 
-        var doubles = seqs.Count(seq => specs[seq].Kind == TileKind.Double);
-        var basePoints = normal.Length * PointsPerLetter * (doubles == 0 ? 1 : doubles * 2);
+        // Double-score tiles are temporarily inactive; every letter is worth 100 points.
+        var basePoints = normal.Length * PointsPerLetter;
         var bonus = bonusLengths[seat].Add(normal.Length) ? normal.Length * PointsPerLetter : 0;
         var points = basePoints + bonus;
         claimed.UnionWith(seqs);
