@@ -101,6 +101,8 @@ app.MapPost("/daily-challenge/score", (DailyChallengeSubmission submission, Dail
 app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStore ratings) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
+    var language = request.Query["language"].ToString();
+    if (!Tiles.IsLanguage(language)) return (IResult)Results.BadRequest(new { error = "Unsupported leaderboard language." });
     var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
     var authorization = context.Request.Headers.Authorization.ToString();
     string playerId;
@@ -115,7 +117,7 @@ app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStor
         playerId = Guid.TryParse(request.Query["playerId"].ToString(), out var id) ? id.ToString("N") : "";
     }
 
-    return (IResult)Results.Ok(ratings.GetLeaderboard(limit).Select(p => new
+    return (IResult)Results.Ok(ratings.GetLeaderboard(language, limit).Select(p => new
     {
         p.Name, p.Rating, p.Wins, p.Losses, p.Draws,
         IsYou = string.Equals(p.PlayerId, playerId, StringComparison.Ordinal),

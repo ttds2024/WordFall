@@ -160,6 +160,7 @@ public sealed class Match
     }
 
     private RatingUpdate ApplyRating(int winnerSeat) => ratings.RecordMatch(
+        state.Lang,
         matchId,
         players[0].PlayerId, players[0].Name,
         players[1].PlayerId, players[1].Name,
