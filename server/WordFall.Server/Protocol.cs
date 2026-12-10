@@ -42,6 +42,7 @@ public sealed record ClaimedMessage(
     string Word,
     int[] Tiles,
     int Points,
+    int BonusPoints,
     int You,
     int Opponent,
     int Stars) : ServerMessage("claimed");
