@@ -71,6 +71,7 @@ export type ServerMessage =
       word: string;
       tiles: number[];
       points: number;
+      bonusPoints: number;
       you: number;
       opponent: number;
       stars: number;
@@ -153,6 +154,8 @@ export function isServerMessage(value: unknown): value is ServerMessage {
         value.word.length <= 64 &&
         isTileList(value.tiles) &&
         isInteger(value.points) &&
+        isInteger(value.bonusPoints) &&
+        value.bonusPoints <= value.points &&
         isInteger(value.you) &&
         isInteger(value.opponent) &&
         isInteger(value.stars, 0, 5)
