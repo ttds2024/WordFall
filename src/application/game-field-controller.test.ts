@@ -14,6 +14,7 @@ function setup(roundKind: 'solo' | 'bot' | 'pvp' | undefined = 'solo', pending =
     defuse: vi.fn(),
     add: vi.fn(),
     remove: vi.fn(),
+    protect: vi.fn(() => [] as Tile[]),
     removeField: vi.fn(),
     click: vi.fn(),
     render: vi.fn(),
@@ -29,6 +30,7 @@ function setup(roundKind: 'solo' | 'bot' | 'pvp' | undefined = 'solo', pending =
     isInWord: () => false,
     addToWord: calls.add,
     removeFromWord: calls.remove,
+    protectFromExplosion: calls.protect,
     removeFromField: calls.removeField,
     submitWord: calls.submit,
     clearWord: calls.clear,
@@ -74,6 +76,19 @@ describe('GameFieldController', () => {
     pending.controller.onTap(tile('bomb'));
     expect(pending.calls.defuse).not.toHaveBeenCalled();
     expect(pending.calls.add).not.toHaveBeenCalled();
+  });
+
+  it('keeps shielded selected letters in the word after a bomb explosion', () => {
+    const { controller, calls } = setup();
+    const protectedLetter = tile('pumpkin');
+    const destroyedLetter = tile('pumpkin');
+    calls.protect.mockReturnValue([protectedLetter]);
+
+    controller.onExplode([protectedLetter, destroyedLetter]);
+
+    expect(calls.protect).toHaveBeenCalledWith([protectedLetter, destroyedLetter]);
+    expect(calls.remove).toHaveBeenCalledWith([destroyedLetter]);
+    expect(calls.render).toHaveBeenCalled();
   });
 
   it('sends spell updates only for online rounds', () => {
