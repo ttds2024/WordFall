@@ -185,10 +185,10 @@ public sealed class MultiplayerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RefusesLanguagesWithoutAWordList()
+    public async Task RefusesUnsupportedLanguages()
     {
         using var player = await Connect();
-        await Send(player, new { type = "quick", lang = "ru", name = "P" });
+        await Send(player, new { type = "quick", lang = "de", name = "P" });
         Assert.Equal("badRequest", (await Expect(player, "error")).GetProperty("reason").GetString());
         await Send(player, new { nonsense = true });
         await Expect(player, "error");
