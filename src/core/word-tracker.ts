@@ -80,7 +80,7 @@ export class WordTracker<T extends { readonly letter: string }> {
     else if (word.length < MIN_WORD_LENGTH) result = { status: 'short' };
     else {
       result = { status: 'unknown' };
-      const match = this.dictionary?.matches(word)[0];
+      const match = this.dictionary?.matches(word).next().value;
       if (match) result = { status: 'valid', resolved: match };
     }
     this.cache = { key, ...result };
