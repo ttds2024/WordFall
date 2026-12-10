@@ -627,7 +627,10 @@ export function startApp(
             .filter((tile): tile is Tile => tile !== undefined)
         : [...botController.selectedTiles];
     if (targets.length === 0) {
-      showToast(settings.lang === 'ru' ? 'Противник пока не собирает слово' : 'Opponent is not selecting a word', 'bad');
+      showToast(
+        settings.lang === 'ru' ? 'Противник пока не собирает слово' : 'Opponent is not selecting a word',
+        'bad',
+      );
       return;
     }
     if (game.scanOpponent(targets)) {
