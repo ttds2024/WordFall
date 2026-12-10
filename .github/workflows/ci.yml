@@ -15,8 +15,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Print Prettier output for app.ts
-        run: npx prettier src/app.ts
       - run: npm run check
       - run: npm run build
 
