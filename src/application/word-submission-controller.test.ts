@@ -42,6 +42,10 @@ describe('WordSubmissionController', () => {
     expect(controller.foundWords).toEqual([{ word: 'CAT', multiplier: 1 }]);
     expect(controller.score).toBe(600);
     expect(tracker.word).toBe('');
+
+    addWord(tracker, 'cat');
+    expect(controller.submit()).toMatchObject({ type: 'scored', points: 300, score: 900 });
+    expect(controller.score).toBe(900);
   });
 
   it('adds the first-word-of-length bonus after applying the tile multiplier', () => {
