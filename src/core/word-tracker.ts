@@ -23,13 +23,13 @@ export class WordTracker<T extends { readonly letter: string }> {
     this.reset();
   }
 
-  /** Whether a word (normalised) has been found this round, by the player or the bot. */
+  /** Kept for compatibility; repeated words are intentionally allowed. */
   isUsed(word: string): boolean {
     void word;
     return false;
   }
 
-  /** Records a word found by someone else (the bot), so it cannot be scored again. */
+  /** Records a word found by someone else; repeated words remain allowed. */
   markUsed(word: string): void {
     void word;
     this.cache = undefined;
@@ -69,8 +69,7 @@ export class WordTracker<T extends { readonly letter: string }> {
   }
 
   /**
-   * Checks the word. With jokers, it spells the first matching word not found yet; if every
-   * match has been found it is 'used'.
+   * Checks the word. With jokers, it resolves to the first matching dictionary word.
    */
   private lookup(): { status: WordStatus; resolved?: string } {
     const word = normalizeWord(this.word);
