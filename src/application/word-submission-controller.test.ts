@@ -35,6 +35,8 @@ describe('WordSubmissionController', () => {
     expect(controller.submit()).toMatchObject({
       type: 'scored',
       word: 'CAT',
+      basePoints: 300,
+      bonusPoints: 300,
       points: 600,
       multiplier: 1,
       score: 600,
@@ -98,6 +100,7 @@ describe('WordSubmissionController', () => {
       word: 'CAT',
       tiles: [1, 2, 3],
       points: 600,
+      bonusPoints: 300,
       you: 600,
       opponent: 100,
       stars: 2,
@@ -108,6 +111,7 @@ describe('WordSubmissionController', () => {
       matchedPendingClaim: true,
       score: 600,
       opponentScore: 100,
+      bonusPoints: 300,
       stars: 2,
     });
     expect(tracker.word).toBe('');
@@ -125,6 +129,7 @@ describe('WordSubmissionController', () => {
       word: 'DOG',
       tiles: [2],
       points: 300,
+      bonusPoints: 0,
       you: 50,
       opponent: 300,
       stars: 1,
@@ -132,6 +137,7 @@ describe('WordSubmissionController', () => {
 
     const result = controller.handleClaimed(message);
     expect(result.items.map((item) => item.seq)).toEqual([2]);
+    expect(result.bonusPoints).toBe(0);
     expect(tracker.word).toBe('ct');
     expect(controller.score).toBe(50);
   });

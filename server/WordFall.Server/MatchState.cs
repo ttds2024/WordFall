@@ -14,7 +14,7 @@ public enum Rejection
     Full,
 }
 
-public readonly record struct WordResult(Rejection Rejection, string Word = "", int[]? Tiles = null, int Points = 0);
+public readonly record struct WordResult(Rejection Rejection, string Word = "", int[]? Tiles = null, int Points = 0, int BonusPoints = 0);
 
 /// <summary>
 /// The rules of an online round, with nothing about sockets or clocks: both players get the same
@@ -127,6 +127,6 @@ public sealed class MatchState(uint seed, string lang, WordList words)
         claimed.UnionWith(seqs);
         Stars[seat] -= stars;
         Scores[seat] += points;
-        return new(Rejection.None, normal, seqs, points);
+        return new(Rejection.None, normal, seqs, points, bonus);
     }
 }

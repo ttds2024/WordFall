@@ -38,6 +38,7 @@ describe('OnlineGameMessageController', () => {
       word: 'CAT',
       tiles: [1, 2, 3],
       points: 10,
+      bonusPoints: 0,
       you: 10,
       opponent: 0,
       stars: 1,

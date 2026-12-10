@@ -12,6 +12,7 @@ export interface ServerWordClaim {
   word: string;
   tiles: number[];
   points: number;
+  bonusPoints: number;
   you: number;
   opponent: number;
   stars: number;
@@ -27,7 +28,7 @@ export type WordSubmissionOutcome<T> =
   | { type: 'ignored' }
   | { type: 'invalid'; reason: Exclude<WordStatus, 'empty' | 'valid'> }
   | { type: 'claim'; claim: WordClaim }
-  | { type: 'scored'; word: string; items: T[]; points: number; multiplier: number; score: number };
+  | { type: 'scored'; word: string; items: T[]; basePoints: number; bonusPoints: number; points: number; multiplier: number; score: number };
 
 export interface ClaimedWordResolution<T> {
   by: 'you' | 'opponent';
@@ -36,6 +37,7 @@ export interface ClaimedWordResolution<T> {
   score: number;
   opponentScore: number;
   points: number;
+  bonusPoints: number;
   stars: number;
 }
 
@@ -105,9 +107,9 @@ export class WordSubmissionController<
     const multiplier = wordMultiplier(result.items);
     const basePoints = scoreWord(result.word) * multiplier;
     const firstOfLength = !this.bonusLengths.has(result.word.length);
-    const bonus = firstOfLength ? result.word.length * 100 : 0;
+    const bonusPoints = firstOfLength ? result.word.length * 100 : 0;
     if (firstOfLength) this.bonusLengths.add(result.word.length);
-    const points = basePoints + bonus;
+    const points = basePoints + bonusPoints;
     this.totalScore += points;
     this.scoredWords.push({ word: result.word, multiplier });
 
@@ -115,6 +117,8 @@ export class WordSubmissionController<
       type: 'scored',
       word: result.word,
       items: result.items,
+      basePoints,
+      bonusPoints,
       points,
       multiplier,
       score: this.totalScore,
@@ -147,6 +151,7 @@ export class WordSubmissionController<
       score: message.you,
       opponentScore: message.opponent,
       points: message.points,
+      bonusPoints: message.bonusPoints,
       stars: message.stars,
     };
   }
