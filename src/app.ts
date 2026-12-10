@@ -1,9 +1,7 @@
 import { setupAuth } from './auth/ui';
 import { getPlayerId } from './net/player-id';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
-import { setupDailyLeaderboard } from './presentation/daily-leaderboard-dialog';
 import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
-import { serverUrl } from './net/match';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
 import { OnlineLobbyController } from './application/online-lobby-controller';
@@ -100,7 +98,6 @@ export function startApp(
   const sounds = new Sounds();
   sounds.enabled = settings.sound;
   const auth = setupAuth(() => settings.lang, vkPlayerName);
-  const dailyLeaderboard = setupDailyLeaderboard(() => settings.lang);
   const leaderboard = setupLeaderboard(
     () => settings.lang,
     () => auth.playerId() ?? getPlayerId(),
@@ -596,7 +593,6 @@ export function startApp(
   function translate(): void {
     hud.translate(settings.lang, () => auth.render());
     leaderboard.render();
-    dailyLeaderboard.render();
   }
 
   const dictionaryLoader = new DictionaryLoader(fetchDictionary);
@@ -639,8 +635,8 @@ export function startApp(
   });
   ui.menuClose.addEventListener('click', resumeRound);
   ui.playTimed.addEventListener('click', () => startRound('solo'));
-  ui.playDaily.hidden = !serverUrl();
-  ui.playDaily.addEventListener('click', () => void startDailyChallenge());
+  // Daily Challenge and its ranking are temporarily hidden while the MVP is being completed.
+  ui.playDaily.hidden = true;
   ui.playBot.addEventListener('click', () => startRound('bot'));
   ui.playOnline.hidden = !online.available;
   ui.playOnline.addEventListener('click', openOnline);
