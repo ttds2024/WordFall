@@ -1,5 +1,5 @@
 import { ROUND_MS } from '../core/round';
-import titlePumpkinUrl from '../images/title-pumpkin.svg';
+import titlePumpkinUrl from '../images/pumpkin-big.svg';
 import { JOKER } from '../core/word';
 import type { WordStatus } from '../core/word-tracker';
 import { t, type Language, type StringKey } from '../i18n';
