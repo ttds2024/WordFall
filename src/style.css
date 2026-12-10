@@ -937,6 +937,32 @@ dialog .primary {
   color: var(--green);
 }
 
+.leaderboard-own-position {
+  padding: 10px 8px 6px;
+  border: 2px solid var(--yellow);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.leaderboard-own-position[hidden] {
+  display: none;
+}
+
+.leaderboard-own-position h3 {
+  margin: 0 0 6px;
+  color: var(--yellow);
+  font-size: 13px;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.leaderboard-own-row {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* The result window: the title, the score (and the bot's), then Play again and Menu. */
 .result {
   text-align: center;
