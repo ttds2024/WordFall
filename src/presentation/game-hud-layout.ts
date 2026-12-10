@@ -14,6 +14,7 @@ export function setupGameHudLayout(): void {
   const youScore = document.querySelector<HTMLElement>('#vs-you-score');
   const botScore = document.querySelector<HTMLElement>('#vs-bot-score');
   const jokerSlot = document.querySelector<HTMLElement>('#joker-slot');
+  const shieldSlot = document.querySelector<HTMLElement>('#shield-slot');
   const scannerSlot = document.querySelector<HTMLElement>('#scanner-slot');
   const badDefuserSlot = document.querySelector<HTMLElement>('#bad-defuser-slot');
   const menuButton = document.querySelector<HTMLButtonElement>('#menu-button');
@@ -32,6 +33,7 @@ export function setupGameHudLayout(): void {
     !youScore ||
     !botScore ||
     !jokerSlot ||
+    !shieldSlot ||
     !scannerSlot ||
     !badDefuserSlot ||
     !menuButton ||
@@ -309,6 +311,54 @@ export function setupGameHudLayout(): void {
       padding: 4px;
       border-radius: 11px;
     }
+    .powerup-slot .shield-counter {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 42px;
+      min-width: 42px;
+      height: 38px;
+      gap: 5px;
+      padding: 4px 7px 4px 27px;
+      border: 0;
+      border-radius: 11px;
+      background: transparent;
+      color: #7dffbe;
+      box-shadow: none;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .powerup-slot .shield-icon {
+      position: absolute;
+      left: 5px;
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .powerup-slot .shield-counter.empty {
+      color: var(--muted);
+      opacity: .65;
+    }
+    .powerup-slot .shield-counter b {
+      font-size: clamp(12px, 1.15vw, 16px);
+      white-space: nowrap;
+    }
+    .powerup-slot .shield-counter b::before { content: 'x'; }
+    .powerup-slot .bad-defuser-counter {
+      position: relative;
+      inset: auto;
+      width: 42px;
+      min-width: 42px;
+      height: 38px;
+      padding: 4px;
+      border-radius: 11px;
+    }
     .powerup-slot .menu-button {
       display: flex;
       align-items: center;
@@ -533,6 +583,7 @@ export function setupGameHudLayout(): void {
         font-size: 12px;
         line-height: 1;
       }
+      .powerup-slot .shield-counter,
       .powerup-slot .icon-button,
       .powerup-slot .joker-button,
       .powerup-slot .scanner-button,
@@ -543,6 +594,22 @@ export function setupGameHudLayout(): void {
       }
       .powerup-slot .menu-button svg,
       .powerup-slot .scanner-button svg { width: clamp(19px, 5vw, 24px); height: clamp(19px, 5vw, 24px); }
+      .powerup-slot .shield-icon { width: clamp(17px, 4.5vw, 21px); height: clamp(17px, 4.5vw, 21px); }
+      .powerup-slot .shield-counter { padding: 0; }
+      .powerup-slot .shield-counter b {
+        position: absolute;
+        right: -5px;
+        bottom: -5px;
+        min-width: 15px;
+        height: 15px;
+        padding: 0 3px;
+        border-radius: 8px;
+        background: #39c99b;
+        color: #10251f;
+        font-size: 10px;
+        line-height: 15px;
+      }
+      .powerup-slot .shield-counter b::before { content: none; }
       .powerup-slot .joker-star { width: clamp(16px, 4.5vw, 19px); height: clamp(16px, 4.5vw, 19px); }
       .powerup-slot .bad-defuser-icon { width: clamp(17px, 4.5vw, 21px); height: clamp(17px, 4.5vw, 21px); }
       .hud .word-box {
