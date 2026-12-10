@@ -13,6 +13,7 @@ class MemoryStorage {
 
 const defaults: Settings = {
   lang: 'en',
+  gameLanguage: 'ru',
   sound: true,
   theme: 'halloween',
 };
@@ -23,8 +24,20 @@ describe('settings', () => {
     saveSettings({ lang: 'ru', sound: false, theme: '8bit' }, storage);
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
+      gameLanguage: 'ru',
       sound: false,
       theme: '8bit',
+    });
+  });
+
+  it('persists the online game language independently from the interface language', () => {
+    const storage = new MemoryStorage() as unknown as Storage;
+    saveSettings({ lang: 'ru', gameLanguage: 'en', sound: true, theme: 'halloween' }, storage);
+    expect(loadSettings(defaults, storage)).toEqual({
+      lang: 'ru',
+      gameLanguage: 'en',
+      sound: true,
+      theme: 'halloween',
     });
   });
 
@@ -36,6 +49,7 @@ describe('settings', () => {
     );
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
+      gameLanguage: 'ru',
       sound: true,
       theme: 'halloween',
     });

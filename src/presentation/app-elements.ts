@@ -29,6 +29,7 @@ export function getAppElements() {
     onlineCreate: element<HTMLButtonElement>('#online-create'),
     onlineJoin: element<HTMLButtonElement>('#online-join'),
     onlineCode: element<HTMLInputElement>('#online-code'),
+    onlineLanguage: element<HTMLSelectElement>('#online-language'),
     onlineStatus: element('#online-status'),
     onlineRoom: element('#online-room'),
     fieldWrap: element('.field-wrap'),

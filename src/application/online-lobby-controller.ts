@@ -6,13 +6,15 @@ export interface OnlineLobbyElements {
   dialog: HTMLDialogElement;
   choose: HTMLElement;
   code: HTMLInputElement;
+  language: HTMLSelectElement;
   status: HTMLElement;
   room: HTMLElement;
 }
 
 export interface OnlineLobbyOptions {
   elements: OnlineLobbyElements;
-  language: () => Language;
+  uiLanguage: () => Language;
+  gameLanguage: () => Language;
   playerName: () => string;
   playerId: () => string;
   sessionToken: () => string | undefined;
@@ -41,13 +43,14 @@ export class OnlineLobbyController {
     this.leave();
     this.showLobby('');
     this.options.elements.code.value = '';
+    this.options.elements.language.value = this.options.gameLanguage();
     this.options.elements.dialog.showModal();
   }
 
   connect(): void {
     this.leave();
     if (!this.url) return;
-    this.showLobby(t(this.options.language(), 'connecting'), false);
+    this.showLobby(t(this.options.uiLanguage(), 'connecting'), false);
 
     const connectionRef: { current?: MatchConnection } = {};
     const connection = new MatchConnection(this.url, {
@@ -69,7 +72,7 @@ export class OnlineLobbyController {
     this.connect();
     this.send({
       type: 'quick',
-      lang: this.options.language(),
+      lang: this.options.gameLanguage(),
       name: this.options.playerName(),
       playerId: this.options.playerId(),
       sessionToken: this.options.sessionToken(),
@@ -81,7 +84,7 @@ export class OnlineLobbyController {
     this.connect();
     this.send({
       type: 'create',
-      lang: this.options.language(),
+      lang: this.options.gameLanguage(),
       name: this.options.playerName(),
       playerId: this.options.playerId(),
       sessionToken: this.options.sessionToken(),
@@ -91,7 +94,7 @@ export class OnlineLobbyController {
   async joinRoom(): Promise<void> {
     const code = normalizeCode(this.options.elements.code.value);
     if (!ROOM_CODE.test(code)) {
-      this.showLobby(t(this.options.language(), 'noRoom'));
+      this.showLobby(t(this.options.uiLanguage(), 'noRoom'));
       return;
     }
     await this.options.identityReady();
@@ -99,7 +102,7 @@ export class OnlineLobbyController {
     this.send({
       type: 'join',
       code,
-      lang: this.options.language(),
+      lang: this.options.gameLanguage(),
       name: this.options.playerName(),
       playerId: this.options.playerId(),
       sessionToken: this.options.sessionToken(),

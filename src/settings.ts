@@ -15,6 +15,8 @@ function readTheme(value: unknown): Theme | undefined {
 
 export interface Settings {
   lang: Language;
+  /** Language used for online matches, independent of the interface language. */
+  gameLanguage?: Language;
   /** Sound effects on or off. */
   sound: boolean;
   theme: Theme;
@@ -28,11 +30,15 @@ export function loadSettings(defaults: Settings, storage: Storage | undefined): 
     const saved = JSON.parse(storage?.getItem(KEY) ?? '{}') as Partial<Settings>;
     return {
       lang: saved.lang === 'en' || saved.lang === 'ru' ? saved.lang : defaults.lang,
+      gameLanguage:
+        saved.gameLanguage === 'en' || saved.gameLanguage === 'ru'
+          ? saved.gameLanguage
+          : (defaults.gameLanguage ?? 'ru'),
       sound: typeof saved.sound === 'boolean' ? saved.sound : defaults.sound,
       theme: readTheme(saved.theme) ?? defaults.theme,
     };
   } catch {
-    return { ...defaults };
+    return { ...defaults, gameLanguage: defaults.gameLanguage ?? 'ru' };
   }
 }
 

@@ -29,7 +29,7 @@ import { Game } from './game/game';
 import type { ServerMessage } from './net/protocol';
 import { bumpScore, floatPosition, pointsText, showScoreFloat } from './score-float';
 import type { Tile } from './game/physics';
-import { loadSettings, type Settings } from './settings';
+import { loadSettings, saveSettings, type Settings } from './settings';
 import { Sounds } from './sound';
 import { t, type Language } from './i18n';
 import badUrl from './images/bad.png';
@@ -125,10 +125,12 @@ export function startApp(
       dialog: ui.online,
       choose: ui.onlineChoose,
       code: ui.onlineCode,
+      language: ui.onlineLanguage,
       status: ui.onlineStatus,
       room: ui.onlineRoom,
     },
-    language: () => settings.lang,
+    uiLanguage: () => settings.lang,
+    gameLanguage: () => settings.gameLanguage ?? 'ru',
     playerName: () => vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player'),
     playerId: () => auth.playerId() ?? getPlayerId(),
     sessionToken: auth.sessionToken,
@@ -154,7 +156,7 @@ export function startApp(
       onlineRivalName = message.opponent || t(settings.lang, 'opponent');
       if (ui.online.open) ui.online.close('started');
       resultDialog.close();
-      startRound('pvp', { seed: message.seed, delay: 0 });
+      startRound('pvp', { seed: message.seed, delay: 0, language: message.lang });
       jokers = message.stars;
       render();
     },
@@ -620,8 +622,11 @@ export function startApp(
 
   const dictionaryLoader = new DictionaryLoader(fetchDictionary);
 
-  async function loadWords(): Promise<void> {
-    await dictionaryLoader.load(settings.lang, (state, loaded) => {
+  let dictionaryLanguage: Language = settings.lang;
+
+  async function loadWords(language: Language = settings.lang): Promise<void> {
+    await dictionaryLoader.load(language, (state, loaded) => {
+      dictionaryLanguage = language;
       dictionaryState = state;
       dictionary = loaded;
       tracker.setDictionary(loaded);
@@ -685,9 +690,30 @@ export function startApp(
   ui.playBot.addEventListener('click', () => startRound('bot'));
   ui.playOnline.hidden = !online.available;
   ui.playOnline.addEventListener('click', openOnline);
-  ui.onlineQuick.addEventListener('click', () => online.quickMatch());
-  ui.onlineCreate.addEventListener('click', () => online.createRoom());
-  ui.onlineJoin.addEventListener('click', () => online.joinRoom());
+  async function startOnlineAction(action: () => Promise<void>): Promise<void> {
+    const language = settings.gameLanguage ?? 'ru';
+    ui.onlineLanguage.disabled = true;
+    try {
+      if (dictionaryLanguage !== language || dictionaryState !== 'ready') {
+        await loadWords(language);
+      }
+      if (dictionaryState !== 'ready' || !dictionary) {
+        showToast(t(settings.lang, dictionaryState === 'missing' ? 'noDictionary' : 'loadFailed'), 'bad');
+        return;
+      }
+      await action();
+    } finally {
+      ui.onlineLanguage.disabled = false;
+    }
+  }
+
+  ui.onlineLanguage.addEventListener('change', () => {
+    settings.gameLanguage = ui.onlineLanguage.value as Language;
+    saveSettings(settings, storage);
+  });
+  ui.onlineQuick.addEventListener('click', () => void startOnlineAction(() => online.quickMatch()));
+  ui.onlineCreate.addEventListener('click', () => void startOnlineAction(() => online.createRoom()));
+  ui.onlineJoin.addEventListener('click', () => void startOnlineAction(() => online.joinRoom()));
   ui.onlineCode.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();

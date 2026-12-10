@@ -23,6 +23,7 @@ public sealed class MultiplayerTests : IAsyncLifetime
         seqs = tiles.Select(t => t.Seq).ToArray();
         word = string.Concat(tiles.Select(t => t.Spec.Letter)).ToLowerInvariant();
         File.WriteAllText(Path.Combine(dataPath, "words_en.txt"), word + "\n");
+        File.WriteAllText(Path.Combine(dataPath, "words_ru.txt"), "слово\n");
         factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Multiplayer:DataPath", dataPath);
@@ -138,6 +139,32 @@ public sealed class MultiplayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task QuickMatchQueuesAreSeparatedByGameLanguage()
+    {
+        using var englishOne = await Connect();
+        using var russianOne = await Connect();
+        using var englishTwo = await Connect();
+        using var russianTwo = await Connect();
+
+        await Send(englishOne, new { type = "quick", lang = "en", name = "English one" });
+        await Expect(englishOne, "waiting");
+        await Send(russianOne, new { type = "quick", lang = "ru", name = "Russian one" });
+        await Expect(russianOne, "waiting");
+
+        await Send(englishTwo, new { type = "quick", lang = "en", name = "English two" });
+        var englishStartOne = await Expect(englishOne, "start");
+        var englishStartTwo = await Expect(englishTwo, "start");
+        Assert.Equal("en", englishStartOne.GetProperty("lang").GetString());
+        Assert.Equal("en", englishStartTwo.GetProperty("lang").GetString());
+
+        await Send(russianTwo, new { type = "quick", lang = "ru", name = "Russian two" });
+        var russianStartOne = await Expect(russianOne, "start");
+        var russianStartTwo = await Expect(russianTwo, "start");
+        Assert.Equal("ru", russianStartOne.GetProperty("lang").GetString());
+        Assert.Equal("ru", russianStartTwo.GetProperty("lang").GetString());
+    }
+
+    [Fact]
     public async Task FriendsMeetInAPrivateRoom()
     {
         using var host = await Connect();
@@ -158,10 +185,10 @@ public sealed class MultiplayerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RefusesLanguagesWithoutAWordList()
+    public async Task RefusesUnsupportedLanguages()
     {
         using var player = await Connect();
-        await Send(player, new { type = "quick", lang = "ru", name = "P" });
+        await Send(player, new { type = "quick", lang = "de", name = "P" });
         Assert.Equal("badRequest", (await Expect(player, "error")).GetProperty("reason").GetString());
         await Send(player, new { nonsense = true });
         await Expect(player, "error");
