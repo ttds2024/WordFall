@@ -87,12 +87,14 @@ export class GameHud {
     this.elements.jokerButton.setAttribute('aria-label', `${t(lang, 'useJoker')}: ${left}`);
   }
 
-  renderShields(count: number): void {
+  renderShields(count: number, lang: Language): void {
     this.elements.shieldCount.textContent = String(count);
     this.elements.shieldCounter.classList.toggle('empty', count === 0);
     this.elements.shieldCounter.setAttribute(
       'aria-label',
-      count === 0 ? 'Shield: 0 charges' : `Shield: ${count} charges; protects selected letters from the next bomb blast`,
+      lang === 'ru'
+        ? `Щит: ${count}; защищает выбранные буквы от взрыва`
+        : `Shield: ${count}; protects selected letters from a bomb blast`,
     );
   }
 
