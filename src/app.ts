@@ -149,7 +149,11 @@ export function startApp(
       online.showLobby(
         t(
           settings.lang,
-          reason === 'noRoom' ? 'noRoom' : reason === 'language' ? 'roomLanguage' : 'offline',
+          reason === 'noRoom'
+            ? 'noRoom'
+            : reason === 'language'
+              ? 'roomLanguage'
+              : 'offline',
         ),
       );
     },
@@ -296,7 +300,9 @@ export function startApp(
     opponentName: () => onlineRivalName,
     setMode(kind, opponentName) {
       document.getElementById('app')!.dataset.mode = kind;
-      ui.vsBotLabel.textContent = versusPlayer(kind) ? opponentName : t(settings.lang, 'bot');
+      ui.vsBotLabel.textContent = versusPlayer(kind)
+        ? opponentName
+        : t(settings.lang, 'bot');
       ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
       const avatar = vkPlayerAvatar();
       ui.vsAvatarImage.hidden = !avatar;
@@ -435,7 +441,12 @@ export function startApp(
 
   /** A bomb tap consumes one anti-bomb charge and removes that bomb from the field. */
   function defuseBomb(tile: Tile): void {
-    if (bombDefusers <= 0 || !roundController.round || wordSubmission.pending !== undefined) return;
+    if (
+      bombDefusers <= 0 ||
+      !roundController.round ||
+      wordSubmission.pending !== undefined
+    )
+      return;
     bombDefusers--;
     game.removeTiles([tile]);
     sounds.play('clicked');
@@ -578,7 +589,10 @@ export function startApp(
       );
     }
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
-    hud.renderScanner(activeRound?.kind === 'bot' || activeRound?.kind === 'pvp', settings.lang);
+    hud.renderScanner(
+      activeRound?.kind === 'bot' || activeRound?.kind === 'pvp',
+      settings.lang,
+    );
     hud.renderBombDefusers(bombDefusers);
     sendPicks();
   }
@@ -636,7 +650,9 @@ export function startApp(
     }
     if (game.scanOpponent(targets)) {
       const word = targets.map((tile) => tile.letter).join('').toLocaleUpperCase();
-      const message = `${settings.lang === 'ru' ? 'Слово противника' : 'Opponent word'}: ${word}`;
+      const message = `${
+        settings.lang === 'ru' ? 'Слово противника' : 'Opponent word'
+      }: ${word}`;
       showToast(message, 'good');
       sounds.play('clicked');
       bumpScore(ui.scannerButton);
