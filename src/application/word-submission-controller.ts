@@ -57,6 +57,7 @@ export class WordSubmissionController<
 > {
   private totalScore = 0;
   private readonly scoredWords: ScoredWord[] = [];
+  private readonly bonusLengths = new Set<number>();
   private pendingClaimId: number | undefined;
   private nextClaimId = 0;
 
@@ -102,7 +103,11 @@ export class WordSubmissionController<
     if (!result.ok) return { type: 'invalid', reason: result.reason };
 
     const multiplier = wordMultiplier(result.items);
-    const points = scoreWord(result.word) * multiplier;
+    const basePoints = scoreWord(result.word) * multiplier;
+    const firstOfLength = !this.bonusLengths.has(result.word.length);
+    const bonus = firstOfLength ? result.word.length * 100 : 0;
+    if (firstOfLength) this.bonusLengths.add(result.word.length);
+    const points = basePoints + bonus;
     this.totalScore += points;
     this.scoredWords.push({ word: result.word, multiplier });
 
@@ -164,6 +169,7 @@ export class WordSubmissionController<
   reset(): void {
     this.totalScore = 0;
     this.scoredWords.length = 0;
+    this.bonusLengths.clear();
     this.pendingClaimId = undefined;
     this.tracker.reset();
   }
