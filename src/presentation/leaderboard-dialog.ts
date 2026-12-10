@@ -71,6 +71,7 @@ export function setupLeaderboard(
   }
 
   function renderTabs(): void {
+    ownHeading.textContent = selectedLanguage === 'ru' ? 'Ваше место' : 'Your position';
     for (const tab of LANGUAGE_TABS) {
       tabButtons.get(tab.language)?.setAttribute(
         'aria-pressed',
