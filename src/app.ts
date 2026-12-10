@@ -480,7 +480,17 @@ export function startApp(
       ui.fieldWrap.clientHeight,
     );
     game.removeTiles(tiles);
-    showScoreFloat(ui.fieldWrap, at, pointsText(outcome.points), outcome.word);
+    showScoreFloat(ui.fieldWrap, at, pointsText(outcome.basePoints), outcome.word);
+    if (outcome.bonusPoints > 0) {
+      showScoreFloat(
+        ui.fieldWrap,
+        { x: at.x, y: Math.max(45, at.y - 55) },
+        pointsText(outcome.bonusPoints),
+        settings.lang === 'ru'
+          ? `БОНУС · ПЕРВОЕ СЛОВО ДЛИНЫ ${outcome.word.length}`
+          : `BONUS · FIRST ${outcome.word.length}-LETTER WORD`,
+      );
+    }
     sounds.play('success');
     bumpScore(ui.vsYouScore);
     render();
@@ -527,7 +537,17 @@ export function startApp(
       for (const item of resolution.items) {
         if (isTile(item)) item.selected = false;
       }
-      showScoreFloat(ui.fieldWrap, at, pointsText(message.points), word);
+      showScoreFloat(ui.fieldWrap, at, pointsText(message.points - resolution.bonusPoints), word);
+      if (resolution.bonusPoints > 0) {
+        showScoreFloat(
+          ui.fieldWrap,
+          { x: at.x, y: Math.max(45, at.y - 55) },
+          pointsText(resolution.bonusPoints),
+          settings.lang === 'ru'
+            ? `БОНУС · ПЕРВОЕ СЛОВО ДЛИНЫ ${word.length}`
+            : `BONUS · FIRST ${word.length}-LETTER WORD`,
+        );
+      }
       sounds.play('success');
       bumpScore(ui.vsYouScore);
     } else {
@@ -541,6 +561,17 @@ export function startApp(
         word,
         'bot',
       );
+      if (resolution.bonusPoints > 0) {
+        showScoreFloat(
+          ui.fieldWrap,
+          { x: at.x, y: Math.max(45, at.y - 55) },
+          pointsText(resolution.bonusPoints),
+          settings.lang === 'ru'
+            ? `БОНУС · ПЕРВОЕ СЛОВО ДЛИНЫ ${word.length}`
+            : `BONUS · FIRST ${word.length}-LETTER WORD`,
+          'bot',
+        );
+      }
       bumpScore(ui.vsBotScore);
     }
     game.removeTiles(tiles);
