@@ -302,6 +302,15 @@ export function setupGameHudLayout(): void {
     .powerup-slot .icon-button,
     .powerup-slot .joker-button,
     .powerup-slot .scanner-button,
+    .powerup-slot .bad-defuser-counter {
+      position: relative;
+      inset: auto;
+      width: 42px;
+      min-width: 42px;
+      height: 38px;
+      padding: 4px;
+      border-radius: 11px;
+    }
     .powerup-slot .shield-counter {
       position: relative;
       display: flex;
