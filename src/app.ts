@@ -627,20 +627,17 @@ export function startApp(
             .filter((tile): tile is Tile => tile !== undefined)
         : [...botController.selectedTiles];
     if (targets.length === 0) {
-      showToast(
+      const message =
         settings.lang === 'ru'
           ? 'Противник пока не собирает слово'
-          : 'Opponent is not selecting a word',
-        'bad',
-      );
+          : 'Opponent is not selecting a word';
+      showToast(message, 'bad');
       return;
     }
     if (game.scanOpponent(targets)) {
       const word = targets.map((tile) => tile.letter).join('').toLocaleUpperCase();
-      showToast(
-        `${settings.lang === 'ru' ? 'Слово противника' : 'Opponent word'}: ${word}`,
-        'good',
-      );
+      const message = `${settings.lang === 'ru' ? 'Слово противника' : 'Opponent word'}: ${word}`;
+      showToast(message, 'good');
       sounds.play('clicked');
       bumpScore(ui.scannerButton);
     }
