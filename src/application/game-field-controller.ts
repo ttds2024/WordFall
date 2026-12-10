@@ -8,6 +8,7 @@ export interface GameFieldActions {
   isInWord(tile: Tile): boolean;
   addToWord(tile: Tile): void;
   removeFromWord(tiles: readonly Tile[]): void;
+  protectFromExplosion(tiles: readonly Tile[]): readonly Tile[];
   removeFromField(tile: Tile): void;
   submitWord(): void;
   clearWord(): void;
@@ -57,7 +58,8 @@ export class GameFieldController implements GameHandlers {
   }
 
   onExplode(destroyed: Tile[]): void {
-    this.actions.removeFromWord(destroyed);
+    const protectedTiles = new Set(this.actions.protectFromExplosion(destroyed));
+    this.actions.removeFromWord(destroyed.filter((tile) => !protectedTiles.has(tile)));
     this.actions.render();
   }
 
