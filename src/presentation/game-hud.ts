@@ -1,4 +1,5 @@
 import { ROUND_MS } from '../core/round';
+import titlePumpkinUrl from '../images/title-pumpkin.svg';
 import { JOKER } from '../core/word';
 import type { WordStatus } from '../core/word-tracker';
 import { t, type Language, type StringKey } from '../i18n';
@@ -43,6 +44,7 @@ export interface GameHudElements {
   menuClose: HTMLButtonElement;
   onlineCode: HTMLInputElement;
   langRu: HTMLOptionElement;
+  menuTitle: HTMLElement;
 }
 
 export interface WordDisplayState {
@@ -127,6 +129,7 @@ export class GameHud {
     document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
       el.textContent = t(lang, el.dataset.i18n as StringKey);
     });
+    this.renderGameTitle(lang);
     document.querySelectorAll<HTMLElement>('.powerup-label').forEach((el) => {
       el.textContent =
         lang === 'ru' ? (el.dataset.ru ?? el.textContent) : (el.dataset.en ?? el.textContent);
@@ -138,6 +141,26 @@ export class GameHud {
       ? 'Русский'
       : `Русский (${t(lang, 'noDictionary')})`;
     renderAuth();
+  }
+
+  private renderGameTitle(lang: Language): void {
+    const title = t(lang, 'title');
+    const fragment = document.createDocumentFragment();
+    for (const character of title) {
+      if (character.toLowerCase() === 'o' || character.toLowerCase() === 'о') {
+        const pumpkin = document.createElement('img');
+        pumpkin.className = 'menu-title-pumpkin';
+        pumpkin.src = titlePumpkinUrl;
+        pumpkin.alt = '';
+        pumpkin.setAttribute('aria-hidden', 'true');
+        pumpkin.draggable = false;
+        fragment.append(pumpkin);
+      } else {
+        fragment.append(document.createTextNode(character));
+      }
+    }
+    this.elements.menuTitle.replaceChildren(fragment);
+    this.elements.menuTitle.setAttribute('aria-label', title);
   }
 
   applyTheme(theme: Theme, applyGameTheme: (theme: Theme) => void): void {
