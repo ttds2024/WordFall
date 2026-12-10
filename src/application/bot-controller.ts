@@ -22,6 +22,7 @@ export interface BotControllerHandlers {
  */
 export class BotController {
   private clock: BotClock | undefined;
+  private readonly bonusLengths = new Set<number>();
   private attempt:
     { tiles: Tile[]; correct: boolean; word: string; remainingMs: number } | undefined;
 
@@ -39,6 +40,7 @@ export class BotController {
 
   start(enabled: boolean): void {
     this.stop();
+    this.bonusLengths.clear();
     if (enabled) this.clock = new BotClock();
   }
 
@@ -119,7 +121,11 @@ export class BotController {
     if (!attempt.tiles.every((tile) => currentTiles.includes(tile))) return;
 
     if (attempt.correct && !this.words.isUsed(attempt.word)) {
-      const points = scoreWord(attempt.word) * wordMultiplier(attempt.tiles);
+      const basePoints = scoreWord(attempt.word) * wordMultiplier(attempt.tiles);
+      const firstOfLength = !this.bonusLengths.has(attempt.word.length);
+      const bonus = firstOfLength ? attempt.word.length * 100 : 0;
+      if (firstOfLength) this.bonusLengths.add(attempt.word.length);
+      const points = basePoints + bonus;
       this.words.markUsed(attempt.word);
       this.handlers.onScore(attempt.tiles, attempt.word, points);
       this.game.removeTiles(attempt.tiles);
