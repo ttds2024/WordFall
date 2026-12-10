@@ -639,19 +639,20 @@ export function startApp(
             .filter((tile): tile is Tile => tile !== undefined)
         : [...botController.selectedTiles];
     if (targets.length === 0) {
-      const message =
+      showToast(
         settings.lang === 'ru'
           ? 'Противник пока не собирает слово'
-          : 'Opponent is not selecting a word';
-      showToast(message, 'bad');
+          : 'Opponent is not selecting a word',
+        'bad',
+      );
       return;
     }
     if (game.scanOpponent(targets)) {
       const word = targets.map((tile) => tile.letter).join('').toLocaleUpperCase();
-      const message = `${
-        settings.lang === 'ru' ? 'Слово противника' : 'Opponent word'
-      }: ${word}`;
-      showToast(message, 'good');
+      showToast(
+        `${settings.lang === 'ru' ? 'Слово противника' : 'Opponent word'}: ${word}`,
+        'good',
+      );
       sounds.play('clicked');
       bumpScore(ui.scannerButton);
     }
