@@ -222,6 +222,7 @@ public sealed class RatingStoreState
     public RatingStoreState() { }
     public Dictionary<string, RatingEntry> Players { get; set; } = new(StringComparer.Ordinal);
     public HashSet<string> CompletedMatches { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, Dictionary<string, RatingEntry>> LanguagePlayers { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, string> VkAccounts { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, string> SessionTokens { get; set; } = new(StringComparer.Ordinal);
 }
