@@ -112,9 +112,9 @@ public sealed class Match
                         break;
                     }
                     var tiles = result.Tiles ?? [];
-                    player.Send(new ClaimedMessage("you", message.Id, result.Word, tiles, result.Points,
+                    player.Send(new ClaimedMessage("you", message.Id, result.Word, tiles, result.Points, result.BonusPoints,
                         state.Scores[seat], state.Scores[1 - seat], state.Stars[seat]));
-                    other.Send(new ClaimedMessage("opponent", null, result.Word, tiles, result.Points,
+                    other.Send(new ClaimedMessage("opponent", null, result.Word, tiles, result.Points, result.BonusPoints,
                         state.Scores[1 - seat], state.Scores[seat], state.Stars[1 - seat]));
                     break;
 
