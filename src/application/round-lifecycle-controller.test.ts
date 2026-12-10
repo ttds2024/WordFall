@@ -54,6 +54,13 @@ describe('RoundLifecycleController', () => {
     ]);
   });
 
+  it('uses the server-selected language for an online round', () => {
+    const { controller, rounds, events } = setup();
+    controller.start('pvp', { seed: 7, delay: 0, language: 'ru' });
+    expect(rounds.round?.kind).toBe('pvp');
+    expect(events).toContain('game.reset:ru:7');
+  });
+
   it('pauses solo play and resumes it', () => {
     const { controller, rounds, events } = setup();
     controller.start('solo');
