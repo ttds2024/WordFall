@@ -88,9 +88,19 @@
             aria-label="Reveal opponent's selected letters"
             title="Reveal opponent's selected letters"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>
-              <path d="M4 12h16"/>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"
+              />
+              <path d="M4 12h16" />
             </svg>
           </button>
           <span
@@ -118,6 +128,17 @@
         <canvas id="field"></canvas>
         <div id="toast" class="toast" aria-live="polite"></div>
       </div>
+      <footer class="powerup-dock" aria-label="Power-ups">
+        <div id="joker-slot" class="powerup-slot">
+          <small class="powerup-label" data-en="JOKER" data-ru="ДЖОКЕР">JOKER</small>
+        </div>
+        <div id="scanner-slot" class="powerup-slot">
+          <small class="powerup-label" data-en="SCAN" data-ru="СКАН">SCAN</small>
+        </div>
+        <div id="bad-defuser-slot" class="powerup-slot">
+          <small class="powerup-label" data-en="ANTI-BOMB" data-ru="АНТИБОМБА">ANTI-BOMB</small>
+        </div>
+      </footer>
       <section id="menu" class="menu">
         <!-- Shown while a round is paused: closes the menu and resumes the game. -->
         <button id="menu-close" class="icon-button menu-close" type="button" hidden>

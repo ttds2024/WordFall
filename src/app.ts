@@ -146,12 +146,9 @@ export function startApp(
     room: (code) => online.showLobby(t(settings.lang, 'roomOpen'), false, code),
     error: (reason) => {
       leaveServer();
-      online.showLobby(
-        t(
-          settings.lang,
-          reason === 'noRoom' ? 'noRoom' : reason === 'language' ? 'roomLanguage' : 'offline',
-        ),
-      );
+      const errorKey =
+        reason === 'noRoom' ? 'noRoom' : reason === 'language' ? 'roomLanguage' : 'offline';
+      online.showLobby(t(settings.lang, errorKey));
     },
     start: (message) => {
       onlineRivalName = message.opponent || t(settings.lang, 'opponent');
@@ -435,7 +432,9 @@ export function startApp(
 
   /** A bomb tap consumes one anti-bomb charge and removes that bomb from the field. */
   function defuseBomb(tile: Tile): void {
-    if (bombDefusers <= 0 || !roundController.round || wordSubmission.pending !== undefined) return;
+    if (bombDefusers <= 0 || !roundController.round || wordSubmission.pending !== undefined) {
+      return;
+    }
     bombDefusers--;
     game.removeTiles([tile]);
     sounds.play('clicked');
@@ -628,14 +627,22 @@ export function startApp(
         : [...botController.selectedTiles];
     if (targets.length === 0) {
       showToast(
-        settings.lang === 'ru' ? 'Противник пока не собирает слово' : 'Opponent is not selecting a word',
+        settings.lang === 'ru'
+          ? 'Противник пока не собирает слово'
+          : 'Opponent is not selecting a word',
         'bad',
       );
       return;
     }
     if (game.scanOpponent(targets)) {
-      const word = targets.map((tile) => tile.letter).join('').toLocaleUpperCase();
-      showToast(`${settings.lang === 'ru' ? 'Слово противника' : 'Opponent word'}: ${word}`, 'good');
+      const word = targets
+        .map((tile) => tile.letter)
+        .join('')
+        .toLocaleUpperCase();
+      showToast(
+        `${settings.lang === 'ru' ? 'Слово противника' : 'Opponent word'}: ${word}`,
+        'good',
+      );
       sounds.play('clicked');
       bumpScore(ui.scannerButton);
     }
