@@ -85,7 +85,7 @@ const strings = {
     draws: 'draws',
   },
   ru: {
-    title: 'WordFall',
+    title: 'Словопад',
     settings: 'Настройки',
     done: 'Готово',
     language: 'Язык',
