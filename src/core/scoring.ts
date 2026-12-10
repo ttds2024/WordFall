@@ -9,6 +9,7 @@ export function scoreWord(word: string): number {
 }
 
 /** Double-score tiles are temporarily inactive; all words use the standard score. */
-export function wordMultiplier(_tiles: readonly { readonly kind: string }[]): number {
+export function wordMultiplier(tiles: readonly { readonly kind: string }[]): number {
+  void tiles;
   return 1;
 }
