@@ -58,7 +58,9 @@ public class MatchStateTests
         if (second.Spec.Letter is null || third.Spec.Letter is null) return;
         var claim = new int?[] { null, second.Seq, third.Seq };
         var result = state.ClaimWord(0, claim, first.Word, Late);
-        Assert.Equal(Rejection.None, result.Rejection);\n        Assert.Equal(first.Word.Length * 100, result.Points);\n        Assert.Equal(first.Word.Length * 100, state.Scores[1]);
+        Assert.Equal(Rejection.None, result.Rejection);
+        Assert.Equal(first.Word.Length * 100, result.Points);
+        Assert.Equal(first.Word.Length * 300, state.Scores[0]);
     }
 
     [Fact]
