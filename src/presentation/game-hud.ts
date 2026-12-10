@@ -33,6 +33,8 @@ export interface GameHudElements {
   status: HTMLElement;
   jokerCount: HTMLElement;
   jokerButton: HTMLButtonElement;
+  shieldCount: HTMLElement;
+  shieldCounter: HTMLElement;
   scannerButton: HTMLButtonElement;
   badDefuserCount: HTMLElement;
   vsYouScore: HTMLElement;
@@ -83,6 +85,15 @@ export class GameHud {
     this.elements.jokerButton.classList.toggle('empty', left === 0);
     this.elements.jokerButton.setAttribute('aria-pressed', String(inWord));
     this.elements.jokerButton.setAttribute('aria-label', `${t(lang, 'useJoker')}: ${left}`);
+  }
+
+  renderShields(count: number): void {
+    this.elements.shieldCount.textContent = String(count);
+    this.elements.shieldCounter.classList.toggle('empty', count === 0);
+    this.elements.shieldCounter.setAttribute(
+      'aria-label',
+      count === 0 ? 'Shield: 0 charges' : `Shield: ${count} charges; protects selected letters from the next bomb blast`,
+    );
   }
 
   renderScanner(enabled: boolean, lang: Language): void {
