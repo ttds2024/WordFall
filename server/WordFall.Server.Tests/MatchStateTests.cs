@@ -37,6 +37,7 @@ public class MatchStateTests
         var result = state.ClaimWord(0, AsClaim(seqs), word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
         var expected = 300 * (doubles == 0 ? 1 : doubles * 2) + 300;
+        Assert.Equal(300, result.BonusPoints);
         Assert.Equal(expected, result.Points);
         Assert.Equal(expected, state.Scores[0]);
         Assert.Equal(0, state.Scores[1]);
@@ -60,6 +61,7 @@ public class MatchStateTests
         var claim = new int?[] { null, second.Seq, third.Seq };
         var result = state.ClaimWord(0, claim, first.Word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
+        Assert.Equal(0, result.BonusPoints);
         Assert.Equal(first.Word.Length * 100, result.Points);
         Assert.Equal(firstResult.Points + first.Word.Length * 100, state.Scores[0]);
     }
