@@ -30,6 +30,17 @@ describe('settings', () => {
     });
   });
 
+  it('persists the online game language independently from the interface language', () => {
+    const storage = new MemoryStorage() as unknown as Storage;
+    saveSettings({ lang: 'ru', gameLanguage: 'en', sound: true, theme: 'halloween' }, storage);
+    expect(loadSettings(defaults, storage)).toEqual({
+      lang: 'ru',
+      gameLanguage: 'en',
+      sound: true,
+      theme: 'halloween',
+    });
+  });
+
   it('ignores removed and unknown settings', () => {
     const storage = new MemoryStorage() as unknown as Storage;
     storage.setItem(
