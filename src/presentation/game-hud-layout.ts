@@ -45,9 +45,7 @@ export function setupGameHudLayout(): void {
   scannerSlot.append(scanner);
   badDefuserSlot.append(badDefuser);
   menuSlot.append(menuButton);
-  // Keep the score values, but do not add visible text labels.
-  youScore.parentElement?.classList.add('vs-metric');
-  botScore.parentElement?.classList.add('vs-metric');
+  // Keep score values without adding visible text captions.
   you.setAttribute('aria-label', 'Your score and joker stock');
   bot.setAttribute('aria-label', 'Opponent score');
 
@@ -140,6 +138,7 @@ export function setupGameHudLayout(): void {
       color: var(--blue);
     }
     .hud .vs-metric-label { display: none; }
+    .hud .vs-seconds small { display: none; }
     .hud .scanner-button {
       display: flex;
       align-items: center;
