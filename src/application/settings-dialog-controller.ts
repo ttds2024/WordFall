@@ -1,5 +1,5 @@
 import type { Language } from '../i18n';
-import { saveSettings, type Difficulty, type Settings, type Theme } from '../settings';
+import { saveSettings, type Settings, type Theme } from '../settings';
 
 export interface SoundToggle {
   enabled: boolean;
@@ -24,7 +24,6 @@ export class SettingsDialogController {
     (form.elements.namedItem('lang') as HTMLSelectElement).value = settings.lang;
     (form.elements.namedItem('sound') as RadioNodeList).value = settings.sound ? 'on' : 'off';
     (form.elements.namedItem('theme') as RadioNodeList).value = settings.theme;
-    (form.elements.namedItem('difficulty') as RadioNodeList).value = settings.difficulty;
     dialog.showModal();
   };
 
@@ -35,8 +34,6 @@ export class SettingsDialogController {
     settings.sound = (form.elements.namedItem('sound') as RadioNodeList).value === 'on';
     sounds.enabled = settings.sound;
     settings.theme = (form.elements.namedItem('theme') as RadioNodeList).value as Theme;
-    settings.difficulty = (form.elements.namedItem('difficulty') as RadioNodeList)
-      .value as Difficulty;
     applyTheme();
 
     if (lang !== settings.lang) {
