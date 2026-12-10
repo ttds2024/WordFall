@@ -265,6 +265,13 @@
         <form method="dialog">
           <h2 data-i18n="playOnline"></h2>
           <div id="online-choose" class="online-choose">
+            <div class="field online-language-field">
+              <label class="field-label" for="online-language" data-i18n="onlineGameLanguage"></label>
+              <select id="online-language" name="gameLanguage">
+                <option value="ru">Русский (RU)</option>
+                <option value="en">English (EN)</option>
+              </select>
+            </div>
             <button id="online-quick" class="primary" type="button" data-i18n="quickMatch"></button>
             <button id="online-create" type="button" data-i18n="createRoom"></button>
             <div class="online-join">
