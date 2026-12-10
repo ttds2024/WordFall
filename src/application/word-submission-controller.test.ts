@@ -48,16 +48,16 @@ describe('WordSubmissionController', () => {
     expect(controller.score).toBe(900);
   });
 
-  it('adds the first-word-of-length bonus after applying the tile multiplier', () => {
+  it('adds the first-word-of-length bonus with double tiles temporarily inactive', () => {
     const { controller, tracker } = makeController();
     tracker.add({ letter: 'C', seq: 1, kind: 'double' });
     tracker.add({ letter: 'A', seq: 2, kind: 'letter' });
     tracker.add({ letter: 'T', seq: 3, kind: 'letter' });
 
-    expect(controller.submit()).toMatchObject({ type: 'scored', points: 900, multiplier: 2 });
+    expect(controller.submit()).toMatchObject({ type: 'scored', points: 600, multiplier: 1 });
     addWord(tracker, 'xyz');
     expect(controller.submit()).toEqual({ type: 'invalid', reason: 'unknown' });
-    expect(controller.score).toBe(900);
+    expect(controller.score).toBe(600);
     expect(controller.foundWords).toHaveLength(1);
   });
 
