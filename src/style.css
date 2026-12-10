@@ -775,6 +775,23 @@ dialog .primary {
   font-weight: 900;
   letter-spacing: 0.02em;
   color: var(--green);
+  white-space: nowrap;
+}
+
+.menu-title-pumpkin {
+  display: inline-block;
+  width: 0.88em;
+  height: 0.88em;
+  margin: 0 0.015em;
+  object-fit: contain;
+  vertical-align: -0.08em;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 28%));
+  user-select: none;
+  pointer-events: none;
+}
+
+:root[data-theme='8bit'] .menu-title-pumpkin {
+  image-rendering: pixelated;
 }
 
 /* Online play: quick match, a room for a friend, or joining one by its code. */
