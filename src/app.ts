@@ -33,7 +33,6 @@ import { loadSettings, type Settings } from './settings';
 import { Sounds } from './sound';
 import { t, type Language } from './i18n';
 import badUrl from './images/bad.png';
-import batUrl from './images/bat-svgrepo-com.svg';
 
 const TOAST_MS = 1400;
 /** A joker from the player's stock in the word being built; it is not a tile on the field. */
@@ -72,7 +71,6 @@ export function startApp(
 
   const ui = getAppElements();
   ui.badDefuserIcon.src = badUrl;
-  ui.scannerIcon.src = batUrl;
   setupGameHudLayout();
   const resultDialog = new ResultDialog(ui.resultDialog);
 
@@ -120,6 +118,7 @@ export function startApp(
   const roundResultController = new RoundResultController();
   // Online on a shared field: the other player's name and the picks last shown to the other player.
   let sentPicks = '';
+  let opponentPickSeqs: number[] = [];
 
   const online = new OnlineLobbyController({
     elements: {
@@ -147,12 +146,9 @@ export function startApp(
     room: (code) => online.showLobby(t(settings.lang, 'roomOpen'), false, code),
     error: (reason) => {
       leaveServer();
-      online.showLobby(
-        t(
-          settings.lang,
-          reason === 'noRoom' ? 'noRoom' : reason === 'language' ? 'roomLanguage' : 'offline',
-        ),
-      );
+      const errorKey =
+        reason === 'noRoom' ? 'noRoom' : reason === 'language' ? 'roomLanguage' : 'offline';
+      online.showLobby(t(settings.lang, errorKey));
     },
     start: (message) => {
       onlineRivalName = message.opponent || t(settings.lang, 'opponent');
@@ -163,6 +159,7 @@ export function startApp(
       render();
     },
     pick: (tiles) => {
+      opponentPickSeqs = [...tiles];
       const picked = new Set(tiles);
       for (const tile of game.tiles()) tile.bot = picked.has(tile.seq);
     },
@@ -251,14 +248,6 @@ export function startApp(
   });
   const game = new Game(ui.field, settings.lang, fieldController);
 
-  game.setBatEffect(
-    () => {
-      const kind = roundController.round?.kind;
-      return kind === 'bot' || kind === 'pvp';
-    },
-    () => tracker.items.filter(isTile),
-  );
-
   const botController = new BotController(
     game,
     () => dictionary,
@@ -315,6 +304,7 @@ export function startApp(
         .charAt(0)
         .toUpperCase();
       sentPicks = '';
+      opponentPickSeqs = [];
     },
     leaveServer,
     clearWord,
@@ -442,7 +432,9 @@ export function startApp(
 
   /** A bomb tap consumes one anti-bomb charge and removes that bomb from the field. */
   function defuseBomb(tile: Tile): void {
-    if (bombDefusers <= 0 || !roundController.round || wordSubmission.pending !== undefined) return;
+    if (bombDefusers <= 0 || !roundController.round || wordSubmission.pending !== undefined) {
+      return;
+    }
     bombDefusers--;
     game.removeTiles([tile]);
     sounds.play('clicked');
@@ -627,8 +619,30 @@ export function startApp(
   ui.scannerButton.addEventListener('click', () => {
     const kind = roundController.round?.kind;
     if (kind !== 'bot' && kind !== 'pvp') return;
-    const targets = game.tiles().filter((tile) => tile.bot);
+    const targets =
+      kind === 'pvp'
+        ? opponentPickSeqs
+            .map((seq) => game.tiles().find((tile) => tile.seq === seq))
+            .filter((tile): tile is Tile => tile !== undefined)
+        : [...botController.selectedTiles];
+    if (targets.length === 0) {
+      showToast(
+        settings.lang === 'ru'
+          ? 'Противник пока не собирает слово'
+          : 'Opponent is not selecting a word',
+        'bad',
+      );
+      return;
+    }
     if (game.scanOpponent(targets)) {
+      const word = targets
+        .map((tile) => tile.letter)
+        .join('')
+        .toLocaleUpperCase();
+      showToast(
+        `${settings.lang === 'ru' ? 'Слово противника' : 'Opponent word'}: ${word}`,
+        'good',
+      );
       sounds.play('clicked');
       bumpScore(ui.scannerButton);
     }

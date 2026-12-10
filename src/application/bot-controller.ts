@@ -32,6 +32,11 @@ export class BotController {
     private readonly handlers: BotControllerHandlers,
   ) {}
 
+  /** Tiles in the bot's word while it is thinking. */
+  get selectedTiles(): readonly Tile[] {
+    return this.attempt?.tiles ?? [];
+  }
+
   start(enabled: boolean): void {
     this.stop();
     if (enabled) this.clock = new BotClock();
