@@ -132,10 +132,14 @@ public sealed class MultiplayerTests : IAsyncLifetime
             "/leaderboard?language=en&playerId=11111111-1111-4111-8111-111111111111");
         Assert.True(leaderboardResponse.IsSuccessStatusCode);
         using var leaderboard = JsonDocument.Parse(await leaderboardResponse.Content.ReadAsStringAsync());
-        var aliceEntry = leaderboard.RootElement.EnumerateArray()
+        var leaderboardRoot = leaderboard.RootElement;
+        var aliceEntry = leaderboardRoot.GetProperty("entries").EnumerateArray()
             .Single(entry => entry.GetProperty("name").GetString() == "Alice");
         Assert.Equal(1516, aliceEntry.GetProperty("rating").GetInt32());
         Assert.True(aliceEntry.GetProperty("isYou").GetBoolean());
+        var ownPosition = leaderboardRoot.GetProperty("player");
+        Assert.Equal("Alice", ownPosition.GetProperty("name").GetString());
+        Assert.Equal(1, ownPosition.GetProperty("rank").GetInt32());
     }
 
     [Fact]
