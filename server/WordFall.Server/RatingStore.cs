@@ -86,10 +86,10 @@ public sealed class RatingStore
         lock (gate) return GetOrCreate(playerId, name);
     }
 
-    public IReadOnlyList<RatingEntry> GetLeaderboard(int limit = 50)
+    public IReadOnlyList<RatingEntry> GetLeaderboard(string language, int limit = 50)
     {
         lock (gate)
-            return state.Players.Values
+            return GetLanguagePlayers(language).Values
                 .OrderByDescending(p => p.Rating)
                 .ThenByDescending(p => p.Wins)
                 .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
@@ -99,6 +99,7 @@ public sealed class RatingStore
 
     /// <summary>Applies a match exactly once. winnerSeat is 0, 1, or -1 for a draw.</summary>
     public RatingUpdate RecordMatch(
+        string language,
         string matchId,
         string firstId, string firstName,
         string secondId, string secondName,
@@ -106,8 +107,13 @@ public sealed class RatingStore
     {
         lock (gate)
         {
-            var first = GetOrCreate(firstId, firstName);
-            var second = GetOrCreate(secondId, secondName);
+            // Keep the identity directory for authentication, but store Elo and match statistics
+            // in a separate ledger for each language.
+            GetOrCreate(firstId, firstName);
+            GetOrCreate(secondId, secondName);
+            var players = GetLanguagePlayers(language);
+            var first = GetOrCreate(players, firstId, firstName);
+            var second = GetOrCreate(players, secondId, secondName);
             if (string.Equals(firstId, secondId, StringComparison.Ordinal))
                 return new RatingUpdate(first, 0, second, 0);
             if (!state.CompletedMatches.Add(matchId))
@@ -135,11 +141,42 @@ public sealed class RatingStore
                 Losses = second.Losses + (winnerSeat == 0 ? 1 : 0),
                 Draws = second.Draws + (winnerSeat == -1 ? 1 : 0),
             };
-            state.Players[firstId] = first;
-            state.Players[secondId] = second;
+            players[firstId] = first;
+            players[secondId] = second;
             Save();
             return new RatingUpdate(first, firstDelta, second, -firstDelta);
         }
+    }
+
+    private Dictionary<string, RatingEntry> GetLanguagePlayers(string language)
+    {
+        if (!Tiles.IsLanguage(language))
+            throw new ArgumentException($"Unsupported rating language: {language}", nameof(language));
+
+        if (!state.LanguagePlayers.TryGetValue(language, out var players))
+        {
+            players = new Dictionary<string, RatingEntry>(StringComparer.Ordinal);
+            state.LanguagePlayers[language] = players;
+        }
+
+        return players;
+    }
+
+    private static RatingEntry GetOrCreate(
+        Dictionary<string, RatingEntry> players, string playerId, string name)
+    {
+        if (players.TryGetValue(playerId, out var existing))
+        {
+            if (existing.Name == name || string.IsNullOrWhiteSpace(name)) return existing;
+            var renamed = existing with { Name = name };
+            players[playerId] = renamed;
+            return renamed;
+        }
+
+        var created = new RatingEntry(playerId, string.IsNullOrWhiteSpace(name) ? "Player" : name,
+            InitialRating, 0, 0, 0);
+        players[playerId] = created;
+        return created;
     }
 
     private RatingEntry GetOrCreate(string playerId, string name)
