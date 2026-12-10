@@ -141,7 +141,7 @@ export function setupGameHudLayout(): void {
       box-shadow: none;
       cursor: pointer;
     }
-    .hud .scanner-button img {
+    .hud .scanner-button svg {
       display: block;
       width: 100%;
       height: 100%;
