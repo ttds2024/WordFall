@@ -45,8 +45,7 @@ export function setupGameHudLayout(): void {
   scannerSlot.append(scanner);
   badDefuserSlot.append(badDefuser);
   menuSlot.append(menuButton);
-  addMetricLabel(youScore);
-  addMetricLabel(botScore);
+  // Keep score values without adding visible text captions.
   you.setAttribute('aria-label', 'Your score and joker stock');
   bot.setAttribute('aria-label', 'Opponent score');
 
@@ -138,10 +137,8 @@ export function setupGameHudLayout(): void {
     .hud .vs-bot .vs-score {
       color: var(--blue);
     }
-    .hud .vs-metric-label {
-      color: var(--muted);
-      font-size: 10px;
-    }
+    .hud .vs-metric-label { display: none; }
+    .hud .vs-seconds small { display: none; }
     .hud .scanner-button {
       display: flex;
       align-items: center;
@@ -324,7 +321,7 @@ export function setupGameHudLayout(): void {
       box-shadow: none;
       cursor: pointer;
     }
-    .powerup-slot .menu-button svg { width: 23px; height: 23px; }
+    .powerup-slot .menu-button svg { width: clamp(24px, 2.2vw, 34px); height: clamp(24px, 2.2vw, 34px); }
     .powerup-slot .joker-button {
       display: flex;
       align-items: center;
@@ -335,7 +332,17 @@ export function setupGameHudLayout(): void {
       box-shadow: none;
     }
     .powerup-slot .joker-star { inset: 8px auto 8px 7px; width: 18px; height: 18px; }
-    .powerup-slot .joker-count { right: -7px; bottom: -6px; }
+    .powerup-slot .joker-count {
+      position: static;
+      min-width: 0;
+      height: auto;
+      padding: 0;
+      background: transparent;
+      color: var(--yellow);
+      font-size: clamp(12px, 1.15vw, 16px);
+      line-height: 1;
+    }
+    .powerup-slot .joker-count::before { content: 'x'; }
     .powerup-slot .scanner-button {
       display: flex;
       align-items: center;
@@ -346,7 +353,7 @@ export function setupGameHudLayout(): void {
       box-shadow: none;
       cursor: pointer;
     }
-    .powerup-slot .scanner-button svg { width: 24px; height: 24px; }
+    .powerup-slot .scanner-button svg { width: clamp(24px, 2.2vw, 34px); height: clamp(24px, 2.2vw, 34px); }
     .powerup-slot .bad-defuser-counter {
       display: flex;
       align-items: center;
@@ -387,7 +394,11 @@ export function setupGameHudLayout(): void {
       background: #ff4545;
       transform: rotate(-45deg);
     }
-    .powerup-slot .bad-defuser-counter b { font-size: 14px; }
+    .powerup-slot .bad-defuser-counter b {
+      font-size: clamp(12px, 1.15vw, 16px);
+      white-space: nowrap;
+    }
+    .powerup-slot .bad-defuser-counter b::before { content: 'x'; }
     .hud .hud-buttons {
       grid-area: buttons;
       align-self: start;
@@ -438,9 +449,7 @@ export function setupGameHudLayout(): void {
       .hud .vs-seconds b {
         font-size: 14px;
       }
-      .hud .vs-seconds small {
-        font-size: 8px;
-      }
+      .hud .vs-seconds small { display: none; }
       .hud .scanner-button {
         width: 34px;
         min-width: 34px;
@@ -521,17 +530,21 @@ export function setupGameHudLayout(): void {
         border-radius: 0;
         background: transparent;
         color: inherit;
-        font-size: 14px;
+        font-size: 12px;
         line-height: 1;
       }
       .powerup-slot .icon-button,
       .powerup-slot .joker-button,
       .powerup-slot .scanner-button,
       .powerup-slot .bad-defuser-counter {
-        width: 38px;
-        min-width: 38px;
-        height: 34px;
+        width: clamp(30px, 8vw, 38px);
+        min-width: clamp(30px, 8vw, 38px);
+        height: clamp(30px, 8vw, 36px);
       }
+      .powerup-slot .menu-button svg,
+      .powerup-slot .scanner-button svg { width: clamp(19px, 5vw, 24px); height: clamp(19px, 5vw, 24px); }
+      .powerup-slot .joker-star { width: clamp(16px, 4.5vw, 19px); height: clamp(16px, 4.5vw, 19px); }
+      .powerup-slot .bad-defuser-icon { width: clamp(17px, 4.5vw, 21px); height: clamp(17px, 4.5vw, 21px); }
       .hud .word-box {
         padding-inline: 12px;
       }
@@ -540,13 +553,3 @@ export function setupGameHudLayout(): void {
   document.head.append(style);
 }
 
-function addMetricLabel(score: HTMLElement): void {
-  const metric = document.createElement('span');
-  metric.className = 'vs-metric';
-  const label = document.createElement('small');
-  label.className = 'vs-metric-label';
-  label.dataset.i18n = 'score';
-  label.textContent = 'Score';
-  score.parentElement?.insertBefore(metric, score);
-  metric.append(score, label);
-}
