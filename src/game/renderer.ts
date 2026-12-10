@@ -130,6 +130,7 @@ export function drawTiles(
       if (tile.kind === 'green') drawGreenImageTile(ctx, tile, false);
       else drawPixelTile(ctx, tile, lang);
     }
+    drawSelectedBorders(ctx, tiles);
     return;
   }
   if (theme === 'christmas') {
@@ -137,6 +138,7 @@ export function drawTiles(
       if (tile.kind === 'green') drawGreenImageTile(ctx, tile, false);
       else drawChristmasTile(ctx, tile, lang);
     }
+    drawSelectedBorders(ctx, tiles);
     return;
   }
   for (const tile of tiles) {
@@ -195,6 +197,30 @@ export function drawTiles(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(tile.letter, 0, r * 0.14);
+    ctx.restore();
+  }
+  drawSelectedBorders(ctx, tiles);
+}
+
+/** Draws a high-contrast gold outline around every letter selected by the player. */
+function drawSelectedBorders(ctx: CanvasRenderingContext2D, tiles: readonly Tile[]): void {
+  for (const tile of tiles) {
+    if (!tile.selected) continue;
+    const { x, y } = tile.body.position;
+    const radius = tile.body.circleRadius ?? 0;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 1.12, 0, Math.PI * 2);
+    ctx.strokeStyle = '#6b4300';
+    ctx.lineWidth = Math.max(6, radius * 0.2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 1.12, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = Math.max(3.5, radius * 0.12);
+    ctx.shadowColor = '#ffbf00';
+    ctx.shadowBlur = Math.max(8, radius * 0.35);
+    ctx.stroke();
     ctx.restore();
   }
 }

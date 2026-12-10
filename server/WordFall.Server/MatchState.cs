@@ -103,14 +103,12 @@ public sealed class MatchState(uint seed, string lang, WordList words)
         var seqs = tiles.OfType<int>().ToArray();
         if (seqs.Distinct().Count() != seqs.Length) return new(Rejection.Invalid);
         var last = LastTile(elapsedMs);
-        var specs = new Dictionary<int, TileSpec>();
         foreach (var seq in seqs)
         {
             if (seq < 0 || seq > last) return new(Rejection.Invalid);
             var spec = Tiles.Spec(seed, seq, lang);
             // Only plain, ×2 and ghost letters go into words.
             if (spec.Kind is not (TileKind.Pumpkin or TileKind.Double or TileKind.Ghost)) return new(Rejection.Invalid);
-            specs[seq] = spec;
         }
         if (seqs.Any(claimed.Contains)) return new(Rejection.Taken);
 
@@ -122,8 +120,8 @@ public sealed class MatchState(uint seed, string lang, WordList words)
         }
         if (!words.Contains(normal)) return new(Rejection.Invalid);
 
-        var doubles = seqs.Count(seq => specs[seq].Kind == TileKind.Double);
-        var basePoints = normal.Length * PointsPerLetter * (doubles == 0 ? 1 : doubles * 2);
+        // Double-score tiles are temporarily inactive; every letter is worth 100 points.
+        var basePoints = normal.Length * PointsPerLetter;
         var bonus = bonusLengths[seat].Add(normal.Length) ? normal.Length * PointsPerLetter : 0;
         var points = basePoints + bonus;
         claimed.UnionWith(seqs);
