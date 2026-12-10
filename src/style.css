@@ -853,23 +853,88 @@ dialog .primary {
   user-select: all;
 }
 
-/* Leaderboard list inside the online-style dialog. */
+/* Language-specific leaderboard with compact flag tabs and aligned player statistics. */
+.leaderboard form {
+  gap: 12px;
+}
+
+.leaderboard-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.leaderboard-tab {
+  min-width: 76px;
+  padding: 8px 14px;
+  font-size: 24px;
+}
+
+.leaderboard-tab[aria-pressed='true'] {
+  border-color: var(--green);
+  background: var(--panel);
+  box-shadow: 0 var(--edge) 0 var(--green-edge);
+}
+
+.leaderboard-columns,
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 54px 68px;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+
+.leaderboard-columns {
+  padding: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.leaderboard-columns span:nth-child(n + 3),
+.leaderboard-games,
+.leaderboard-rating {
+  text-align: right;
+}
+
 .leaderboard ol {
   max-height: 55vh;
   overflow-y: auto;
   margin: 0;
-  padding-left: 28px;
+  padding: 0;
+  list-style: none;
   text-align: left;
 }
 
-.leaderboard li {
-  padding: 6px 4px;
+.leaderboard-row {
+  padding: 8px 4px;
   border-bottom: 1px solid var(--panel-border);
   font-variant-numeric: tabular-nums;
 }
 
-.leaderboard li:last-child {
+.leaderboard-row:last-child {
   border-bottom: 0;
+}
+
+.leaderboard-rank {
+  color: var(--muted);
+}
+
+.leaderboard-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard-rating {
+  color: var(--yellow);
+  font-weight: 900;
+}
+
+.leaderboard-row.is-you .leaderboard-name {
+  color: var(--green);
 }
 
 /* The result window: the title, the score (and the bot's), then Play again and Menu. */
