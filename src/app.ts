@@ -239,7 +239,7 @@ export function startApp(
       const selected = tiles.filter((tile) => tracker.includes(tile));
       if (selected.length === 0 || shields <= 0) return [];
       shields--;
-      hud.renderShields(shields);
+      hud.renderShields(shields, settings.lang);
       bumpScore(ui.shieldCounter);
       showToast(
         settings.lang === 'ru' ? 'Щит защитил выбранные буквы' : 'Shield protected your selected letters',
@@ -364,7 +364,7 @@ export function startApp(
     shields = 5;
     roundLifecycle.start(kind, start);
     hud.renderBombDefusers(bombDefusers);
-    hud.renderShields(shields);
+    hud.renderShields(shields, settings.lang);
   }
 
   function pauseRound(): void {
@@ -626,7 +626,7 @@ export function startApp(
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
     hud.renderScanner(activeRound?.kind === 'bot' || activeRound?.kind === 'pvp', settings.lang);
     hud.renderBombDefusers(bombDefusers);
-    hud.renderShields(shields);
+    hud.renderShields(shields, settings.lang);
     sendPicks();
   }
 
