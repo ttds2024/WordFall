@@ -557,7 +557,7 @@ export function startApp(
       showScoreFloat(
         ui.fieldWrap,
         at,
-        `${onlineRivalName} ${pointsText(message.points)}`,
+        `${onlineRivalName} ${pointsText(message.points - resolution.bonusPoints)}`,
         word,
         'bot',
       );
