@@ -146,16 +146,13 @@ export function startApp(
     room: (code) => online.showLobby(t(settings.lang, 'roomOpen'), false, code),
     error: (reason) => {
       leaveServer();
-      online.showLobby(
-        t(
-          settings.lang,
-          reason === 'noRoom'
-            ? 'noRoom'
-            : reason === 'language'
-              ? 'roomLanguage'
-              : 'offline',
-        ),
-      );
+      const errorKey =
+        reason === 'noRoom'
+          ? 'noRoom'
+          : reason === 'language'
+            ? 'roomLanguage'
+            : 'offline';
+      online.showLobby(t(settings.lang, errorKey));
     },
     start: (message) => {
       onlineRivalName = message.opponent || t(settings.lang, 'opponent');
@@ -445,8 +442,9 @@ export function startApp(
       bombDefusers <= 0 ||
       !roundController.round ||
       wordSubmission.pending !== undefined
-    )
+    ) {
       return;
+    }
     bombDefusers--;
     game.removeTiles([tile]);
     sounds.play('clicked');
