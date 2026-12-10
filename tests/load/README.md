@@ -31,7 +31,7 @@ second player, then sends a harmless selection update once per second. The test 
 
 - WebSocket upgrade success
 - time from queue join to match start
-- pick event round-trip latency
+- pick event relay latency
 - received message volume and connection errors
 - cleanup of all active matches after clients disconnect
 
@@ -60,7 +60,7 @@ Suggested staged profile (run each stage separately and inspect the server befor
 | 250 | 500 |
 
 Do not jump straight to the largest stage. Stop if CPU remains above 85%, memory grows
-continuously, p95 pick latency exceeds 500 ms, errors appear, or the host starts swapping.
+continuously, p95 pick relay latency exceeds 500 ms, errors appear, or the host starts swapping.
 
 ## 2. HTTP read performance
 
@@ -90,7 +90,7 @@ The scripts start with conservative regression thresholds:
 - WebSocket handshake errors: zero
 - at least 95% of virtual users reach a match
 - p95 match-start latency below 15 seconds (queueing includes waiting for a peer)
-- p95 pick round-trip below 500 ms
+- p95 pick relay latency below 500 ms
 - HTTP success rate above 99%
 - HTTP p95 below 300 ms
 - all test matches removed from `/healthz` after disconnect
