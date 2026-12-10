@@ -270,13 +270,8 @@ export function startApp(
         showScoreFloat(ui.fieldWrap, at, `🤖 ${pointsText(points)}`, word, 'bot');
         bumpScore(ui.vsBotScore);
       },
-      onMiss(tiles, word) {
-        const at = floatPosition(
-          tiles.map((tile) => tile.body.position),
-          ui.fieldWrap.clientWidth,
-          ui.fieldWrap.clientHeight,
-        );
-        showScoreFloat(ui.fieldWrap, at, t(settings.lang, 'botMissed'), word, 'bot');
+      onMiss() {
+        // The bot's incorrect guesses are intentionally silent.
       },
     },
   );
