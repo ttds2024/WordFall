@@ -692,14 +692,19 @@ export function startApp(
   ui.playOnline.addEventListener('click', openOnline);
   async function startOnlineAction(action: () => Promise<void>): Promise<void> {
     const language = settings.gameLanguage ?? 'ru';
-    if (dictionaryLanguage !== language || dictionaryState !== 'ready') {
-      await loadWords(language);
+    ui.onlineLanguage.disabled = true;
+    try {
+      if (dictionaryLanguage !== language || dictionaryState !== 'ready') {
+        await loadWords(language);
+      }
+      if (dictionaryState !== 'ready' || !dictionary) {
+        showToast(t(settings.lang, dictionaryState === 'missing' ? 'noDictionary' : 'loadFailed'), 'bad');
+        return;
+      }
+      await action();
+    } finally {
+      ui.onlineLanguage.disabled = false;
     }
-    if (dictionaryState !== 'ready' || !dictionary) {
-      showToast(t(settings.lang, dictionaryState === 'missing' ? 'noDictionary' : 'loadFailed'), 'bad');
-      return;
-    }
-    await action();
   }
 
   ui.onlineLanguage.addEventListener('change', () => {
