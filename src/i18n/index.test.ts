@@ -17,6 +17,11 @@ describe('detectLanguage', () => {
 });
 
 describe('t', () => {
+  it('returns the localized game title', () => {
+    expect(t('ru', 'title')).toBe('Словопад');
+    expect(t('en', 'title')).toBe('WordFall');
+  });
+
   it('returns the string for the language', () => {
     expect(t('ru', 'menu')).toBe('Меню');
   });
