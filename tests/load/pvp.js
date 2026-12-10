@@ -32,6 +32,7 @@ export const options = {
     match_start_latency: ['p(95)<15000'],
     pick_round_trip: ['p(95)<500'],
     rejected_claim_round_trip: ['p(95)<500'],
+    invalid_word_claims_rejected: ['count>0'],
     checks: ['rate>0.95'],
   },
 };
@@ -73,7 +74,7 @@ export default function () {
         receivedStart = true;
         matched = true;
         started.add(true);
-        new Trend('match_start_latency', true).add(Date.now() - connectedAt);
+        startLatency.add(Date.now() - connectedAt);
         pickTimer = socket.setInterval(() => {
           lastPickSentAt = Date.now();
           socket.send(JSON.stringify({ type: 'pick', tiles: [1, 2, 3] }));
