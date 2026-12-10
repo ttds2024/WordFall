@@ -6,6 +6,8 @@ import type { RoundController, RoundState } from './round-controller';
 export interface RoundStart {
   seed: number;
   delay: number;
+  /** Server-selected language for PvP, independent of the interface locale. */
+  language?: Language;
 }
 
 export interface RoundLifecycleOptions {
@@ -51,7 +53,7 @@ export class RoundLifecycleController {
     o.setMode(kind, opponentName);
     o.game.stop();
     o.game.reset(
-      o.language(),
+      start?.language ?? o.language(),
       start?.seed,
       kind === 'pvp' || kind === 'daily' ? 'medium' : (o.difficulty?.() ?? 'medium'),
       kind === 'daily',
