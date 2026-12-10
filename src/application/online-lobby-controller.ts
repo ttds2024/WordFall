@@ -6,13 +6,15 @@ export interface OnlineLobbyElements {
   dialog: HTMLDialogElement;
   choose: HTMLElement;
   code: HTMLInputElement;
+  language: HTMLSelectElement;
   status: HTMLElement;
   room: HTMLElement;
 }
 
 export interface OnlineLobbyOptions {
   elements: OnlineLobbyElements;
-  language: () => Language;
+  uiLanguage: () => Language;
+  gameLanguage: () => Language;
   playerName: () => string;
   playerId: () => string;
   sessionToken: () => string | undefined;
@@ -41,13 +43,14 @@ export class OnlineLobbyController {
     this.leave();
     this.showLobby('');
     this.options.elements.code.value = '';
+    this.options.elements.language.value = this.options.gameLanguage();
     this.options.elements.dialog.showModal();
   }
 
   connect(): void {
     this.leave();
     if (!this.url) return;
-    this.showLobby(t(this.options.language(), 'connecting'), false);
+    this.showLobby(t(this.options.uiLanguage(), 'connecting'), false);
 
     const connectionRef: { current?: MatchConnection } = {};
     const connection = new MatchConnection(this.url, {
