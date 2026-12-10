@@ -77,6 +77,9 @@ export function setupLeaderboard(
     button.textContent = t(language(), 'leaderboard');
     heading.textContent = t(language(), 'leaderboard');
     columns.replaceChildren();
+    const rank = document.createElement('span');
+    rank.textContent = '#';
+    columns.append(rank);
     for (const key of ['player', 'games', 'rating'] as const) {
       const cell = document.createElement('span');
       cell.textContent = t(language(), key);
