@@ -12,7 +12,7 @@ const PICK_INTERVAL_MS = Number(__ENV.PICK_INTERVAL_MS || 1000);
 const started = new Rate('matches_started');
 const connectionErrors = new Counter('websocket_connection_errors');
 const startLatency = new Trend('match_start_latency', true);
-const pickRoundTrip = new Trend('pick_round_trip', true);
+const pickRelayLatency = new Trend('pick_relay_latency', true);
 const rejectedClaimRoundTrip = new Trend('rejected_claim_round_trip', true);
 const receivedMessages = new Counter('websocket_messages_received');
 const rejectedClaims = new Counter('invalid_word_claims_rejected');
@@ -30,7 +30,7 @@ export const options = {
     websocket_connection_errors: ['count==0'],
     matches_started: ['rate>0.95'],
     match_start_latency: ['p(95)<15000'],
-    pick_round_trip: ['p(95)<500'],
+    pick_relay_latency: ['p(95)<500'],
     rejected_claim_round_trip: ['p(95)<500'],
     invalid_word_claims_rejected: ['count>0'],
     checks: ['rate>0.95'],
@@ -39,7 +39,6 @@ export const options = {
 
 export default function () {
   const connectedAt = Date.now();
-  let lastPickSentAt = 0;
   let lastClaimSentAt = 0;
   let pickTimer;
   let claimTimer;
@@ -76,8 +75,8 @@ export default function () {
         started.add(true);
         startLatency.add(Date.now() - connectedAt);
         pickTimer = socket.setInterval(() => {
-          lastPickSentAt = Date.now();
-          socket.send(JSON.stringify({ type: 'pick', tiles: [1, 2, 3] }));
+          const sentAtToken = Date.now() % 2000000000;
+          socket.send(JSON.stringify({ type: 'pick', tiles: [sentAtToken] }));
         }, PICK_INTERVAL_MS);
         // Deliberately invalid tile IDs exercise the authoritative rejection path without
         // changing scores, consuming tiles, or touching persistent ratings.
@@ -91,9 +90,9 @@ export default function () {
             word: 'zzz',
           }));
         }, 5000);
-      } else if (message.type === 'pick' && lastPickSentAt > 0) {
-        pickRoundTrip.add(Date.now() - lastPickSentAt);
-        lastPickSentAt = 0;
+      } else if (message.type === 'pick' && message.tiles && message.tiles.length > 0) {
+        const elapsed = (Date.now() % 2000000000 - message.tiles[0] + 2000000000) % 2000000000;
+        pickRelayLatency.add(elapsed);
       } else if (message.type === 'rejected' && lastClaimSentAt > 0) {
         rejectedClaims.add(1);
         rejectedClaimRoundTrip.add(Date.now() - lastClaimSentAt);
