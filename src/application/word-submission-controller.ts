@@ -12,6 +12,7 @@ export interface ServerWordClaim {
   word: string;
   tiles: number[];
   points: number;
+  bonusPoints: number;
   you: number;
   opponent: number;
   stars: number;
