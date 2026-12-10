@@ -12,7 +12,6 @@ export type SubmitResult<T> =
 /** Collects tapped letters into a word and checks it when the player submits it. */
 export class WordTracker<T extends { readonly letter: string }> {
   private picked: T[] = [];
-  private readonly used = new Set<string>();
   /** The last lookup, since a word with jokers can mean scanning much of the dictionary. */
   private cache: { key: string; status: WordStatus; resolved?: string } | undefined;
 
@@ -24,20 +23,20 @@ export class WordTracker<T extends { readonly letter: string }> {
     this.reset();
   }
 
-  /** Whether a word (normalised) has been found this round, by the player or the bot. */
+  /** Kept for compatibility; repeated words are intentionally allowed. */
   isUsed(word: string): boolean {
-    return this.used.has(normalizeWord(word));
+    void word;
+    return false;
   }
 
-  /** Records a word found by someone else (the bot), so it cannot be scored again. */
+  /** Records a word found by someone else; repeated words remain allowed. */
   markUsed(word: string): void {
-    this.used.add(normalizeWord(word));
+    void word;
     this.cache = undefined;
   }
 
   /** Starts over: forgets found words and the word being built. */
   reset(): void {
-    this.used.clear();
     this.cache = undefined;
     this.clear();
   }
@@ -70,25 +69,19 @@ export class WordTracker<T extends { readonly letter: string }> {
   }
 
   /**
-   * Checks the word. With jokers, it spells the first matching word not found yet; if every
-   * match has been found it is 'used'.
+   * Checks the word. With jokers, it resolves to the first matching dictionary word.
    */
   private lookup(): { status: WordStatus; resolved?: string } {
     const word = normalizeWord(this.word);
-    const key = `${word}|${this.used.size}`;
+    const key = word;
     if (this.cache?.key === key) return this.cache;
     let result: { status: WordStatus; resolved?: string };
     if (word.length === 0) result = { status: 'empty' };
     else if (word.length < MIN_WORD_LENGTH) result = { status: 'short' };
     else {
       result = { status: 'unknown' };
-      for (const match of this.dictionary?.matches(word) ?? []) {
-        if (!this.used.has(match)) {
-          result = { status: 'valid', resolved: match };
-          break;
-        }
-        result = { status: 'used' };
-      }
+      const match = this.dictionary?.matches(word).next().value;
+      if (match) result = { status: 'valid', resolved: match };
     }
     this.cache = { key, ...result };
     return result;
@@ -113,7 +106,6 @@ export class WordTracker<T extends { readonly letter: string }> {
       };
     }
     const items = this.picked;
-    this.used.add(resolved);
     this.picked = [];
     return { ok: true, word: resolved.toUpperCase(), items };
   }

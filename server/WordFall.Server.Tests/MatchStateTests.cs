@@ -30,13 +30,13 @@ public class MatchStateTests
     private static int?[] AsClaim(IEnumerable<int> seqs) => seqs.Select(s => (int?)s).ToArray();
 
     [Fact]
-    public void ScoresAWordOnceAndTakesItsTiles()
+    public void ScoresFirstWordOfLengthWithBonusAndTakesItsTiles()
     {
         var (seqs, word, doubles) = ThreeLetters();
         var state = NewState(word);
         var result = state.ClaimWord(0, AsClaim(seqs), word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
-        var expected = 300 * (doubles == 0 ? 1 : doubles * 2);
+        var expected = 300 * (doubles == 0 ? 1 : doubles * 2) + 300;
         Assert.Equal(expected, result.Points);
         Assert.Equal(expected, state.Scores[0]);
         Assert.Equal(0, state.Scores[1]);
@@ -46,18 +46,22 @@ public class MatchStateTests
     }
 
     [Fact]
-    public void AWordFoundCannotBeScoredAgainWithOtherTiles()
+    public void SameWordCanBeScoredAgainWithOtherTilesWithoutRepeatingLengthBonus()
     {
         var first = ThreeLetters();
         var state = NewState(first.Word);
-        Assert.Equal(Rejection.None, state.ClaimWord(0, AsClaim(first.Seqs), first.Word, Late).Rejection);
+        var firstResult = state.ClaimWord(0, AsClaim(first.Seqs), first.Word, Late);
+        Assert.Equal(Rejection.None, firstResult.Rejection);
         // The same word from a star and two other letters, if the round has them.
         var others = TilesOf(Seed, "en", IsLetter).Skip(3).ToList();
         var second = others.FirstOrDefault(t => t.Spec.Letter.ToLowerInvariant() == first.Word[1..2]);
         var third = others.FirstOrDefault(t => t.Seq != second.Seq && t.Spec.Letter.ToLowerInvariant() == first.Word[2..3]);
         if (second.Spec.Letter is null || third.Spec.Letter is null) return;
         var claim = new int?[] { null, second.Seq, third.Seq };
-        Assert.Equal(Rejection.Used, state.ClaimWord(1, claim, first.Word, Late).Rejection);
+        var result = state.ClaimWord(0, claim, first.Word, Late);
+        Assert.Equal(Rejection.None, result.Rejection);
+        Assert.Equal(first.Word.Length * 100, result.Points);
+        Assert.Equal(firstResult.Points + first.Word.Length * 100, state.Scores[0]);
     }
 
     [Fact]

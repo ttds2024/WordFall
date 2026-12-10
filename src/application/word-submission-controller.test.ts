@@ -35,25 +35,29 @@ describe('WordSubmissionController', () => {
     expect(controller.submit()).toMatchObject({
       type: 'scored',
       word: 'CAT',
-      points: 300,
+      points: 600,
       multiplier: 1,
-      score: 300,
+      score: 600,
     });
     expect(controller.foundWords).toEqual([{ word: 'CAT', multiplier: 1 }]);
-    expect(controller.score).toBe(300);
+    expect(controller.score).toBe(600);
     expect(tracker.word).toBe('');
+
+    addWord(tracker, 'cat');
+    expect(controller.submit()).toMatchObject({ type: 'scored', points: 300, score: 900 });
+    expect(controller.score).toBe(900);
   });
 
-  it('applies the word multiplier and does not change score for invalid words', () => {
+  it('adds the first-word-of-length bonus after applying the tile multiplier', () => {
     const { controller, tracker } = makeController();
     tracker.add({ letter: 'C', seq: 1, kind: 'double' });
     tracker.add({ letter: 'A', seq: 2, kind: 'letter' });
     tracker.add({ letter: 'T', seq: 3, kind: 'letter' });
 
-    expect(controller.submit()).toMatchObject({ type: 'scored', points: 600, multiplier: 2 });
+    expect(controller.submit()).toMatchObject({ type: 'scored', points: 900, multiplier: 2 });
     addWord(tracker, 'xyz');
     expect(controller.submit()).toEqual({ type: 'invalid', reason: 'unknown' });
-    expect(controller.score).toBe(600);
+    expect(controller.score).toBe(900);
     expect(controller.foundWords).toHaveLength(1);
   });
 
@@ -93,8 +97,8 @@ describe('WordSubmissionController', () => {
       id: 1,
       word: 'CAT',
       tiles: [1, 2, 3],
-      points: 300,
-      you: 300,
+      points: 600,
+      you: 600,
       opponent: 100,
       stars: 2,
     } satisfies Extract<ServerMessage, { type: 'claimed' }>;
@@ -102,13 +106,13 @@ describe('WordSubmissionController', () => {
     expect(controller.handleClaimed(message)).toMatchObject({
       by: 'you',
       matchedPendingClaim: true,
-      score: 300,
+      score: 600,
       opponentScore: 100,
       stars: 2,
     });
     expect(tracker.word).toBe('');
     expect(controller.pending).toBeUndefined();
-    expect(controller.score).toBe(300);
+    expect(controller.score).toBe(600);
   });
 
   it('removes only the opponent claimed tiles from the word being built', () => {

@@ -55,13 +55,13 @@ describe('WordTracker', () => {
     expect(tracker.submit()).toMatchObject({ ok: false, reason: 'short' });
   });
 
-  it('rejects a word already found', () => {
+  it('allows the same word to be submitted repeatedly', () => {
     const tracker = new WordTracker(dict);
     typeWord(tracker, 'DOG');
     tracker.submit();
     typeWord(tracker, 'DOG');
-    expect(tracker.status()).toBe('used');
-    expect(tracker.submit()).toMatchObject({ ok: false, reason: 'used' });
+    expect(tracker.status()).toBe('valid');
+    expect(tracker.submit()).toMatchObject({ ok: true, word: 'DOG' });
   });
 
   it('treats every word as unknown until a dictionary is loaded', () => {
@@ -82,14 +82,14 @@ describe('WordTracker with jokers', () => {
     expect(tracker.submit()).toMatchObject({ ok: true, word: 'CAT' });
   });
 
-  it('picks a word not found yet, then reports used', () => {
+  it('resolves a joker word consistently even after it was submitted', () => {
     const tracker = new WordTracker(words);
-    for (const expected of ['CAT', 'COT', 'CUT']) {
+    for (const expected of ['CAT', 'CAT', 'CAT']) {
       typeWord(tracker, 'C★T');
       expect(tracker.submit()).toMatchObject({ ok: true, word: expected });
     }
     typeWord(tracker, 'C★T');
-    expect(tracker.status()).toBe('used');
+    expect(tracker.status()).toBe('valid');
   });
 
   it('allows only one joker per word', () => {
