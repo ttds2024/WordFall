@@ -595,6 +595,21 @@ export function setupGameHudLayout(): void {
       .powerup-slot .menu-button svg,
       .powerup-slot .scanner-button svg { width: clamp(19px, 5vw, 24px); height: clamp(19px, 5vw, 24px); }
       .powerup-slot .shield-icon { width: clamp(17px, 4.5vw, 21px); height: clamp(17px, 4.5vw, 21px); }
+      .powerup-slot .shield-counter { padding: 0; }
+      .powerup-slot .shield-counter b {
+        position: absolute;
+        right: -5px;
+        bottom: -5px;
+        min-width: 15px;
+        height: 15px;
+        padding: 0 3px;
+        border-radius: 8px;
+        background: #39c99b;
+        color: #10251f;
+        font-size: 10px;
+        line-height: 15px;
+      }
+      .powerup-slot .shield-counter b::before { content: none; }
       .powerup-slot .joker-star { width: clamp(16px, 4.5vw, 19px); height: clamp(16px, 4.5vw, 19px); }
       .powerup-slot .bad-defuser-icon { width: clamp(17px, 4.5vw, 21px); height: clamp(17px, 4.5vw, 21px); }
       .hud .word-box {
