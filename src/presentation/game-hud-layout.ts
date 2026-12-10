@@ -13,6 +13,10 @@ export function setupGameHudLayout(): void {
   const badDefuser = document.querySelector<HTMLElement>('#bad-defuser-counter');
   const youScore = document.querySelector<HTMLElement>('#vs-you-score');
   const botScore = document.querySelector<HTMLElement>('#vs-bot-score');
+  const jokerSlot = document.querySelector<HTMLElement>('#joker-slot');
+  const scannerSlot = document.querySelector<HTMLElement>('#scanner-slot');
+  const badDefuserSlot = document.querySelector<HTMLElement>('#bad-defuser-slot');
+  const powerupDock = document.querySelector<HTMLElement>('.powerup-dock');
 
   if (
     !hud ||
@@ -24,12 +28,18 @@ export function setupGameHudLayout(): void {
     !scanner ||
     !badDefuser ||
     !youScore ||
-    !botScore
+    !botScore ||
+    !jokerSlot ||
+    !scannerSlot ||
+    !badDefuserSlot ||
+    !powerupDock
   ) {
     throw new Error('Could not initialize the game HUD');
   }
 
-  you.append(joker, scanner, badDefuser);
+  jokerSlot.append(joker);
+  scannerSlot.append(scanner);
+  badDefuserSlot.append(badDefuser);
   addMetricLabel(youScore);
   addMetricLabel(botScore);
   you.setAttribute('aria-label', 'Your score and joker stock');
@@ -248,8 +258,59 @@ export function setupGameHudLayout(): void {
     .hud .word-box {
       grid-area: word;
       width: 100%;
-      padding: 2px 48px 0;
+      padding: 2px 12px 0;
     }
+    .powerup-dock {
+      display: flex;
+      flex: none;
+      justify-content: center;
+      align-items: stretch;
+      gap: 10px;
+      padding: 9px 12px 11px;
+      border-top: 1px solid var(--panel-border);
+      background: rgba(13, 24, 29, .94);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+    .powerup-slot {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      max-width: 150px;
+      min-height: 66px;
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      background: rgba(32, 47, 54, .82);
+    }
+    .powerup-label {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: .1em;
+      line-height: 1;
+    }
+    .powerup-slot .joker-button,
+    .powerup-slot .scanner-button,
+    .powerup-slot .bad-defuser-counter {
+      position: relative;
+      inset: auto;
+      width: 42px;
+      min-width: 42px;
+      height: 38px;
+      padding: 4px;
+      border-radius: 11px;
+    }
+    .powerup-slot .joker-button { padding: 4px 10px 4px 27px; }
+    .powerup-slot .joker-star { inset: 8px auto 8px 7px; width: 18px; height: 18px; }
+    .powerup-slot .joker-count { right: -7px; bottom: -6px; }
+    .powerup-slot .scanner-button svg { width: 24px; height: 24px; }
+    .powerup-slot .bad-defuser-counter { padding: 4px 7px 4px 27px; }
+    .powerup-slot .bad-defuser-icon { left: 5px; }
+    .powerup-slot .bad-defuser-counter b { font-size: 14px; }
     .hud .hud-buttons {
       grid-area: buttons;
       align-self: start;
@@ -366,8 +427,24 @@ export function setupGameHudLayout(): void {
         border-radius: 11px;
         font-size: 17px;
       }
+      .powerup-dock {
+        gap: 6px;
+        padding: 7px 8px calc(8px + env(safe-area-inset-bottom));
+      }
+      .powerup-slot {
+        min-height: 60px;
+        border-radius: 12px;
+      }
+      .powerup-label { font-size: 8px; }
+      .powerup-slot .joker-button,
+      .powerup-slot .scanner-button,
+      .powerup-slot .bad-defuser-counter {
+        width: 38px;
+        min-width: 38px;
+        height: 34px;
+      }
       .hud .word-box {
-        padding-inline: 40px;
+        padding-inline: 12px;
       }
     }
   `;
