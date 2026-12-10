@@ -304,12 +304,45 @@ export function setupGameHudLayout(): void {
       padding: 4px;
       border-radius: 11px;
     }
-    .powerup-slot .joker-button { padding: 4px 10px 4px 27px; }
+    .powerup-slot .joker-button {
+      padding: 4px 10px 4px 27px;
+      border: 1px solid var(--yellow);
+      background: rgba(255, 200, 0, .08);
+      box-shadow: none;
+    }
     .powerup-slot .joker-star { inset: 8px auto 8px 7px; width: 18px; height: 18px; }
     .powerup-slot .joker-count { right: -7px; bottom: -6px; }
+    .powerup-slot .scanner-button {
+      border: 1px solid rgba(183, 255, 84, .55);
+      background: rgba(183, 255, 84, .08);
+      box-shadow: none;
+      cursor: pointer;
+    }
     .powerup-slot .scanner-button svg { width: 24px; height: 24px; }
-    .powerup-slot .bad-defuser-counter { padding: 4px 7px 4px 27px; }
+    .powerup-slot .bad-defuser-counter {
+      padding: 4px 7px 4px 27px;
+      border: 1px solid #e85d5d;
+      background: rgba(232, 65, 65, .08);
+      color: #ff8585;
+      box-shadow: none;
+    }
+    .powerup-slot .bad-defuser-counter.empty {
+      border-color: var(--panel-border);
+      color: var(--muted);
+      opacity: .7;
+    }
     .powerup-slot .bad-defuser-icon { left: 5px; }
+    .powerup-slot .bad-defuser-icon::after {
+      content: '';
+      position: absolute;
+      left: -2px;
+      top: 9px;
+      width: 25px;
+      height: 3px;
+      border-radius: 2px;
+      background: #ff4545;
+      transform: rotate(-45deg);
+    }
     .powerup-slot .bad-defuser-counter b { font-size: 14px; }
     .hud .hud-buttons {
       grid-area: buttons;
@@ -436,6 +469,17 @@ export function setupGameHudLayout(): void {
         border-radius: 12px;
       }
       .powerup-label { font-size: 8px; }
+      .powerup-slot .bad-defuser-counter b {
+        position: static;
+        min-width: 0;
+        height: auto;
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        color: inherit;
+        font-size: 14px;
+        line-height: 1;
+      }
       .powerup-slot .joker-button,
       .powerup-slot .scanner-button,
       .powerup-slot .bad-defuser-counter {
