@@ -91,6 +91,7 @@ export function startApp(
     menuClose: ui.menuClose,
     onlineCode: ui.onlineCode,
     langRu: ui.langRu,
+    menuTitle: ui.menuTitle,
   });
   const tracker = new WordTracker<WordItem>(undefined);
   const sounds = new Sounds();
