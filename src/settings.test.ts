@@ -30,7 +30,10 @@ describe('settings', () => {
 
   it('ignores removed and unknown settings', () => {
     const storage = new MemoryStorage() as unknown as Storage;
-    storage.setItem('wordfall.settings', '{"mode":"auto","opponent":"bot","lang":"ru","difficulty":"hard"}');
+    storage.setItem(
+      'wordfall.settings',
+      '{"mode":"auto","opponent":"bot","lang":"ru","difficulty":"hard"}',
+    );
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
       sound: true,
