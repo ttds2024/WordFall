@@ -36,10 +36,10 @@ public class MatchStateTests
         var state = NewState(word);
         var result = state.ClaimWord(0, AsClaim(seqs), word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
-        var expected = 600 + 300 * (doubles == 0 ? 1 : doubles * 2);
+        var expected = 300 * (doubles == 0 ? 1 : doubles * 2) + 300;
         Assert.Equal(expected, result.Points);
         Assert.Equal(expected, state.Scores[0]);
-        Assert.Equal(0, state.Scores[0]);
+        Assert.Equal(0, state.Scores[1]);
 
         // The other player is too late for the same tiles.
         Assert.Equal(Rejection.Taken, state.ClaimWord(1, AsClaim(seqs), word, Late).Rejection);
