@@ -138,6 +138,10 @@ export function setupGameHudLayout(): void {
     }
     .hud .vs-metric-label { display: none; }
     .hud .vs-seconds small { display: none; }
+    .hud .scanner-button[hidden],
+    .hud .bad-defuser-counter[hidden] {
+      display: none !important;
+    }
     .hud .scanner-button {
       display: flex;
       align-items: center;
