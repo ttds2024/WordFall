@@ -95,7 +95,7 @@ export class GameHud {
 
   renderBombDefusers(count: number): void {
     this.elements.badDefuserCount.textContent = String(count);
-    this.elements.badDefuserCount.parentElement?.classList.toggle('empty', count === 0);
+    this.elements.badDefuserCount.classList.toggle('empty', count === 0);
     this.elements.badDefuserCount.parentElement?.setAttribute(
       'aria-label',
       `Anti bad pumpkin: ${count}`,
