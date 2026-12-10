@@ -88,9 +88,10 @@ export function setupGameHudLayout(): void {
     }
     .hud .vs-who {
       display: flex;
-      flex-direction: row;
+      flex-direction: column;
       align-items: center;
-      gap: 8px;
+      justify-content: center;
+      gap: 3px;
       min-width: 0;
     }
     .hud .vs-avatar {
@@ -287,11 +288,12 @@ export function setupGameHudLayout(): void {
       min-width: 0;
       max-width: 150px;
       min-height: 66px;
-      border: 1px solid var(--panel-border);
-      border-radius: 14px;
-      background: rgba(32, 47, 54, .82);
+      border: 0;
+      border-radius: 0;
+      background: transparent;
     }
     .powerup-label {
+      display: none;
       color: var(--muted);
       font-size: 9px;
       font-weight: 900;
@@ -315,9 +317,9 @@ export function setupGameHudLayout(): void {
       align-items: center;
       justify-content: center;
       flex: none;
-      border: 1px solid rgba(183, 255, 84, .45);
+      border: 0;
       border-radius: 11px;
-      background: rgba(183, 255, 84, .07);
+      background: transparent;
       color: var(--fg);
       box-shadow: none;
       cursor: pointer;
@@ -328,8 +330,8 @@ export function setupGameHudLayout(): void {
       align-items: center;
       justify-content: center;
       padding: 4px 10px 4px 27px;
-      border: 1px solid var(--yellow);
-      background: rgba(255, 200, 0, .08);
+      border: 0;
+      background: transparent;
       box-shadow: none;
     }
     .powerup-slot .joker-star { inset: 8px auto 8px 7px; width: 18px; height: 18px; }
@@ -339,8 +341,8 @@ export function setupGameHudLayout(): void {
       align-items: center;
       justify-content: center;
       flex: none;
-      border: 1px solid rgba(183, 255, 84, .55);
-      background: rgba(183, 255, 84, .08);
+      border: 0;
+      background: transparent;
       box-shadow: none;
       cursor: pointer;
     }
@@ -352,8 +354,8 @@ export function setupGameHudLayout(): void {
       flex: none;
       gap: 5px;
       padding: 4px 7px 4px 27px;
-      border: 1px solid #e85d5d;
-      background: rgba(232, 65, 65, .08);
+      border: 0;
+      background: transparent;
       color: #ff8585;
       box-shadow: none;
     }
