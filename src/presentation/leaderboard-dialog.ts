@@ -35,11 +35,17 @@ export function setupLeaderboard(
   const columns = document.createElement('div');
   columns.className = 'leaderboard-columns';
   const list = document.createElement('ol');
+  const ownPosition = document.createElement('section');
+  ownPosition.className = 'leaderboard-own-position';
+  const ownHeading = document.createElement('h3');
+  const ownRow = document.createElement('ol');
+  ownRow.className = 'leaderboard-own-row';
+  ownPosition.append(ownHeading, ownRow);
   const close = document.createElement('button');
   close.type = 'submit';
   close.value = 'close';
 
-  form.append(heading, tabs, columns, status, list, close);
+  form.append(heading, tabs, columns, status, list, ownPosition, close);
   dialog.append(form);
   links.append(button, dialog);
 
@@ -65,6 +71,7 @@ export function setupLeaderboard(
   }
 
   function renderTabs(): void {
+    ownHeading.textContent = selectedLanguage === 'ru' ? 'Ваше место' : 'Your position';
     for (const tab of LANGUAGE_TABS) {
       tabButtons.get(tab.language)?.setAttribute(
         'aria-pressed',
@@ -93,20 +100,21 @@ export function setupLeaderboard(
     const version = ++requestVersion;
     const requestedLanguage = selectedLanguage;
     list.replaceChildren();
+    ownRow.replaceChildren();
+    ownPosition.hidden = true;
     status.textContent = t(language(), 'loading');
 
     try {
-      const entries = await fetchLeaderboard(playerId(), requestedLanguage, sessionToken());
+      const result = await fetchLeaderboard(playerId(), requestedLanguage, sessionToken());
       if (version !== requestVersion) return;
       list.replaceChildren();
 
-      if (entries.length === 0) {
+      if (result.entries.length === 0) {
         status.textContent = t(language(), 'leaderboardEmpty');
-        return;
+      } else {
+        status.textContent = '';
       }
-
-      status.textContent = '';
-      for (const [index, entry] of entries.entries()) {
+      for (const [index, entry] of result.entries.entries()) {
         const item = document.createElement('li');
         item.className = 'leaderboard-row';
         const rank = document.createElement('span');
@@ -124,6 +132,27 @@ export function setupLeaderboard(
         item.append(rank, name, games, rating);
         if (entry.isYou) item.classList.add('is-you');
         list.append(item);
+      }
+
+      if (result.player && result.player.rank > result.entries.length) {
+        ownPosition.hidden = false;
+        const entry = result.player;
+        const item = document.createElement('li');
+        item.className = 'leaderboard-row is-you';
+        const rank = document.createElement('span');
+        rank.className = 'leaderboard-rank';
+        rank.textContent = String(entry.rank);
+        const name = document.createElement('span');
+        name.className = 'leaderboard-name';
+        name.textContent = entry.name;
+        const games = document.createElement('span');
+        games.className = 'leaderboard-games';
+        games.textContent = String(entry.wins + entry.losses + entry.draws);
+        const rating = document.createElement('span');
+        rating.className = 'leaderboard-rating';
+        rating.textContent = String(entry.rating);
+        item.append(rank, name, games, rating);
+        ownRow.append(item);
       }
     } catch {
       if (version === requestVersion) status.textContent = t(language(), 'leaderboardFailed');

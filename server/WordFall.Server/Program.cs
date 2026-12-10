@@ -117,11 +117,24 @@ app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStor
         playerId = Guid.TryParse(request.Query["playerId"].ToString(), out var id) ? id.ToString("N") : "";
     }
 
-    return (IResult)Results.Ok(ratings.GetLeaderboard(language, limit).Select(p => new
+    var entries = ratings.GetLeaderboard(language, limit).Select(p => new
     {
         p.Name, p.Rating, p.Wins, p.Losses, p.Draws,
         IsYou = string.Equals(p.PlayerId, playerId, StringComparison.Ordinal),
-    }));
+    });
+    var ownPosition = ratings.GetLeaderboardPosition(language, playerId);
+    var player = ownPosition is { } position ? new
+    {
+        position.Entry.Name,
+        position.Entry.Rating,
+        position.Entry.Wins,
+        position.Entry.Losses,
+        position.Entry.Draws,
+        IsYou = true,
+        Rank = position.Rank,
+    } : null;
+
+    return (IResult)Results.Ok(new { Entries = entries, Player = player });
 });
 
 app.Map("/ws", async (HttpContext context, Lobby lobby, ILogger<PlayerSession> logger) =>

@@ -89,13 +89,28 @@ public sealed class RatingStore
     public IReadOnlyList<RatingEntry> GetLeaderboard(string language, int limit = 50)
     {
         lock (gate)
-            return GetLanguagePlayers(language).Values
-                .OrderByDescending(p => p.Rating)
-                .ThenByDescending(p => p.Wins)
-                .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            return OrderLeaderboard(GetLanguagePlayers(language).Values)
                 .Take(Math.Clamp(limit, 1, 100))
                 .ToArray();
     }
+
+    /// <summary>Returns a player's one-based position in the full language leaderboard.</summary>
+    public (RatingEntry Entry, int Rank)? GetLeaderboardPosition(string language, string playerId)
+    {
+        if (string.IsNullOrWhiteSpace(playerId)) return null;
+        lock (gate)
+        {
+            var ordered = OrderLeaderboard(GetLanguagePlayers(language).Values).ToArray();
+            var index = Array.FindIndex(ordered, entry =>
+                string.Equals(entry.PlayerId, playerId, StringComparison.Ordinal));
+            return index < 0 ? null : (ordered[index], index + 1);
+        }
+    }
+
+    private static IOrderedEnumerable<RatingEntry> OrderLeaderboard(IEnumerable<RatingEntry> players) =>
+        players.OrderByDescending(p => p.Rating)
+            .ThenByDescending(p => p.Wins)
+            .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Applies a match exactly once. winnerSeat is 0, 1, or -1 for a draw.</summary>
     public RatingUpdate RecordMatch(

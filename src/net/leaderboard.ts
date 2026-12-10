@@ -10,11 +10,20 @@ export interface LeaderboardEntry {
   isYou: boolean;
 }
 
+export interface LeaderboardPlayer extends LeaderboardEntry {
+  rank: number;
+}
+
+export interface LeaderboardResponse {
+  entries: LeaderboardEntry[];
+  player: LeaderboardPlayer | null;
+}
+
 export async function fetchLeaderboard(
   playerId: string,
   language: Language,
   sessionToken?: string,
-): Promise<LeaderboardEntry[]> {
+): Promise<LeaderboardResponse> {
   const ws = serverUrl();
   if (!ws) throw new Error('Multiplayer server is not configured');
   const url = new URL(ws);
@@ -29,5 +38,5 @@ export async function fetchLeaderboard(
     headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : undefined,
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return (await response.json()) as LeaderboardEntry[];
+  return (await response.json()) as LeaderboardResponse;
 }
