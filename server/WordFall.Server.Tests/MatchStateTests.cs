@@ -30,13 +30,13 @@ public class MatchStateTests
     private static int?[] AsClaim(IEnumerable<int> seqs) => seqs.Select(s => (int?)s).ToArray();
 
     [Fact]
-    public void ScoresAWordOnceAndTakesItsTiles()
+    public void ScoresFirstWordOfLengthWithBonusAndTakesItsTiles()
     {
         var (seqs, word, doubles) = ThreeLetters();
         var state = NewState(word);
         var result = state.ClaimWord(0, AsClaim(seqs), word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
-        var expected = 300 * (doubles == 0 ? 1 : doubles * 2);
+        var expected = 600 + 300 * (doubles == 0 ? 1 : doubles * 2);
         Assert.Equal(expected, result.Points);
         Assert.Equal(expected, state.Scores[0]);
         Assert.Equal(0, state.Scores[1]);
@@ -46,7 +46,7 @@ public class MatchStateTests
     }
 
     [Fact]
-    public void AWordFoundCannotBeScoredAgainWithOtherTiles()
+    public void SameWordCanBeScoredAgainWithOtherTilesWithoutRepeatingLengthBonus()
     {
         var first = ThreeLetters();
         var state = NewState(first.Word);
@@ -57,7 +57,7 @@ public class MatchStateTests
         var third = others.FirstOrDefault(t => t.Seq != second.Seq && t.Spec.Letter.ToLowerInvariant() == first.Word[2..3]);
         if (second.Spec.Letter is null || third.Spec.Letter is null) return;
         var claim = new int?[] { null, second.Seq, third.Seq };
-        Assert.Equal(Rejection.Used, state.ClaimWord(1, claim, first.Word, Late).Rejection);
+        var result = state.ClaimWord(1, claim, first.Word, Late);\n        Assert.Equal(Rejection.None, result.Rejection);\n        Assert.Equal(first.Word.Length * 100, result.Points);\n        Assert.Equal(first.Word.Length * 100, state.Scores[1]);
     }
 
     [Fact]
