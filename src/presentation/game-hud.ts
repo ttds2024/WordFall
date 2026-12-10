@@ -1,5 +1,6 @@
 import { ROUND_MS } from '../core/round';
 import titlePumpkinUrl from '../images/pumpkin-big.svg';
+import shieldIconUrl from '../images/shield.png';
 import { JOKER } from '../core/word';
 import type { WordStatus } from '../core/word-tracker';
 import { t, type Language, type StringKey } from '../i18n';
@@ -60,7 +61,10 @@ export interface WordDisplayState {
 
 /** Owns DOM presentation for the word bar, joker stock, score bar and static translations. */
 export class GameHud {
-  constructor(private readonly elements: GameHudElements) {}
+  constructor(private readonly elements: GameHudElements) {
+    const shieldIcon = this.elements.shieldCounter.querySelector<HTMLImageElement>('.shield-icon');
+    if (shieldIcon) shieldIcon.src = shieldIconUrl;
+  }
 
   renderWord(state: WordDisplayState): void {
     const { word, multiplier, status, dictionaryState, lang, resolved } = state;
