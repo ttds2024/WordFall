@@ -1,0 +1,77 @@
+name: Load tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_staging:
+        description: "Confirm the target is a dedicated staging/test server (not production)"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+      test_type:
+        description: "Load-test scenario"
+        required: true
+        type: choice
+        options:
+          - pvp
+          - http
+      base_url:
+        description: "HTTP base URL, e.g. https://staging.example.com"
+        required: true
+        type: string
+      ws_url:
+        description: "Optional WebSocket URL; defaults to BASE_URL + /ws"
+        required: false
+        type: string
+      origin:
+        description: "Allowed game-page Origin header"
+        required: true
+        type: string
+      vus:
+        description: "Virtual users (PvP: two users per match; must be even)"
+        required: true
+        default: "20"
+        type: string
+      session_seconds:
+        description: "PvP WebSocket session duration"
+        required: true
+        default: "30"
+        type: string
+
+jobs:
+  load-test:
+    if: inputs.confirm_staging == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate load-test parameters
+        shell: bash
+        run: |
+          [[ "${{ inputs.base_url }}" == http://* || "${{ inputs.base_url }}" == https://* ]] || { echo "base_url must use http:// or https://"; exit 1; }
+          [[ "${{ inputs.vus }}" =~ ^[0-9]+$ ]] && (( ${{ inputs.vus }} >= 2 )) || { echo "vus must be an integer >= 2"; exit 1; }
+          if [[ "${{ inputs.test_type }}" == "pvp" ]] && (( ${{ inputs.vus }} % 2 != 0 )); then
+            echo "PvP test requires an even VUS count."
+            exit 1
+          fi
+      - name: Run k6 PvP WebSocket load test
+        if: inputs.test_type == 'pvp'
+        run: |
+          docker run --rm \
+            -v "$PWD:/work" -w /work \
+            -e BASE_URL="${{ inputs.base_url }}" \
+            -e WS_URL="${{ inputs.ws_url }}" \
+            -e ORIGIN="${{ inputs.origin }}" \
+            -e VUS="${{ inputs.vus }}" \
+            -e SESSION_SECONDS="${{ inputs.session_seconds }}" \
+            grafana/k6:0.54.0 run tests/load/pvp.js
+      - name: Run k6 HTTP performance test
+        if: inputs.test_type == 'http'
+        run: |
+          docker run --rm \
+            -v "$PWD:/work" -w /work \
+            -e BASE_URL="${{ inputs.base_url }}" \
+            -e VUS="${{ inputs.vus }}" \
+            grafana/k6:0.54.0 run tests/load/http.js
