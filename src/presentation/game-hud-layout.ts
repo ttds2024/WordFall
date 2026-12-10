@@ -305,6 +305,9 @@ export function setupGameHudLayout(): void {
       border-radius: 11px;
     }
     .powerup-slot .joker-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: 4px 10px 4px 27px;
       border: 1px solid var(--yellow);
       background: rgba(255, 200, 0, .08);
@@ -313,6 +316,10 @@ export function setupGameHudLayout(): void {
     .powerup-slot .joker-star { inset: 8px auto 8px 7px; width: 18px; height: 18px; }
     .powerup-slot .joker-count { right: -7px; bottom: -6px; }
     .powerup-slot .scanner-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
       border: 1px solid rgba(183, 255, 84, .55);
       background: rgba(183, 255, 84, .08);
       box-shadow: none;
@@ -320,6 +327,11 @@ export function setupGameHudLayout(): void {
     }
     .powerup-slot .scanner-button svg { width: 24px; height: 24px; }
     .powerup-slot .bad-defuser-counter {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      gap: 5px;
       padding: 4px 7px 4px 27px;
       border: 1px solid #e85d5d;
       background: rgba(232, 65, 65, .08);
@@ -331,7 +343,18 @@ export function setupGameHudLayout(): void {
       color: var(--muted);
       opacity: .7;
     }
-    .powerup-slot .bad-defuser-icon { left: 5px; }
+    .powerup-slot .bad-defuser-icon {
+      position: absolute;
+      left: 5px;
+      width: 21px;
+      height: 21px;
+    }
+    .powerup-slot .bad-defuser-icon img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
     .powerup-slot .bad-defuser-icon::after {
       content: '';
       position: absolute;
