@@ -16,6 +16,8 @@ export function setupGameHudLayout(): void {
   const jokerSlot = document.querySelector<HTMLElement>('#joker-slot');
   const scannerSlot = document.querySelector<HTMLElement>('#scanner-slot');
   const badDefuserSlot = document.querySelector<HTMLElement>('#bad-defuser-slot');
+  const menuButton = document.querySelector<HTMLButtonElement>('#menu-button');
+  const menuSlot = document.querySelector<HTMLElement>('#menu-slot');
   const powerupDock = document.querySelector<HTMLElement>('.powerup-dock');
 
   if (
@@ -32,6 +34,8 @@ export function setupGameHudLayout(): void {
     !jokerSlot ||
     !scannerSlot ||
     !badDefuserSlot ||
+    !menuButton ||
+    !menuSlot ||
     !powerupDock
   ) {
     throw new Error('Could not initialize the game HUD');
@@ -40,6 +44,7 @@ export function setupGameHudLayout(): void {
   jokerSlot.append(joker);
   scannerSlot.append(scanner);
   badDefuserSlot.append(badDefuser);
+  menuSlot.append(menuButton);
   addMetricLabel(youScore);
   addMetricLabel(botScore);
   you.setAttribute('aria-label', 'Your score and joker stock');
@@ -293,6 +298,7 @@ export function setupGameHudLayout(): void {
       letter-spacing: .1em;
       line-height: 1;
     }
+    .powerup-slot .icon-button,
     .powerup-slot .joker-button,
     .powerup-slot .scanner-button,
     .powerup-slot .bad-defuser-counter {
@@ -304,6 +310,19 @@ export function setupGameHudLayout(): void {
       padding: 4px;
       border-radius: 11px;
     }
+    .powerup-slot .menu-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      border: 1px solid rgba(183, 255, 84, .45);
+      border-radius: 11px;
+      background: rgba(183, 255, 84, .07);
+      color: var(--fg);
+      box-shadow: none;
+      cursor: pointer;
+    }
+    .powerup-slot .menu-button svg { width: 23px; height: 23px; }
     .powerup-slot .joker-button {
       display: flex;
       align-items: center;
@@ -503,6 +522,7 @@ export function setupGameHudLayout(): void {
         font-size: 14px;
         line-height: 1;
       }
+      .powerup-slot .icon-button,
       .powerup-slot .joker-button,
       .powerup-slot .scanner-button,
       .powerup-slot .bad-defuser-counter {
