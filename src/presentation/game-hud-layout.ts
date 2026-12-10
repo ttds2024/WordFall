@@ -15,8 +15,6 @@ export function setupGameHudLayout(): void {
   const botScore = document.querySelector<HTMLElement>('#vs-bot-score');
   const jokerSlot = document.querySelector<HTMLElement>('#joker-slot');
   const shieldSlot = document.querySelector<HTMLElement>('#shield-slot');
-  const scannerSlot = document.querySelector<HTMLElement>('#scanner-slot');
-  const badDefuserSlot = document.querySelector<HTMLElement>('#bad-defuser-slot');
   const menuButton = document.querySelector<HTMLButtonElement>('#menu-button');
   const menuSlot = document.querySelector<HTMLElement>('#menu-slot');
   const powerupDock = document.querySelector<HTMLElement>('.powerup-dock');
@@ -34,8 +32,6 @@ export function setupGameHudLayout(): void {
     !botScore ||
     !jokerSlot ||
     !shieldSlot ||
-    !scannerSlot ||
-    !badDefuserSlot ||
     !menuButton ||
     !menuSlot ||
     !powerupDock
@@ -44,8 +40,9 @@ export function setupGameHudLayout(): void {
   }
 
   jokerSlot.append(joker);
-  scannerSlot.append(scanner);
-  badDefuserSlot.append(badDefuser);
+  // Keep the features wired internally, but hide their controls until they return to the dock.
+  scanner.hidden = true;
+  badDefuser.hidden = true;
   menuSlot.append(menuButton);
   // Keep score values without adding visible text captions.
   you.setAttribute('aria-label', 'Your score and joker stock');
