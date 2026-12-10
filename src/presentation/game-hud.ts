@@ -127,6 +127,9 @@ export class GameHud {
     document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
       el.textContent = t(lang, el.dataset.i18n as StringKey);
     });
+    document.querySelectorAll<HTMLElement>('.powerup-label').forEach((el) => {
+      el.textContent = lang === 'ru' ? (el.dataset.ru ?? el.textContent) : (el.dataset.en ?? el.textContent);
+    });
     this.elements.menuButton.setAttribute('aria-label', t(lang, 'menu'));
     this.elements.menuClose.setAttribute('aria-label', t(lang, 'resume'));
     this.elements.onlineCode.placeholder = t(lang, 'roomCodePlaceholder');
