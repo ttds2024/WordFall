@@ -18,7 +18,7 @@ public readonly record struct WordResult(Rejection Rejection, string Word = "", 
 
 /// <summary>
 /// The rules of an online round, with nothing about sockets or clocks: both players get the same
-/// tiles (from the seed), each tile and each word can be scored once, by whoever claims it first,
+/// tiles (from the seed), each tile can be scored once, while words may be repeated on different tiles,
 /// and scores follow src/core/scoring.ts. Not thread-safe: Match serialises the calls.
 /// </summary>
 public sealed class MatchState(uint seed, string lang, WordList words)
@@ -39,7 +39,7 @@ public sealed class MatchState(uint seed, string lang, WordList words)
     public const int MaxHatTiles = 12;
 
     private readonly HashSet<int> claimed = [];
-    private readonly HashSet<string> used = [];
+    private readonly HashSet<int>[] bonusLengths = [[], []];
     /// <summary>How many times magic hats have changed each tile's letter.</summary>
     private readonly Dictionary<int, int> changes = [];
     /// <summary>The magic hats each player's field has used up.</summary>
@@ -121,11 +121,11 @@ public sealed class MatchState(uint seed, string lang, WordList words)
             if (tiles[i] is int seq && WordList.Normalize(LetterOf(seq))[0] != normal[i]) return new(Rejection.Invalid);
         }
         if (!words.Contains(normal)) return new(Rejection.Invalid);
-        if (used.Contains(normal)) return new(Rejection.Used);
 
         var doubles = seqs.Count(seq => specs[seq].Kind == TileKind.Double);
-        var points = normal.Length * PointsPerLetter * (doubles == 0 ? 1 : doubles * 2);
-        used.Add(normal);
+        var basePoints = normal.Length * PointsPerLetter * (doubles == 0 ? 1 : doubles * 2);
+        var bonus = bonusLengths[seat].Add(normal.Length) ? normal.Length * PointsPerLetter : 0;
+        var points = basePoints + bonus;
         claimed.UnionWith(seqs);
         Stars[seat] -= stars;
         Scores[seat] += points;
