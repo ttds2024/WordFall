@@ -1,0 +1,15 @@
+/* The online game's language is independent from the interface locale. */
+.online-language-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 4px;
+  text-align: left;
+}
+
+.online-language-field select {
+  width: 100%;
+  min-height: 44px;
+}
