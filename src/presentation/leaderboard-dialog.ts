@@ -2,7 +2,12 @@ import { t, type Language } from '../i18n';
 import { serverUrl } from '../net/match';
 import { fetchLeaderboard } from '../net/leaderboard';
 
-/** Adds a leaderboard dialog to the start menu without coupling it to game rendering. */
+const LANGUAGE_TABS: readonly { language: Language; flag: string; label: string }[] = [
+  { language: 'ru', flag: '🇷🇺', label: 'Русский' },
+  { language: 'en', flag: '🇬🇧', label: 'English' },
+];
+
+/** Adds a language-specific leaderboard dialog to the start menu. */
 export function setupLeaderboard(
   language: () => Language,
   playerId: () => string,
@@ -22,30 +27,74 @@ export function setupLeaderboard(
   form.method = 'dialog';
 
   const heading = document.createElement('h2');
+  const tabs = document.createElement('div');
+  tabs.className = 'leaderboard-tabs';
   const status = document.createElement('p');
   status.className = 'online-status';
 
+  const columns = document.createElement('div');
+  columns.className = 'leaderboard-columns';
   const list = document.createElement('ol');
   const close = document.createElement('button');
+  close.type = 'submit';
   close.value = 'close';
 
-  form.append(heading, status, list, close);
+  form.append(heading, tabs, columns, status, list, close);
   dialog.append(form);
   links.append(button, dialog);
+
+  let selectedLanguage = language();
+  let requestVersion = 0;
+  const tabButtons = new Map<Language, HTMLButtonElement>();
+
+  for (const tab of LANGUAGE_TABS) {
+    const tabButton = document.createElement('button');
+    tabButton.type = 'button';
+    tabButton.className = 'leaderboard-tab';
+    tabButton.textContent = tab.flag;
+    tabButton.title = tab.label;
+    tabButton.setAttribute('aria-label', tab.label);
+    tabButton.addEventListener('click', () => {
+      if (selectedLanguage === tab.language) return;
+      selectedLanguage = tab.language;
+      renderTabs();
+      void loadLeaderboard();
+    });
+    tabButtons.set(tab.language, tabButton);
+    tabs.append(tabButton);
+  }
+
+  function renderTabs(): void {
+    for (const tab of LANGUAGE_TABS) {
+      tabButtons.get(tab.language)?.setAttribute(
+        'aria-pressed',
+        String(selectedLanguage === tab.language),
+      );
+    }
+  }
 
   function render(): void {
     button.textContent = t(language(), 'leaderboard');
     heading.textContent = t(language(), 'leaderboard');
+    columns.replaceChildren();
+    for (const key of ['player', 'games', 'rating'] as const) {
+      const cell = document.createElement('span');
+      cell.textContent = t(language(), key);
+      columns.append(cell);
+    }
     close.textContent = t(language(), 'done');
+    renderTabs();
   }
 
-  button.addEventListener('click', async () => {
+  async function loadLeaderboard(): Promise<void> {
+    const version = ++requestVersion;
+    const requestedLanguage = selectedLanguage;
     list.replaceChildren();
     status.textContent = t(language(), 'loading');
-    dialog.showModal();
 
     try {
-      const entries = await fetchLeaderboard(playerId(), sessionToken());
+      const entries = await fetchLeaderboard(playerId(), requestedLanguage, sessionToken());
+      if (version !== requestVersion) return;
       list.replaceChildren();
 
       if (entries.length === 0) {
@@ -56,16 +105,33 @@ export function setupLeaderboard(
       status.textContent = '';
       for (const [index, entry] of entries.entries()) {
         const item = document.createElement('li');
-        item.textContent = `${index + 1}. ${entry.name} — ${entry.rating} · ${entry.wins} ${t(
-          language(),
-          'wins',
-        )} / ${entry.losses} ${t(language(), 'losses')}`;
-        if (entry.isYou) item.style.fontWeight = 'bold';
+        item.className = 'leaderboard-row';
+        const rank = document.createElement('span');
+        rank.className = 'leaderboard-rank';
+        rank.textContent = String(index + 1);
+        const name = document.createElement('span');
+        name.className = 'leaderboard-name';
+        name.textContent = entry.name;
+        const games = document.createElement('span');
+        games.className = 'leaderboard-games';
+        games.textContent = String(entry.wins + entry.losses + entry.draws);
+        const rating = document.createElement('span');
+        rating.className = 'leaderboard-rating';
+        rating.textContent = String(entry.rating);
+        item.append(rank, name, games, rating);
+        if (entry.isYou) item.classList.add('is-you');
         list.append(item);
       }
     } catch {
-      status.textContent = t(language(), 'leaderboardFailed');
+      if (version === requestVersion) status.textContent = t(language(), 'leaderboardFailed');
     }
+  }
+
+  button.addEventListener('click', () => {
+    selectedLanguage = language();
+    renderTabs();
+    dialog.showModal();
+    void loadLeaderboard();
   });
 
   render();
