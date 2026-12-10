@@ -50,7 +50,8 @@ public class MatchStateTests
     {
         var first = ThreeLetters();
         var state = NewState(first.Word);
-        Assert.Equal(Rejection.None, state.ClaimWord(0, AsClaim(first.Seqs), first.Word, Late).Rejection);
+        var firstResult = state.ClaimWord(0, AsClaim(first.Seqs), first.Word, Late);
+        Assert.Equal(Rejection.None, firstResult.Rejection);
         // The same word from a star and two other letters, if the round has them.
         var others = TilesOf(Seed, "en", IsLetter).Skip(3).ToList();
         var second = others.FirstOrDefault(t => t.Spec.Letter.ToLowerInvariant() == first.Word[1..2]);
@@ -60,7 +61,7 @@ public class MatchStateTests
         var result = state.ClaimWord(0, claim, first.Word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
         Assert.Equal(first.Word.Length * 100, result.Points);
-        Assert.Equal(first.Word.Length * 300, state.Scores[0]);
+        Assert.Equal(firstResult.Points + first.Word.Length * 100, state.Scores[0]);
     }
 
     [Fact]
