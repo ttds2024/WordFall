@@ -13,6 +13,7 @@ class MemoryStorage {
 
 const defaults: Settings = {
   lang: 'en',
+  gameLanguage: 'ru',
   sound: true,
   theme: 'halloween',
 };
@@ -23,6 +24,7 @@ describe('settings', () => {
     saveSettings({ lang: 'ru', sound: false, theme: '8bit' }, storage);
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
+      gameLanguage: 'ru',
       sound: false,
       theme: '8bit',
     });
@@ -36,6 +38,7 @@ describe('settings', () => {
     );
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
+      gameLanguage: 'ru',
       sound: true,
       theme: 'halloween',
     });
