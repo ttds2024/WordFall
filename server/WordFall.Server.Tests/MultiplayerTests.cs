@@ -129,7 +129,7 @@ public sealed class MultiplayerTests : IAsyncLifetime
         Assert.Equal(16, end.GetProperty("ratingChange").GetInt32());
 
         var leaderboardResponse = await factory.CreateClient().GetAsync(
-            "/leaderboard?playerId=11111111-1111-4111-8111-111111111111");
+            "/leaderboard?language=en&playerId=11111111-1111-4111-8111-111111111111");
         Assert.True(leaderboardResponse.IsSuccessStatusCode);
         using var leaderboard = JsonDocument.Parse(await leaderboardResponse.Content.ReadAsStringAsync());
         var aliceEntry = leaderboard.RootElement.EnumerateArray()
