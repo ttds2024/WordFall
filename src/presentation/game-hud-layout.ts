@@ -332,11 +332,8 @@ export function setupGameHudLayout(): void {
       left: 5px;
       width: 21px;
       height: 21px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+      display: block;
+      object-fit: contain;
     }
     .powerup-slot .shield-counter.empty {
       color: var(--muted);
