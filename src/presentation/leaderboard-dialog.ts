@@ -93,7 +93,6 @@ export function setupLeaderboard(
       columns.append(cell);
     }
     close.textContent = t(language(), 'done');
-    ownHeading.textContent = selectedLanguage === 'ru' ? 'Ваше место' : 'Your position';
     renderTabs();
   }
 
