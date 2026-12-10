@@ -79,6 +79,8 @@ export function startApp(
     multiplier: ui.multiplier,
     status: ui.status,
     jokerCount: ui.jokerCount,
+    shieldCount: ui.shieldCount,
+    shieldCounter: ui.shieldCounter,
     jokerButton: ui.jokerButton,
     scannerButton: ui.scannerButton,
     badDefuserCount: ui.badDefuserCount,
@@ -107,6 +109,8 @@ export function startApp(
   let jokers = 0;
   /** Bombs the player can manually defuse this round. */
   let bombDefusers = 5;
+  /** One charge protects every selected letter hit by a single bomb blast. */
+  let shields = 5;
   let toastTimer = 0;
   const roundController = new RoundController();
   /** The finished round the result window is showing. */
@@ -231,6 +235,18 @@ export function startApp(
     isInWord: (tile) => tracker.includes(tile),
     addToWord: (tile) => tracker.add(tile),
     removeFromWord: (tiles) => tracker.remove(tiles),
+    protectFromExplosion: (tiles) => {
+      const selected = tiles.filter((tile) => tracker.includes(tile));
+      if (selected.length === 0 || shields <= 0) return [];
+      shields--;
+      hud.renderShields(shields);
+      bumpScore(ui.shieldCounter);
+      showToast(
+        settings.lang === 'ru' ? 'Щит защитил выбранные буквы' : 'Shield protected your selected letters',
+        'good',
+      );
+      return selected;
+    },
     removeFromField: (tile) => game.removeTiles([tile]),
     submitWord,
     clearWord,
@@ -345,8 +361,10 @@ export function startApp(
 
   function startRound(kind: RoundKind, start?: RoundStart): void {
     bombDefusers = 5;
+    shields = 5;
     roundLifecycle.start(kind, start);
     hud.renderBombDefusers(bombDefusers);
+    hud.renderShields(shields);
   }
 
   function pauseRound(): void {
@@ -608,6 +626,7 @@ export function startApp(
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
     hud.renderScanner(activeRound?.kind === 'bot' || activeRound?.kind === 'pvp', settings.lang);
     hud.renderBombDefusers(bombDefusers);
+    hud.renderShields(shields);
     sendPicks();
   }
 
