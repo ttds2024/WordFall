@@ -1,4 +1,5 @@
 import { serverUrl } from './match';
+import type { Language } from '../i18n';
 
 export interface LeaderboardEntry {
   name: string;
@@ -11,6 +12,7 @@ export interface LeaderboardEntry {
 
 export async function fetchLeaderboard(
   playerId: string,
+  language: Language,
   sessionToken?: string,
 ): Promise<LeaderboardEntry[]> {
   const ws = serverUrl();
@@ -20,6 +22,7 @@ export async function fetchLeaderboard(
   url.pathname = url.pathname.replace(/\/ws\/?$/, '/leaderboard');
   url.search = new URLSearchParams({
     limit: '50',
+    language,
     ...(sessionToken ? {} : { playerId }),
   }).toString();
   const response = await fetch(url, {
