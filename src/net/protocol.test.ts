@@ -22,7 +22,7 @@ describe('parseServerMessage', () => {
     ).toBeUndefined();
     expect(
       parseServerMessage(
-        '{"type":"claimed","by":"you","word":"CAT","tiles":[1,2],"points":300,"you":300,"opponent":0,"stars":1}',
+        '{"type":"claimed","by":"you","word":"CAT","tiles":[1,2],"points":300,"bonusPoints":0,"you":300,"opponent":0,"stars":1}',
       ),
     ).toMatchObject({ type: 'claimed' });
     expect(
