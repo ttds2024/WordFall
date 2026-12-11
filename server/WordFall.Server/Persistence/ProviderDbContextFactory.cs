@@ -31,7 +31,11 @@ public sealed class ProviderDbContextFactory(IConfiguration configuration)
             var parsed = new NpgsqlConnectionStringBuilder(connectionString);
             if (string.IsNullOrWhiteSpace(parsed.Database))
                 throw new InvalidOperationException($"ConnectionStrings:{x.ConnectionName} must select a database.");
-            return (x.Provider, Target: $"{parsed.Host.ToLowerInvariant()}:{parsed.Port}/{parsed.Database.ToLowerInvariant()}",
+            var host = parsed.Host ?? throw new InvalidOperationException(
+                $"ConnectionStrings:{x.ConnectionName} must select a host.");
+            if (string.IsNullOrWhiteSpace(host))
+                throw new InvalidOperationException($"ConnectionStrings:{x.ConnectionName} must select a host.");
+            return (x.Provider, Target: $"{host.ToLowerInvariant()}:{parsed.Port}/{parsed.Database.ToLowerInvariant()}",
                 ConnectionString: connectionString);
         }).ToArray();
 
