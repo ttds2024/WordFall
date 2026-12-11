@@ -203,6 +203,7 @@ async function yandexProfile(accessToken: string, fetchFn: Fetch): Promise<Profi
       provider: 'yandex',
       name: info.display_name || info.real_name || info.login || 'Yandex ID',
       avatar,
+      accessToken,
     };
   } catch {
     return { provider: 'yandex', name: 'Yandex ID' };
