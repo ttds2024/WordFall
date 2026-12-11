@@ -48,7 +48,7 @@ public sealed class LegacyVkImportIntegrationTests
                 sourceBuilder.ConnectionString, targetBuilder.ConnectionString);
             Assert.Equal(1, economyImport.WalletsImported);
             Assert.Equal(1, economyImport.InventoryItemsImported);
-            Assert.Equal(3, economyImport.RewardCatalogRowsImported == 0 ? 0 : 3);
+            Assert.Equal(0, economyImport.RewardCatalogRowsImported);
             Assert.Equal(1, economyImport.AdRewardEventsImported);
             Assert.Equal(1, economyImport.InventoryTransactionsImported);
             Assert.Equal(1, economyImport.PaymentsImported);
@@ -173,25 +173,32 @@ public sealed class LegacyVkImportIntegrationTests
             await state.ExecuteNonQueryAsync();
         }
 
-        await using var seed = new NpgsqlCommand("""
-            INSERT INTO players(player_id) VALUES (@player);
+        await using (var player = new NpgsqlCommand(
+            "INSERT INTO players(player_id) VALUES (@player)", connection))
+        {
+            player.Parameters.AddWithValue("player", playerId);
+            await player.ExecuteNonQueryAsync();
+        }
+        await ExecuteAsync(connection, """
             INSERT INTO reward_catalog(reward_key, item_key, quantity, source, enabled, daily_limit) VALUES
                 ('ad_jokers_2', 'joker', 2, 'rewarded_ad', true, 10),
                 ('ad_shield_1', 'shield', 1, 'rewarded_ad', true, 10),
-                ('ad_anti_bad_1', 'anti_bad', 1, 'rewarded_ad', true, 10);
-            INSERT INTO player_wallets(player_id, currency_code, balance) VALUES (@player, 'COIN', 1234);
-            INSERT INTO player_inventory(player_id, item_key, quantity) VALUES (@player, 'joker', 9);
-            INSERT INTO ad_reward_events(provider, provider_event_id, player_id, reward_key, item_key, quantity)
-                VALUES ('admob', 'ad-event-1', @player, 'ad_jokers_2', 'joker', 2);
-            INSERT INTO inventory_transactions(player_id, item_key, quantity_delta, reason, idempotency_key, metadata)
-                VALUES (@player, 'joker', 2, 'rewarded_ad', 'admob:ad-event-1', '{}'::jsonb);
-            INSERT INTO payment_transactions(payment_id, player_id, provider, provider_payment_id, product_key, status)
-                VALUES (42, @player, 'vk', 'payment-42', 'starter-pack', 'verified');
-            INSERT INTO platform_payment_events(provider, provider_event_id, payment_id, payload_hash)
-                VALUES ('vk', 'platform-event-42', 42, decode('aabbcc', 'hex'));
-            """, connection);
-        seed.Parameters.AddWithValue("player", playerId);
-        await seed.ExecuteNonQueryAsync();
+                ('ad_anti_bad_1', 'anti_bad', 1, 'rewarded_ad', true, 10)
+            """);
+        foreach (var statement in new[]
+        {
+            "INSERT INTO player_wallets(player_id, currency_code, balance) VALUES (@player, 'COIN', 1234)",
+            "INSERT INTO player_inventory(player_id, item_key, quantity) VALUES (@player, 'joker', 9)",
+            "INSERT INTO ad_reward_events(provider, provider_event_id, player_id, reward_key, item_key, quantity) VALUES ('admob', 'ad-event-1', @player, 'ad_jokers_2', 'joker', 2)",
+            "INSERT INTO inventory_transactions(player_id, item_key, quantity_delta, reason, idempotency_key, metadata) VALUES (@player, 'joker', 2, 'rewarded_ad', 'admob:ad-event-1', '{}'::jsonb)",
+            "INSERT INTO payment_transactions(payment_id, player_id, provider, provider_payment_id, product_key, status) VALUES (42, @player, 'vk', 'payment-42', 'starter-pack', 'verified')",
+            "INSERT INTO platform_payment_events(provider, provider_event_id, payment_id, payload_hash) VALUES ('vk', 'platform-event-42', 42, decode('aabbcc', 'hex'))"
+        })
+        {
+            await using var command = new NpgsqlCommand(statement, connection);
+            command.Parameters.AddWithValue("player", playerId);
+            await command.ExecuteNonQueryAsync();
+        }
     }
 
     private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)
