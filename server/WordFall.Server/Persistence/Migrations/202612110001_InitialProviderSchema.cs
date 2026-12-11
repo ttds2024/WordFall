@@ -23,6 +23,7 @@ public sealed class InitialProviderSchema : Migration
         );
         CREATE UNIQUE INDEX ix_player_identities_provider_subject_hash
             ON player_identities(provider_subject_hash);
+        CREATE INDEX "IX_player_identities_player_id" ON player_identities(player_id);
 
         CREATE TABLE player_sessions (
             id uuid PRIMARY KEY,
@@ -59,6 +60,9 @@ public sealed class InitialProviderSchema : Migration
             completed_at_utc timestamptz NOT NULL
         );
 
+        CREATE INDEX "IX_completed_matches_first_player_id" ON completed_matches(first_player_id);
+        CREATE INDEX "IX_completed_matches_second_player_id" ON completed_matches(second_player_id);
+
         CREATE TABLE daily_challenge_scores (
             challenge_date varchar(10) NOT NULL,
             language varchar(2) NOT NULL,
@@ -71,6 +75,7 @@ public sealed class InitialProviderSchema : Migration
         );
         CREATE INDEX ix_daily_challenge_scores_date_language_score
             ON daily_challenge_scores(challenge_date, language, score DESC);
+        CREATE INDEX "IX_daily_challenge_scores_player_id" ON daily_challenge_scores(player_id);
         """);
 
     protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""
