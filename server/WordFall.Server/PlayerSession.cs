@@ -66,7 +66,7 @@ public sealed class PlayerSession(
         var message = await ReceiveMessageAsync(cancel);
         if (message is null || message.Type != "auth" ||
             !tokens.TryValidate(message.AccessToken, out var principal) ||
-            !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+            !tokens.TryReadIdentity(principal, out var provider, out var playerId, out var name))
         {
             Send(new ErrorMessage("unauthorized"));
             return false;
@@ -74,7 +74,7 @@ public sealed class PlayerSession(
 
         Provider = provider;
         PlayerId = playerId;
-        Name = "";
+        Name = Lobby.CleanName(name);
         return true;
     }
 
