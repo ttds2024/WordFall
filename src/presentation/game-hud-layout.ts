@@ -41,8 +41,8 @@ export function setupGameHudLayout(): void {
     throw new Error('Could not initialize the game HUD');
   }
 
-  // Keep the game title in the top HUD on both the menu and gameplay screens.
-  hud.prepend(menuTitle);
+  // Keep the title inside the start menu, above the game-mode buttons.
+  document.querySelector<HTMLElement>('#menu')?.prepend(menuTitle);
   jokerSlot.append(joker);
   // Keep the features wired internally, but hide their controls until they return to the dock.
   scanner.hidden = true;
@@ -58,7 +58,7 @@ export function setupGameHudLayout(): void {
     .hud {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: "title title" "versus buttons" "word word";
+      grid-template-areas: "versus buttons" "word word";
       align-items: center;
       gap: 10px 14px;
       padding: 12px 14px 10px;
@@ -66,7 +66,7 @@ export function setupGameHudLayout(): void {
       -webkit-backdrop-filter: blur(12px);
       backdrop-filter: blur(12px);
     }
-    .hud #menu-title {
+    .menu #menu-title {
       grid-area: title;
       position: relative;
       z-index: 2;
@@ -79,8 +79,11 @@ export function setupGameHudLayout(): void {
       line-height: 1.1;
       white-space: nowrap;
       text-shadow: 0 2px 0 rgba(0, 0, 0, .28);
+      padding: 0 18px 16px;
+      margin-bottom: 2px;
+      border-bottom: 2px solid rgba(88, 204, 2, .5);
     }
-    .hud .menu-title-pumpkin {
+    .menu .menu-title-pumpkin {
       display: inline-block;
       width: .88em;
       height: .88em;
@@ -89,11 +92,11 @@ export function setupGameHudLayout(): void {
       vertical-align: -.08em;
       pointer-events: none;
     }
-    :root[data-theme='8bit'] .hud #menu-title {
+    :root[data-theme='8bit'] .menu #menu-title {
       font-size: clamp(13px, 2vw, 20px);
       text-shadow: 3px 3px 0 var(--green-edge);
     }
-    :root[data-theme='christmas'] .hud #menu-title {
+    :root[data-theme='christmas'] .menu #menu-title {
       color: var(--yellow);
       font-family: var(--festive-font, 'Mountains of Christmas', Georgia, serif);
       font-size: clamp(25px, 3.5vw, 40px);
@@ -497,13 +500,13 @@ export function setupGameHudLayout(): void {
         gap: 7px 5px;
         padding: 8px 7px 7px;
       }
-      .hud #menu-title {
+      .menu #menu-title {
         font-size: 22px;
       }
-      :root[data-theme='8bit'] .hud #menu-title {
+      :root[data-theme='8bit'] .menu #menu-title {
         font-size: 14px;
       }
-      :root[data-theme='christmas'] .hud #menu-title {
+      :root[data-theme='christmas'] .menu #menu-title {
         font-size: 25px;
       }
       .hud .versus {
