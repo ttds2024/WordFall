@@ -62,20 +62,18 @@ Use EF Core for identity, sessions, player profile, rating, match history, Daily
 
 The WebSocket accepts an upgrade, then requires the first text frame to be `{ type: "auth", accessToken }`. The server validates the JWT before admitting the connection; unauthenticated sessions are closed. The server derives provider, PlayerId, and display name from validated claims. Game messages cannot override identity. Quick-match queues are keyed by provider and language; private rooms record their provider and reject other providers. Match construction also asserts that both players have the same provider. Completed match Elo and history are written to that provider's EF database.
 
-## Safe legacy migration
+## Clean cutover from test data
 
-Migration is additive and verifiable:
+The legacy database and JSON stores contain test gameplay data only. They are not a source of production player state and must not be imported.
 
-1. Back up the current PostgreSQL database and legacy JSON state.
-2. Create the three provider databases and apply EF Core migrations independently.
-3. Import existing VK accounts into `wordfall_vk`, preserving every existing VK-linked `PlayerId` and stable VK subject mapping.
-4. Import any existing Yandex and Guest records only when their provenance is explicit and unambiguous. Never infer provider ownership from a display name or client-supplied ID.
-5. Compare source and destination counts, IDs, provider-subject mappings, ratings, match history, Daily Challenge results, wallets, and inventory. Abort on collisions or unexplained differences.
-6. Run the application in verification/read-only mode against the imported data.
-7. Switch traffic to the new stores.
-8. Only after a successful backup, import, verification, and production smoke test, remove the legacy `wordfall_state` table and old JSON stores in a separate destructive migration/release.
+1. Provision three empty PostgreSQL databases: `wordfall_vk`, `wordfall_yandex`, and `wordfall_guest`.
+2. Apply the EF Core migrations independently to all three databases.
+3. Configure the application with three distinct connection strings and the JWT signing settings.
+4. Deploy the new server/client and verify VK, Yandex, and Guest authentication, provider-local player creation, matchmaking isolation, ratings, Daily Challenge, and economy.
+5. Once the new deployment passes smoke tests, stop the old server and delete the legacy test database (including `wordfall_state`) and obsolete JSON files. No gameplay rows, old PlayerIds, ratings, match history, Daily Challenge scores, wallets, or inventory are migrated.
+6. Existing users authenticate again through their provider and receive new provider-local PlayerIds. Existing VK subject mappings are also recreated by VK authentication; there is no need to preserve test PlayerIds.
 
-The migration must be restartable and must not overwrite an existing destination row with conflicting data.
+Do not point the new application at the legacy database. Do not copy test records into any provider database.
 
 ## Acceptance criteria
 
@@ -85,7 +83,7 @@ The migration must be restartable and must not overwrite an existing destination
 - WebSocket sessions are authenticated; client-supplied identity is ignored.
 - Cross-provider matchmaking is impossible, including direct room joins.
 - Ratings, match history, Daily Challenge, and economy are isolated by provider.
-- Existing VK PlayerIds and VK mappings survive migration exactly.
+- New provider databases start empty; player records and provider-subject mappings are created on first successful authentication.
 - All persistence paths use EF Core; no runtime dependency on `wordfall_state` or file-backed rating / Daily Challenge stores remains.
 - CI runs server tests, migration tests, frontend checks, and container build before merge.
 
@@ -108,19 +106,4 @@ export ConnectionStrings__WordFallGuest='Host=...;Database=wordfall_guest;Userna
 dotnet ef database update --project server/WordFall.Server --startup-project server/WordFall.Server --context ProviderDbContext
 ```
 
-Do not point two provider variables at the same database. The API's new auth routes require the corresponding schema to have been migrated. The new WebSocket, leaderboard, and Daily Challenge v2 paths require the three databases to exist and their EF migrations to have been applied. The VK identity/economy import is run manually after backing up the legacy source and applying both VK schema migrations (including `202612110002_AddProviderEconomy`):
-
-```bash
-export ConnectionStrings__LegacyWordFall='Host=...;Database=legacy_wordfall;Username=...;Password=...'
-export ConnectionStrings__WordFallVk='Host=...;Database=wordfall_vk;Username=...;Password=...'
-dotnet run --project server/WordFall.Server -- --import-legacy-vk
-
-# Path to the old daily-challenge.json file from the legacy deployment:
-export Legacy__DailyChallengePath='/path/to/daily-challenge.json'
-dotnet run --project server/WordFall.Server -- --import-legacy-daily-vk
-```
-
-The import command is idempotent, reads but never changes the legacy source, verifies destination identity mappings, imports only normalized economy rows whose PlayerId is known to belong to VK, and aborts on conflicting destination rows. The economy importer reads all source tables from one repeatable-read snapshot. It does not drop `wordfall_state`; verify imported counts and balances before any destructive cleanup. Do not deploy the new frontend/server pair to production until the VK import is verified and all three provider databases are configured. The legacy opaque-token VK routes and file-backed RatingStore / DailyChallengeStore have been removed from the runtime. The only remaining legacy dependency is the explicit one-shot importer, which reads the old `wordfall_state` / normalized economy tables without modifying them.
-
-
-The Daily Challenge importer is also one-shot and non-destructive. It imports historical rows only when their PlayerId is present in the VK identity table, reports unmapped player rows for manual provenance review, and aborts on conflicting destination scores. Run the same command again to verify idempotency; it never edits or deletes the legacy JSON file.
+Do not point two provider variables at the same database. The API's new auth routes require the corresponding schema to have been migrated. The new WebSocket, leaderboard, and Daily Challenge v2 paths require the three databases to exist and their EF migrations to have been applied. No legacy import command is part of the clean cutover. The old database and test JSON files are deleted after the new deployment is verified. The legacy database is not used by the new runtime.
