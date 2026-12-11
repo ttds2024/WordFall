@@ -13,6 +13,7 @@ public sealed class MigrateVkIdentitiesFromLegacyState : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.Sql("CREATE EXTENSION IF NOT EXISTS pgcrypto;");
         migrationBuilder.Sql("""
             DO $migration$
             DECLARE
@@ -20,7 +21,7 @@ public sealed class MigrateVkIdentitiesFromLegacyState : Migration
                 conflicting_mapping boolean;
             BEGIN
                 -- The old state table is intentionally optional: fresh databases have nothing to import.
-                IF to_regclass('public.wordfall_state') IS NULL THEN
+                IF to_regclass('wordfall_state') IS NULL THEN
                     RETURN;
                 END IF;
 
