@@ -73,15 +73,12 @@ export function setupGameHudLayout(): void {
       justify-self: center;
       margin: 0;
       color: var(--green);
-      font-size: clamp(22px, 3vw, 34px);
+      font-size: clamp(32px, 5vw, 54px);
       font-weight: 900;
       letter-spacing: .02em;
       line-height: 1.1;
       white-space: nowrap;
       text-shadow: 0 2px 0 rgba(0, 0, 0, .28);
-      padding: 0 18px 16px;
-      margin-bottom: 2px;
-      border-bottom: 2px solid rgba(88, 204, 2, .5);
     }
     .menu .menu-title-pumpkin {
       display: inline-block;
@@ -93,13 +90,13 @@ export function setupGameHudLayout(): void {
       pointer-events: none;
     }
     :root[data-theme='8bit'] .menu #menu-title {
-      font-size: clamp(13px, 2vw, 20px);
+      font-size: clamp(18px, 3vw, 28px);
       text-shadow: 3px 3px 0 var(--green-edge);
     }
     :root[data-theme='christmas'] .menu #menu-title {
       color: var(--yellow);
       font-family: var(--festive-font, 'Mountains of Christmas', Georgia, serif);
-      font-size: clamp(25px, 3.5vw, 40px);
+      font-size: clamp(32px, 4vw, 48px);
     }
     .hud .versus {
       display: grid;
@@ -501,13 +498,13 @@ export function setupGameHudLayout(): void {
         padding: 8px 7px 7px;
       }
       .menu #menu-title {
-        font-size: 22px;
+        font-size: 30px;
       }
       :root[data-theme='8bit'] .menu #menu-title {
-        font-size: 14px;
+        font-size: 20px;
       }
       :root[data-theme='christmas'] .menu #menu-title {
-        font-size: 25px;
+        font-size: 30px;
       }
       .hud .versus {
         gap: 4px;
