@@ -17,9 +17,8 @@ services:
       Multiplayer__AllowedOrigins__4: ${ALLOWED_ORIGIN_4:-}
       Multiplayer__AllowedOrigins__5: ${ALLOWED_ORIGIN_5:-}
       ConnectionStrings__WordFall: ${POSTGRES_CONNECTION_STRING:?Set POSTGRES_CONNECTION_STRING in server/.env}
-      # Read-only legacy import sources; files are retained as a backup.
+      # The rating file is consulted once only to retain VK account/session mappings; test match results are reset.
       Multiplayer__RatingPath: /data/ratings.json
-      Multiplayer__DailyChallengePath: /data/daily-challenge.json
       VK__AppId: ${VK_APP_ID:-}
       VK__AppSecret: ${VK_APP_SECRET:-}
     extra_hosts:
