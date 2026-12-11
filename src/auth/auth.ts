@@ -22,7 +22,7 @@ export interface Profile {
   provider: Provider;
   name: string;
   avatar?: string;
-  /** Ephemeral VK ID token; never persisted in the profile. */
+  /** Ephemeral VK/Yandex OAuth token; exchanged server-side and never persisted in the profile. */
   accessToken?: string;
 }
 
@@ -206,7 +206,7 @@ async function yandexProfile(accessToken: string, fetchFn: Fetch): Promise<Profi
       accessToken,
     };
   } catch {
-    return { provider: 'yandex', name: 'Yandex ID' };
+    return { provider: 'yandex', name: 'Yandex ID', accessToken };
   }
 }
 
