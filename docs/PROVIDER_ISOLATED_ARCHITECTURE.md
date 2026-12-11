@@ -17,12 +17,11 @@ Implemented in this branch:
 - Integration tests for authenticated WebSockets and cross-provider matchmaking isolation.
 
 Still outstanding:
-- Provision and migrate the three production databases; no production data import has been performed.
-- Run the one-shot VK identity/economy import against a backed-up legacy database; it imports `ratings-v2` (or fallback `ratings`) mappings using the exact SHA-256 subject hash, preserves each VK PlayerId, and imports normalized economy rows only when PlayerId provenance is verified.
-- Import the old Daily Challenge JSON file separately; only scores whose PlayerId is backed by a VK identity are copied to `wordfall_vk`. Unmapped rows are counted and skipped, never guessed to be VK.
-- Finish provider-side rewarded-ad SSV and payment callback verification before enabling any grant/credit API.
-- Remove legacy `wordfall_state` only after a separate production backup, complete import, count/balance comparison and smoke test.
-- Verify imported counts, ratings, balances, inventory and payment references against the backup before any destructive cleanup.
+- Provision the three empty production databases and apply the EF Core migrations independently.
+- Configure production connection strings, JWT signing key, VK/Yandex credentials and allowed origins.
+- Complete provider-side rewarded-ad SSV and payment callback verification before enabling any grant/credit API.
+- Deploy and smoke-test all three authentication flows and provider-isolated game data.
+- After successful cutover, delete the old test database (including `wordfall_state`) and obsolete test JSON files; no legacy gameplay data is imported.
 
 ## Non-negotiable isolation boundary
 
