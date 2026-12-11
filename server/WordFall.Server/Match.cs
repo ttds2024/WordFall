@@ -20,14 +20,14 @@ public sealed class Match
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private readonly CancellationTokenSource timer = new();
     private readonly Action<Match>? onEnd;
-    private readonly ProviderRatingRepository ratings;
+    private readonly IProviderRatingRepository ratings;
     private readonly ILogger logger;
     private readonly string provider;
     private readonly string matchId = Guid.NewGuid().ToString("N");
     private bool over;
 
     public Match(IPlayer first, IPlayer second, MatchState state, string provider,
-        ProviderRatingRepository ratings, Action<Match>? onEnd = null, ILogger? logger = null)
+        IProviderRatingRepository ratings, Action<Match>? onEnd = null, ILogger? logger = null)
     {
         if (!string.Equals(first.Provider, second.Provider, StringComparison.Ordinal) ||
             !string.Equals(first.Provider, provider, StringComparison.Ordinal))
