@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using WordFall.Server;
 using WordFall.Server.Auth;
@@ -20,6 +21,7 @@ public sealed class ProviderDailyChallengeRepository(ProviderDbContextFactory da
         if (!string.Equals(date, today, StringComparison.Ordinal)) return null;
 
         await using var db = databases.Create(provider);
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var player = await db.Players.SingleOrDefaultAsync(x => x.PlayerId == playerId, cancellationToken);
         if (player is null) return null;
 
@@ -48,6 +50,7 @@ public sealed class ProviderDailyChallengeRepository(ProviderDbContextFactory da
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return new DailyChallengeEntry(entry.PlayerId, entry.DisplayName, entry.Score, entry.Language, entry.ChallengeDate);
     }
 
