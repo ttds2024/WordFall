@@ -9,7 +9,7 @@ public sealed class DailyChallengeStoreTests : IDisposable
     private DailyChallengeStore CreateStore()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
-            throw new InvalidOperationException("Set WORDFALL_TEST_POSTGRES to run PostgreSQL integration tests.");
+            throw new Xunit.Sdk.SkipException("Set WORDFALL_TEST_POSTGRES to run PostgreSQL integration tests.");
         var database = new PostgresStateStore(ConnectionString);
         database.InitializeAsync().GetAwaiter().GetResult();
         return new DailyChallengeStore(database);
