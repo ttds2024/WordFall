@@ -3,7 +3,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WordFall.Server.Persistence;
 
-public sealed record LegacyVkDailyChallengeImportReport(int ScoresImported, int ScoresAlreadyPresent, int UnmappedPlayersSkipped);
+public sealed record LegacyVkDailyChallengeImportReport(
+    int ScoresImported, int ScoresAlreadyPresent, IReadOnlyList<string> UnmappedPlayerIds)
+{
+    public int UnmappedPlayersSkipped => UnmappedPlayerIds.Count;
+}
 
 /// <summary>
 /// Imports the old shared JSON Daily Challenge file into the VK database only for PlayerIds
@@ -55,7 +59,7 @@ public static class LegacyVkDailyChallengeImporter
 
         var imported = 0;
         var alreadyPresent = 0;
-        var unmapped = 0;
+        var unmapped = new HashSet<string>(StringComparer.Ordinal);
         var rows = legacy.Best.Values.ToArray();
         var duplicateKeys = rows
             .GroupBy(x => (x.Date, x.Language, x.PlayerId))
@@ -73,7 +77,7 @@ public static class LegacyVkDailyChallengeImporter
 
             if (!vkPlayerIds.Contains(row.PlayerId))
             {
-                unmapped++;
+                unmapped.Add(row.PlayerId);
                 continue;
             }
 
@@ -107,7 +111,8 @@ public static class LegacyVkDailyChallengeImporter
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new LegacyVkDailyChallengeImportReport(imported, alreadyPresent, unmapped);
+        return new LegacyVkDailyChallengeImportReport(
+            imported, alreadyPresent, unmapped.Order(StringComparer.Ordinal).ToArray());
     }
 
     private static string CleanName(string? value)
