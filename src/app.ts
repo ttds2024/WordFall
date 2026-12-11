@@ -348,6 +348,7 @@ export function startApp(
 
   async function startDailyChallenge(): Promise<void> {
     try {
+      await auth.ready();
       const challenge = await fetchDailyChallenge(settings.lang);
       dailyChallengeDate = challenge.date;
       resultDialog.close();
@@ -380,13 +381,11 @@ export function startApp(
 
   function endRound(title?: string): void {
     if (roundController.round?.kind === 'daily' && dailyChallengeDate) {
-      void submitDailyScore({
-        playerId: auth.playerId() ?? getPlayerId(),
-        name: (vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player')).slice(0, 64),
+      void auth.ready().then(() => submitDailyScore({
         score: wordSubmission.score,
         language: settings.lang,
         date: dailyChallengeDate,
-      })
+      }, auth.accessToken()))
         .then(() => showToast(t(settings.lang, 'dailyScoreSaved'), 'good'))
         .catch(() => showToast(t(settings.lang, 'leaderboardFailed'), 'bad'));
     }
