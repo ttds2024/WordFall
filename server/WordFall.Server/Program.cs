@@ -85,10 +85,10 @@ app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches 
 
 // Provider-isolated authentication API. All player sessions are JWT-backed and provider-scoped.
 app.MapPost("/auth/v2/guest", async (
-    HttpContext context, PlayerAuthService auth, CancellationToken cancellationToken) =>
+    HttpContext context, GuestAuthRequest request, PlayerAuthService auth, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
-    var result = await auth.CreateGuestAsync("Guest", cancellationToken);
+    var result = await auth.CreateGuestAsync(request.Name, cancellationToken);
     return (IResult)Results.Ok(result);
 });
 
@@ -296,6 +296,7 @@ app.Map("/ws", async (HttpContext context, Lobby lobby, PlayerTokenService token
 
 app.Run();
 
+public sealed record GuestAuthRequest(string? Name);
 public sealed record VkAuthRequest(string? AccessToken);
 public sealed record VkLaunchAuthRequest(string? LaunchParams);
 public sealed record YandexAuthRequest(string? AccessToken);
