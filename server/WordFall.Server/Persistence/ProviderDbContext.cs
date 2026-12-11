@@ -73,7 +73,8 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
 
         modelBuilder.Entity<CompletedMatchEntity>(entity =>
         {
-            entity.ToTable("completed_matches");
+            entity.ToTable("completed_matches", table =>
+                table.HasCheckConstraint("ck_completed_matches_winner_seat", "winner_seat IN (-1, 0, 1)"));
             entity.HasKey(x => x.MatchId).HasName("completed_matches_pkey");
             entity.Property(x => x.MatchId).HasColumnName("match_id").HasMaxLength(64);
             entity.Property(x => x.Language).HasColumnName("language").HasMaxLength(2).IsRequired();
@@ -89,7 +90,8 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
 
         modelBuilder.Entity<DailyChallengeScoreEntity>(entity =>
         {
-            entity.ToTable("daily_challenge_scores");
+            entity.ToTable("daily_challenge_scores", table =>
+                table.HasCheckConstraint("ck_daily_challenge_scores_score", "score >= 0"));
             entity.HasKey(x => new { x.ChallengeDate, x.Language, x.PlayerId }).HasName("daily_challenge_scores_pkey");
             entity.Property(x => x.ChallengeDate).HasColumnName("challenge_date").HasMaxLength(10);
             entity.Property(x => x.Language).HasColumnName("language").HasMaxLength(2);
