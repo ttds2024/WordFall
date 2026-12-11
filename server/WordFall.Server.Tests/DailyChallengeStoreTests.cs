@@ -2,7 +2,7 @@ using WordFall.Server;
 
 namespace WordFall.Server.Tests;
 
-public sealed class DailyChallengeStoreTests : IDisposable
+public sealed class DailyChallengeStoreTests
 {
     private readonly string directory = Directory.CreateTempSubdirectory("wordfall-daily-").FullName;
     private static string? ConnectionString => Environment.GetEnvironmentVariable("WORDFALL_TEST_POSTGRES");
@@ -55,5 +55,4 @@ public sealed class DailyChallengeStoreTests : IDisposable
         Assert.Null(store.Submit(new DailyChallengeSubmission("p", "P", 1_000_001, "en", today)));
     }
 
-    public void Dispose() { }
 }
