@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using WordFall.Server;
 using WordFall.Server.Auth;
 
 namespace WordFall.Server.Persistence;
