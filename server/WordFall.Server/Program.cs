@@ -29,8 +29,7 @@ await economy.InitializeAsync();
 builder.Services.AddSingleton(postgres);
 builder.Services.AddSingleton(economy);
 builder.Services.AddSingleton(services => new DailyChallengeStore(
-    services.GetRequiredService<PostgresStateStore>(),
-    builder.Configuration["Multiplayer:DailyChallengePath"]));
+    services.GetRequiredService<PostgresStateStore>()));
 builder.Services.AddSingleton(services => new RatingStore(
     services.GetRequiredService<PostgresStateStore>(),
     builder.Configuration["Multiplayer:RatingPath"]));
