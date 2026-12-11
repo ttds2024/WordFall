@@ -94,6 +94,28 @@ public sealed class PlayerTokenService
         NameClaimType = JwtRegisteredClaimNames.Sub
     };
 
+    public bool TryValidate(string? accessToken, out ClaimsPrincipal principal)
+    {
+        principal = new ClaimsPrincipal();
+        if (string.IsNullOrWhiteSpace(accessToken) || accessToken.Length > 8192) return false;
+
+        try
+        {
+            var validated = handler.ValidateToken(accessToken, CreateValidationParameters(), out var securityToken);
+            if (securityToken is not JwtSecurityToken jwt ||
+                !string.Equals(jwt.Header.Alg, SecurityAlgorithms.HmacSha256, StringComparison.Ordinal) ||
+                !TryReadIdentity(validated, out _, out _))
+                return false;
+
+            principal = validated;
+            return true;
+        }
+        catch (Exception exception) when (exception is SecurityTokenException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
     public bool TryReadIdentity(ClaimsPrincipal principal, out string provider, out string playerId)
     {
         provider = principal.FindFirstValue(ProviderClaim) ?? "";
