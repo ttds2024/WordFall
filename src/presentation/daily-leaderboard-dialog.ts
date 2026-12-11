@@ -3,7 +3,10 @@ import { t } from '../i18n';
 import { fetchDailyChallenge, fetchDailyLeaderboard } from '../net/daily-challenge';
 import { serverUrl } from '../net/match';
 
-export function setupDailyLeaderboard(language: () => Language): { render(): void } {
+export function setupDailyLeaderboard(
+  language: () => Language,
+  accessToken: () => string | undefined,
+): { render(): void } {
   const links = document.querySelector<HTMLElement>('.menu-links');
   if (!links || !serverUrl()) return { render() {} };
   const button = document.createElement('button');
@@ -33,7 +36,7 @@ export function setupDailyLeaderboard(language: () => Language): { render(): voi
     dialog.showModal();
     try {
       const challenge = await fetchDailyChallenge(language());
-      const entries = await fetchDailyLeaderboard(challenge.date, language());
+      const entries = await fetchDailyLeaderboard(challenge.date, language(), accessToken());
       list.replaceChildren();
       if (entries.length === 0) {
         status.textContent = t(language(), 'dailyLeaderboardEmpty');
