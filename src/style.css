@@ -1605,7 +1605,7 @@ button.provider.vk {
 }
 
 .menu-title-pumpkin,
-:root[data-theme='christmas'] .xmas-decoration {
+:root[data-theme='christmas'] .hud::after {
   filter: none !important;
 }
 
