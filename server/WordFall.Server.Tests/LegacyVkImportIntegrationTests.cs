@@ -1,6 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using NpgsqlTypes;
@@ -44,7 +47,16 @@ public sealed class LegacyVkImportIntegrationTests
             var options = new DbContextOptionsBuilder<ProviderDbContext>()
                 .UseNpgsql(targetBuilder.ConnectionString).Options;
             await using (var target = new ProviderDbContext(options))
+            {
+                var snapshot = target.GetService<IMigrationsAssembly>().ModelSnapshot
+                    ?? throw new InvalidOperationException("ProviderDbContext model snapshot is missing.");
+                var operations = target.GetService<IMigrationsModelDiffer>().GetDifferences(
+                    snapshot.Model.GetRelationalModel(), target.Model.GetRelationalModel());
+                Assert.True(operations.Count == 0,
+                    "ProviderDbContext snapshot differs from the runtime model: " +
+                    string.Join(", ", operations.Select(operation => operation.GetType().Name)));
                 await target.Database.MigrateAsync();
+            }
 
             var identityImport = await LegacyVkIdentityImporter.ImportAsync(
                 sourceBuilder.ConnectionString, targetBuilder.ConnectionString);
