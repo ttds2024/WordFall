@@ -34,7 +34,8 @@ if (importLegacyVk || importLegacyDailyVk)
         var dailyReport = await LegacyVkDailyChallengeImporter.ImportAsync(legacyDailyPath, vkConnection);
         Console.WriteLine($"Legacy VK Daily Challenge import completed: {dailyReport.ScoresImported} imported, " +
             $"{dailyReport.ScoresAlreadyPresent} already present, " +
-            $"{dailyReport.UnmappedPlayersSkipped} rows skipped because VK ownership could not be verified.");
+            $"{dailyReport.UnmappedPlayersSkipped} rows skipped because VK ownership could not be verified. " +
+            $"Unmapped PlayerIds: {string.Join(", ", dailyReport.UnmappedPlayerIds)}");
     }
     return;
 }
