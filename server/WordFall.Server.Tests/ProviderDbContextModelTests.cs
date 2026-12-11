@@ -11,6 +11,16 @@ public sealed class ProviderDbContextModelTests
             .UseNpgsql("Host=localhost;Database=wordfall_model_test;Username=test;Password=test")
             .Options);
 
+    private static IConfiguration CreateProviderConfiguration(bool shared = false) =>
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:WordFallVk"] = "Host=postgres;Database=wordfall_vk;Username=test;Password=test",
+            ["ConnectionStrings:WordFallYandex"] = shared
+                ? "Host=postgres;Database=wordfall_vk;Username=test;Password=test"
+                : "Host=postgres;Database=wordfall_yandex;Username=test;Password=test",
+            ["ConnectionStrings:WordFallGuest"] = "Host=postgres;Database=wordfall_guest;Username=test;Password=test"
+        }).Build();
+
     [Fact]
     public void RatingsAreUniquePerPlayerAndLanguage()
     {
@@ -35,14 +45,30 @@ public sealed class ProviderDbContextModelTests
     }
 
     [Theory]
-    [InlineData("vk")]
-    [InlineData("yandex")]
-    [InlineData("guest")]
-    public void ProviderFactoryRequiresDedicatedConnectionString(string provider)
+    [InlineData("vk", "wordfall_vk")]
+    [InlineData("yandex", "wordfall_yandex")]
+    [InlineData("guest", "wordfall_guest")]
+    public void ProviderFactorySelectsItsOwnDatabase(string provider, string expectedDatabase)
     {
-        var configuration = new ConfigurationBuilder().Build();
-        var factory = new ProviderDbContextFactory(configuration);
+        var factory = new ProviderDbContextFactory(CreateProviderConfiguration());
+        using var context = factory.Create(provider);
 
-        Assert.Throws<InvalidOperationException>(() => factory.Create(provider));
+        Assert.Equal(expectedDatabase, context.Database.GetDbConnection().Database);
+    }
+
+    [Fact]
+    public void ProviderFactoryRejectsSharedDatabaseTargets()
+    {
+        var factory = new ProviderDbContextFactory(CreateProviderConfiguration(shared: true));
+
+        Assert.Throws<InvalidOperationException>(() => factory.Create("vk"));
+    }
+
+    [Fact]
+    public void ProviderFactoryRequiresAllThreeDedicatedConnectionStrings()
+    {
+        var factory = new ProviderDbContextFactory(new ConfigurationBuilder().Build());
+
+        Assert.Throws<InvalidOperationException>(() => factory.Create("guest"));
     }
 }
