@@ -54,7 +54,7 @@ app.MapPost("/auth/v2/guest", async (
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var result = await auth.CreateGuestAsync(request.Name, cancellationToken);
-    return Results.Ok(result);
+    return (IResult)Results.Ok(result);
 });
 
 app.MapPost("/auth/v2/vk/launch", async (
@@ -63,7 +63,7 @@ app.MapPost("/auth/v2/vk/launch", async (
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var identity = await vk.VerifyAsync(request.LaunchParams ?? "", cancellationToken);
-    if (identity is null) return Results.Unauthorized();
+    if (identity is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, identity.UserId,
         request.Name ?? "VK Player", cancellationToken);
     return Results.Ok(result);
@@ -99,7 +99,7 @@ app.MapPost("/auth/v2/refresh", async (
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var result = await auth.RefreshAsync(request.Provider ?? "", request.RefreshToken ?? "", cancellationToken);
-    return result is null ? Results.Unauthorized() : Results.Ok(result);
+    return result is null ? (IResult)Results.Unauthorized() : (IResult)Results.Ok(result);
 });
 
 app.MapPost("/auth/vk/launch", async (
