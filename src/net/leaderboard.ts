@@ -28,7 +28,7 @@ export async function fetchLeaderboard(
   if (!ws) throw new Error('Multiplayer server is not configured');
   const url = new URL(ws);
   url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
-  url.pathname = url.pathname.replace(/\/ws\/?$/, '/leaderboard/vk');
+  url.pathname = url.pathname.replace(/\/ws\/?$/, '/leaderboard');
   url.search = new URLSearchParams({
     limit: '50',
     language,
@@ -49,7 +49,7 @@ export async function fetchVkLeaderboard(
   if (!ws) throw new Error('Multiplayer server is not configured');
   const url = new URL(ws);
   url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
-  url.pathname = url.pathname.replace(/\\/ws\\/?$/, '/leaderboard/vk');
+  url.pathname = url.pathname.replace(/\/ws\/?$/, '/leaderboard/vk');
   url.search = new URLSearchParams({ limit: '50', language }).toString();
   const response = await fetch(url, {
     headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : undefined,
