@@ -17,18 +17,17 @@ public sealed class RatingStore
     public const int InitialRating = 1500;
     private const int KFactor = 32;
     private readonly object gate = new();
-    private readonly string path;
+    private readonly PostgresStateStore database;
     private readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
     };
     private RatingStoreState state;
 
-    public RatingStore(string path)
+    public RatingStore(PostgresStateStore database, string? legacyPath = null)
     {
-        this.path = path;
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        state = Load();
+        this.database = database;
+        state = database.Load("ratings", legacyPath, () => new RatingStoreState());
     }
 
     /// <summary>
@@ -210,26 +209,7 @@ public sealed class RatingStore
         return created;
     }
 
-    private RatingStoreState Load()
-    {
-        if (!File.Exists(path)) return new RatingStoreState();
-        try
-        {
-            return JsonSerializer.Deserialize<RatingStoreState>(File.ReadAllText(path), json) ?? new RatingStoreState();
-        }
-        catch (JsonException)
-        {
-            throw new InvalidOperationException($"Rating database at '{path}' is not valid JSON; refusing to overwrite it.");
-        }
-    }
-
-    private void Save()
-    {
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(state, json));
-        File.Move(temp, path, true);
-    }
-
+    private void Save() => database.Save("ratings", state);
 }
 
 public sealed class RatingStoreState
