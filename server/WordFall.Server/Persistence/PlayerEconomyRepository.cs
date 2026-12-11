@@ -5,8 +5,15 @@ namespace WordFall.Server.Persistence;
 public sealed class PlayerEconomyRepository(WordFallDbContext db)
 {
     public async Task<IReadOnlyList<EconomyItem>> GetInventoryAsync(string playerId, CancellationToken cancellationToken = default)
-        => await db.PlayerInventory.AsNoTracking().Where(x => x.PlayerId == playerId).OrderBy(x => x.ItemKey)
+    {
+        if (!await db.Players.AnyAsync(x => x.PlayerId == playerId, cancellationToken))
+        {
+            db.Players.Add(new PlayerEntity { PlayerId = playerId });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        return await db.PlayerInventory.AsNoTracking().Where(x => x.PlayerId == playerId).OrderBy(x => x.ItemKey)
             .Select(x => new EconomyItem(x.ItemKey, x.ItemKey, x.Quantity)).ToListAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<EconomyReward>> GetRewardCatalogAsync(CancellationToken cancellationToken = default)
         => await db.RewardCatalog.AsNoTracking().Where(x => x.Enabled).OrderBy(x => x.RewardKey)
@@ -20,6 +27,17 @@ public sealed class PlayerEconomyRepository(WordFallDbContext db)
         var reward = await db.RewardCatalog.AsNoTracking().SingleOrDefaultAsync(
             x => x.RewardKey == rewardKey && x.Source == "rewarded_ad" && x.Enabled, cancellationToken);
         if (reward is null) return false;
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({$"{playerId}:{rewardKey}:{DateTime.UtcNow:yyyy-MM-dd}"}, 0))",
+            cancellationToken);
+        if (reward.DailyLimit is not null)
+        {
+            var utcDay = DateTime.UtcNow.Date;
+            var grantsToday = await db.AdRewardEvents.CountAsync(
+                x => x.PlayerId == playerId && x.RewardKey == rewardKey && x.VerifiedAt >= utcDay,
+                cancellationToken);
+            if (grantsToday >= reward.DailyLimit.Value) return false;
+        }
         if (await db.AdRewardEvents.AnyAsync(x => x.Provider == provider && x.ProviderEventId == providerEventId, cancellationToken))
             return false;
 
