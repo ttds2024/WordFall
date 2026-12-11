@@ -1,4 +1,6 @@
 using WordFall.Server;
+using WordFall.Server.Auth;
+using WordFall.Server.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 // The port comes from PORT (as most container hosts set it), else ASPNETCORE_URLS, else 8080.
@@ -15,7 +17,11 @@ builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy =>
 uint? fixedSeed = uint.TryParse(options["Seed"], out var seed) ? seed : null;
 
 builder.Services.AddHttpClient<VkIdentityService>();
+builder.Services.AddHttpClient<YandexIdentityService>();
 builder.Services.AddSingleton<VkLaunchParamsService>();
+builder.Services.AddSingleton<PlayerTokenService>();
+builder.Services.AddSingleton<ProviderDbContextFactory>();
+builder.Services.AddSingleton<PlayerAuthService>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
 builder.Services.AddSingleton(services => new DailyChallengeStore(
     builder.Configuration["Multiplayer:DailyChallengePath"] ?? Path.Combine(AppContext.BaseDirectory, "daily-challenge.json")));
@@ -40,6 +46,62 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 
 app.MapGet("/", () => "WordFall multiplayer server. Connect a WebSocket to /ws.");
 app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches = lobby.MatchCount }));
+
+// Provider-isolated authentication API. These endpoints use only the selected provider database.
+// The legacy /auth/vk endpoints remain temporarily for clients that have not migrated to JWT.
+app.MapPost("/auth/v2/guest", async (
+    HttpContext context, GuestAuthRequest request, PlayerAuthService auth, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var result = await auth.CreateGuestAsync(request.Name, cancellationToken);
+    return Results.Ok(result);
+});
+
+app.MapPost("/auth/v2/vk/launch", async (
+    HttpContext context, VkLaunchAuthRequest request, VkLaunchParamsService vk,
+    PlayerAuthService auth, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var identity = await vk.VerifyAsync(request.LaunchParams ?? "", cancellationToken);
+    if (identity is null) return Results.Unauthorized();
+    var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, identity.UserId,
+        request.Name ?? "VK Player", cancellationToken);
+    return Results.Ok(result);
+});
+
+app.MapPost("/auth/v2/vk", async (
+    HttpContext context, VkAuthRequest request, VkIdentityService vk,
+    PlayerAuthService auth, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var profile = await vk.VerifyAsync(request.AccessToken ?? "", cancellationToken);
+    if (profile is null) return Results.Unauthorized();
+    var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, profile.UserId,
+        profile.Name, cancellationToken);
+    return Results.Ok(result);
+});
+
+app.MapPost("/auth/v2/yandex", async (
+    HttpContext context, YandexAuthRequest request, YandexIdentityService yandex,
+    PlayerAuthService auth, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var profile = await yandex.VerifyAsync(request.AccessToken ?? "", cancellationToken);
+    if (profile is null) return Results.Unauthorized();
+    var result = await auth.AuthenticateExternalAsync(PlayerProviders.Yandex, profile.UserId,
+        profile.Name, cancellationToken);
+    return Results.Ok(result);
+});
+
+app.MapPost("/auth/v2/refresh", async (
+    HttpContext context, RefreshAuthRequest request, PlayerAuthService auth,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var result = await auth.RefreshAsync(request.Provider ?? "", request.RefreshToken ?? "", cancellationToken);
+    return result is null ? Results.Unauthorized() : Results.Ok(result);
+});
+
 app.MapPost("/auth/vk/launch", async (
     HttpContext context, VkLaunchAuthRequest request, VkLaunchParamsService vk, RatingStore ratings,
     CancellationToken cancellationToken) =>
@@ -154,6 +216,9 @@ app.Run();
 
 public sealed record VkAuthRequest(string? AccessToken, string? GuestPlayerId);
 public sealed record VkLaunchAuthRequest(string? LaunchParams, string? Name, string? GuestPlayerId);
+public sealed record YandexAuthRequest(string? AccessToken);
+public sealed record GuestAuthRequest(string? Name);
+public sealed record RefreshAuthRequest(string? Provider, string? RefreshToken);
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>
 public partial class Program;
