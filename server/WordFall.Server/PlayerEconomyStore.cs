@@ -2,7 +2,7 @@ using Npgsql;
 
 namespace WordFall.Server;
 
-public sealed record EconomyItem(string ItemKey, string DisplayName, int Quantity);
+public sealed record EconomyItem(string ItemKey, string DisplayName, long Quantity);
 public sealed record EconomyReward(string RewardKey, string ItemKey, int Quantity, string Source, bool Enabled);
 
 /// <summary>
@@ -127,7 +127,7 @@ public sealed class PlayerEconomyStore
         var items = new List<EconomyItem>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
-            items.Add(new EconomyItem(reader.GetString(0), reader.GetString(0), checked((int)reader.GetInt64(1))));
+            items.Add(new EconomyItem(reader.GetString(0), reader.GetString(0), reader.GetInt64(1)));
         return items;
     }
 
@@ -170,6 +170,14 @@ public sealed class PlayerEconomyStore
             itemKey = reader.GetString(0);
             quantity = reader.GetInt32(1);
             dailyLimit = reader.IsDBNull(2) ? null : reader.GetInt32(2);
+        }
+
+        // Serialize quota checks per player/reward so concurrent callbacks cannot exceed the daily cap.
+        await using (var lockCommand = new NpgsqlCommand(
+            "SELECT pg_advisory_xact_lock(hashtextextended(@lock_key, 0))", connection, transaction))
+        {
+            lockCommand.Parameters.AddWithValue("lock_key", $"{playerId}:{rewardKey}:{DateTime.UtcNow:yyyy-MM-dd}");
+            await lockCommand.ExecuteNonQueryAsync(cancellationToken);
         }
 
         if (dailyLimit is not null)
