@@ -22,10 +22,13 @@ export class MatchConnection {
 
   constructor(
     url: string,
+    accessToken: string,
     private readonly handlers: MatchHandlers,
   ) {
     this.socket = new WebSocket(url);
     this.socket.addEventListener('open', () => {
+      // Authentication is always the first frame; queued gameplay cannot race ahead of it.
+      this.socket.send(JSON.stringify({ type: 'auth', accessToken }));
       for (const message of this.queue.splice(0)) this.socket.send(JSON.stringify(message));
     });
     this.socket.addEventListener('message', (event) => {

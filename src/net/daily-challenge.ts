@@ -24,6 +24,11 @@ function endpoint(path: string): URL {
   return url;
 }
 
+function authorization(accessToken: string | undefined): Record<string, string> {
+  if (!accessToken) throw new Error('Authentication is required for Daily Challenge scores');
+  return { Authorization: `Bearer ${accessToken}` };
+}
+
 export async function fetchDailyChallenge(language: Language): Promise<DailyChallenge> {
   const url = endpoint('/daily-challenge/today');
   url.searchParams.set('language', language);
@@ -32,10 +37,13 @@ export async function fetchDailyChallenge(language: Language): Promise<DailyChal
   return (await response.json()) as DailyChallenge;
 }
 
-export async function submitDailyScore(score: DailyScore): Promise<DailyScore> {
-  const response = await fetch(endpoint('/daily-challenge/score'), {
+export async function submitDailyScore(
+  score: Pick<DailyScore, 'score' | 'language' | 'date'>,
+  accessToken: string | undefined,
+): Promise<DailyScore> {
+  const response = await fetch(endpoint('/daily-challenge/v2/score'), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authorization(accessToken) },
     body: JSON.stringify(score),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -45,12 +53,13 @@ export async function submitDailyScore(score: DailyScore): Promise<DailyScore> {
 export async function fetchDailyLeaderboard(
   date: string,
   language: Language,
+  accessToken: string | undefined,
 ): Promise<DailyScore[]> {
-  const url = endpoint('/daily-challenge/leaderboard');
+  const url = endpoint('/daily-challenge/v2/leaderboard');
   url.searchParams.set('date', date);
   url.searchParams.set('language', language);
   url.searchParams.set('limit', '50');
-  const response = await fetch(url);
+  const response = await fetch(url, { headers: authorization(accessToken) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return (await response.json()) as DailyScore[];
 }

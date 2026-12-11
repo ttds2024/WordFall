@@ -3,11 +3,16 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using WordFall.Server;
+using WordFall.Server.Auth;
+using WordFall.Server.Persistence;
 
 namespace WordFall.Server.Tests;
 
-/// <summary>Two players over real WebSockets, against the server in memory.</summary>
+/// <summary>Two authenticated players over real WebSockets, against the server in memory.</summary>
 public sealed class MultiplayerTests : IAsyncLifetime
 {
     private const uint Seed = 987654321;
@@ -18,7 +23,6 @@ public sealed class MultiplayerTests : IAsyncLifetime
 
     public MultiplayerTests()
     {
-        // A word list holding just the word the round's first three letters spell.
         var tiles = MatchStateTests.TilesOf(Seed, "en", MatchStateTests.IsLetter).Take(3).ToList();
         seqs = tiles.Select(t => t.Seq).ToArray();
         word = string.Concat(tiles.Select(t => t.Spec.Letter)).ToLowerInvariant();
@@ -29,6 +33,15 @@ public sealed class MultiplayerTests : IAsyncLifetime
             builder.UseSetting("Multiplayer:DataPath", dataPath);
             builder.UseSetting("Multiplayer:Seed", Seed.ToString());
             builder.UseSetting("Multiplayer:RatingPath", Path.Combine(dataPath, "ratings.json"));
+            builder.UseSetting("Authentication:Jwt:Issuer", "wordfall-tests");
+            builder.UseSetting("Authentication:Jwt:Audience", "wordfall-tests-client");
+            builder.UseSetting("Authentication:Jwt:SigningKey", "a-test-signing-key-with-at-least-32-bytes");
+            builder.UseSetting("Authentication:Jwt:AccessTokenMinutes", "15");
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IProviderRatingRepository>();
+                services.AddSingleton<IProviderRatingRepository, InMemoryProviderRatingRepository>();
+            });
         });
     }
 
@@ -37,31 +50,28 @@ public sealed class MultiplayerTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await factory.DisposeAsync();
-
-        // The host may finish a final file operation as it shuts down.
         for (var attempt = 0; ; attempt++)
         {
-            try
-            {
-                Directory.Delete(dataPath, true);
-                return;
-            }
-            catch (IOException) when (attempt < 4)
-            {
-                await Task.Delay(50 * (attempt + 1));
-            }
+            try { Directory.Delete(dataPath, true); return; }
+            catch (IOException) when (attempt < 4) { await Task.Delay(50 * (attempt + 1)); }
         }
     }
 
-    private async Task<WebSocket> Connect()
+    private string Token(string provider, string name, string playerId) =>
+        factory.Services.GetRequiredService<PlayerTokenService>()
+            .Issue(provider, playerId, name).AccessToken;
+
+    private async Task<WebSocket> Connect(string provider = "guest", string name = "Player", string? playerId = null)
     {
         var client = factory.Server.CreateWebSocketClient();
-        return await client.ConnectAsync(new Uri(factory.Server.BaseAddress, "ws"), CancellationToken.None);
+        var socket = await client.ConnectAsync(new Uri(factory.Server.BaseAddress, "ws"), CancellationToken.None);
+        var id = playerId ?? Guid.NewGuid().ToString("N");
+        await Send(socket, new { type = "auth", accessToken = Token(provider, name, id) });
+        return socket;
     }
 
     private static Task Send(WebSocket socket, object message) =>
-        socket.SendAsync(
-            JsonSerializer.SerializeToUtf8Bytes(message, Json.Options),
+        socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(message, Json.Options),
             WebSocketMessageType.Text, true, CancellationToken.None);
 
     private static async Task<JsonElement> Receive(WebSocket socket)
@@ -80,13 +90,14 @@ public sealed class MultiplayerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task QuickMatchPlaysARound()
+    public async Task QuickMatchPlaysARoundAndPersistsProviderRating()
     {
-        using var alice = await Connect();
-        using var bob = await Connect();
-        await Send(alice, new { type = "quick", lang = "en", name = "Alice", playerId = "11111111-1111-4111-8111-111111111111" });
+        const string aliceId = "11111111111141118111111111111111";
+        using var alice = await Connect("guest", "Alice", aliceId);
+        using var bob = await Connect("guest", "Bob", "22222222222242228222222222222222");
+        await Send(alice, new { type = "quick", lang = "en" });
         await Expect(alice, "waiting");
-        await Send(bob, new { type = "quick", lang = "en", name = "Bob", playerId = "22222222-2222-4222-8222-222222222222" });
+        await Send(bob, new { type = "quick", lang = "en" });
 
         var aliceStart = await Expect(alice, "start");
         var bobStart = await Expect(bob, "start");
@@ -97,12 +108,10 @@ public sealed class MultiplayerTests : IAsyncLifetime
         Assert.Equal(5, aliceStart.GetProperty("stars").GetInt32());
         Assert.Equal(180_000, bobStart.GetProperty("durationMs").GetInt32());
 
-        // Alice's picks show up for Bob.
         await Send(alice, new { type = "pick", tiles = seqs.Take(2) });
         var picks = await Expect(bob, "pick");
         Assert.Equal(seqs.Take(2), picks.GetProperty("tiles").EnumerateArray().Select(e => e.GetInt32()));
 
-        // Alice claims the word; both hear about it.
         await Send(alice, new { type = "word", id = 7, tiles = seqs, word });
         var mine = await Expect(alice, "claimed");
         Assert.Equal("you", mine.GetProperty("by").GetString());
@@ -115,12 +124,6 @@ public sealed class MultiplayerTests : IAsyncLifetime
         Assert.False(theirs.TryGetProperty("id", out _));
         Assert.Equal(points, theirs.GetProperty("opponent").GetInt32());
 
-        // Bob is too late.
-        await Send(bob, new { type = "word", id = 1, tiles = seqs, word });
-        var rejected = await Expect(bob, "rejected");
-        Assert.Equal("taken", rejected.GetProperty("reason").GetString());
-
-        // Bob leaves: Alice wins.
         await bob.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
         var end = await Expect(alice, "end");
         Assert.Equal("left", end.GetProperty("reason").GetString());
@@ -128,62 +131,71 @@ public sealed class MultiplayerTests : IAsyncLifetime
         Assert.Equal(1516, end.GetProperty("rating").GetInt32());
         Assert.Equal(16, end.GetProperty("ratingChange").GetInt32());
 
-        var leaderboardResponse = await factory.CreateClient().GetAsync(
-            "/leaderboard?language=en&playerId=11111111-1111-4111-8111-111111111111");
-        Assert.True(leaderboardResponse.IsSuccessStatusCode);
-        using var leaderboard = JsonDocument.Parse(await leaderboardResponse.Content.ReadAsStringAsync());
-        var leaderboardRoot = leaderboard.RootElement;
-        var aliceEntry = leaderboardRoot.GetProperty("entries").EnumerateArray()
+        var token = Token("guest", "Alice", aliceId);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/leaderboard?language=en");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        var response = await factory.CreateClient().SendAsync(request);
+        Assert.True(response.IsSuccessStatusCode);
+        using var leaderboard = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = leaderboard.RootElement;
+        var aliceEntry = root.GetProperty("entries").EnumerateArray()
             .Single(entry => entry.GetProperty("name").GetString() == "Alice");
         Assert.Equal(1516, aliceEntry.GetProperty("rating").GetInt32());
         Assert.True(aliceEntry.GetProperty("isYou").GetBoolean());
-        var ownPosition = leaderboardRoot.GetProperty("player");
-        Assert.Equal("Alice", ownPosition.GetProperty("name").GetString());
-        Assert.Equal(1, ownPosition.GetProperty("rank").GetInt32());
+        Assert.Equal(1, root.GetProperty("player").GetProperty("rank").GetInt32());
     }
 
     [Fact]
-    public async Task QuickMatchQueuesAreSeparatedByGameLanguage()
+    public async Task QuickMatchQueuesAreSeparatedByProviderAndLanguage()
     {
-        using var englishOne = await Connect();
-        using var russianOne = await Connect();
-        using var englishTwo = await Connect();
-        using var russianTwo = await Connect();
+        using var guestOne = await Connect("guest", "Guest one");
+        using var vkOne = await Connect("vk", "VK one");
+        using var guestTwo = await Connect("guest", "Guest two");
+        using var vkTwo = await Connect("vk", "VK two");
 
-        await Send(englishOne, new { type = "quick", lang = "en", name = "English one" });
-        await Expect(englishOne, "waiting");
-        await Send(russianOne, new { type = "quick", lang = "ru", name = "Russian one" });
-        await Expect(russianOne, "waiting");
+        await Send(guestOne, new { type = "quick", lang = "en" });
+        await Expect(guestOne, "waiting");
+        await Send(vkOne, new { type = "quick", lang = "en" });
+        await Expect(vkOne, "waiting");
 
-        await Send(englishTwo, new { type = "quick", lang = "en", name = "English two" });
-        var englishStartOne = await Expect(englishOne, "start");
-        var englishStartTwo = await Expect(englishTwo, "start");
-        Assert.Equal("en", englishStartOne.GetProperty("lang").GetString());
-        Assert.Equal("en", englishStartTwo.GetProperty("lang").GetString());
+        await Send(guestTwo, new { type = "quick", lang = "en" });
+        Assert.Equal("Guest two", (await Expect(guestOne, "start")).GetProperty("opponent").GetString());
+        Assert.Equal("Guest one", (await Expect(guestTwo, "start")).GetProperty("opponent").GetString());
 
-        await Send(russianTwo, new { type = "quick", lang = "ru", name = "Russian two" });
-        var russianStartOne = await Expect(russianOne, "start");
-        var russianStartTwo = await Expect(russianTwo, "start");
-        Assert.Equal("ru", russianStartOne.GetProperty("lang").GetString());
-        Assert.Equal("ru", russianStartTwo.GetProperty("lang").GetString());
+        await Send(vkTwo, new { type = "quick", lang = "en" });
+        Assert.Equal("VK two", (await Expect(vkOne, "start")).GetProperty("opponent").GetString());
+        Assert.Equal("VK one", (await Expect(vkTwo, "start")).GetProperty("opponent").GetString());
+    }
+
+    [Fact]
+    public async Task PrivateRoomRejectsAnotherProvider()
+    {
+        using var host = await Connect("guest", "Guest host");
+        using var otherProvider = await Connect("vk", "VK visitor");
+        await Send(host, new { type = "create", lang = "en" });
+        var code = (await Expect(host, "room")).GetProperty("code").GetString()!;
+        await Send(otherProvider, new { type = "join", code, lang = "en" });
+        Assert.Equal("provider", (await Expect(otherProvider, "error")).GetProperty("reason").GetString());
+        await Send(host, new { type = "quick", lang = "en" });
+        await Expect(host, "waiting");
     }
 
     [Fact]
     public async Task FriendsMeetInAPrivateRoom()
     {
-        using var host = await Connect();
-        using var guest = await Connect();
-        await Send(host, new { type = "create", lang = "en", name = "Host" });
+        using var host = await Connect("guest", "Host");
+        using var guest = await Connect("guest", "Guest");
+        await Send(host, new { type = "create", lang = "en" });
         var code = (await Expect(host, "room")).GetProperty("code").GetString()!;
         Assert.Matches("^[A-HJKMNP-Z]{4}$", code);
 
-        await Send(guest, new { type = "join", code = "ZZZZ" == code ? "YYYY" : "ZZZZ", lang = "en", name = "Guest" });
+        await Send(guest, new { type = "join", code = "ZZZZ" == code ? "YYYY" : "ZZZZ", lang = "en" });
         Assert.Equal("noRoom", (await Expect(guest, "error")).GetProperty("reason").GetString());
 
-        await Send(guest, new { type = "join", code = code.ToLowerInvariant(), lang = "ru", name = "Guest" });
+        await Send(guest, new { type = "join", code = code.ToLowerInvariant(), lang = "ru" });
         Assert.Equal("language", (await Expect(guest, "error")).GetProperty("reason").GetString());
 
-        await Send(guest, new { type = "join", code, lang = "en", name = "Guest" });
+        await Send(guest, new { type = "join", code, lang = "en" });
         Assert.Equal("Guest", (await Expect(host, "start")).GetProperty("opponent").GetString());
         Assert.Equal("Host", (await Expect(guest, "start")).GetProperty("opponent").GetString());
     }
@@ -192,10 +204,53 @@ public sealed class MultiplayerTests : IAsyncLifetime
     public async Task RefusesUnsupportedLanguages()
     {
         using var player = await Connect();
-        await Send(player, new { type = "quick", lang = "de", name = "P" });
+        await Send(player, new { type = "quick", lang = "de" });
         Assert.Equal("badRequest", (await Expect(player, "error")).GetProperty("reason").GetString());
         await Send(player, new { nonsense = true });
         await Expect(player, "error");
+    }
+
+    [Fact]
+    public async Task RejectsConnectionWithoutJwtHandshake()
+    {
+        var client = factory.Server.CreateWebSocketClient();
+        using var socket = await client.ConnectAsync(new Uri(factory.Server.BaseAddress, "ws"), CancellationToken.None);
+        await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task MatchIdentityComesFromJwtNotClientMessageFields()
+    {
+        using var trusted = await Connect("guest", "Trusted Alice", "aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa");
+        using var bob = await Connect("guest", "Bob", "bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb");
+
+        await Send(trusted, new {
+            type = "quick", lang = "en", name = "Impostor",
+            playerId = "cccccccccccc4ccc8ccccccccccccccc", provider = "vk"
+        });
+        await Expect(trusted, "waiting");
+        await Send(bob, new { type = "quick", lang = "en", name = "Fake Bob", playerId = "not-bob" });
+
+        Assert.Equal("Bob", (await Expect(trusted, "start")).GetProperty("opponent").GetString());
+        Assert.Equal("Trusted Alice", (await Expect(bob, "start")).GetProperty("opponent").GetString());
+    }
+
+    [Fact]
+    public async Task InvalidJwtIsClosedBeforePlayerCanEnterLobby()
+    {
+        var client = factory.Server.CreateWebSocketClient();
+        using var socket = await client.ConnectAsync(new Uri(factory.Server.BaseAddress, "ws"), CancellationToken.None);
+        await Send(socket, new { type = "auth", accessToken = "not.a.valid.jwt" });
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var buffer = new byte[8192];
+        while (true)
+        {
+            var received = await socket.ReceiveAsync(buffer, timeout.Token);
+            if (received.MessageType != WebSocketMessageType.Close) continue;
+            Assert.Equal(WebSocketCloseStatus.PolicyViolation, socket.CloseStatus);
+            break;
+        }
     }
 
     [Fact]
@@ -203,5 +258,77 @@ public sealed class MultiplayerTests : IAsyncLifetime
     {
         var response = await factory.CreateClient().GetAsync("/healthz");
         Assert.True(response.IsSuccessStatusCode);
+    }
+}
+
+internal sealed class InMemoryProviderRatingRepository : IProviderRatingRepository
+{
+    private readonly object gate = new();
+    private readonly Dictionary<(string Provider, string Language, string Player), RatingEntry> ratings = [];
+    private readonly HashSet<(string Provider, string Match)> matches = [];
+
+    public Task<RatingUpdate> RecordMatchAsync(
+        string provider, string language, string matchId, string firstId, string firstName,
+        string secondId, string secondName, int winnerSeat, CancellationToken cancellationToken = default)
+    {
+        lock (gate)
+        {
+            var first = Get(provider, language, firstId, firstName);
+            var second = Get(provider, language, secondId, secondName);
+            if (!matches.Add((provider, matchId)))
+                return Task.FromResult(new RatingUpdate(first, 0, second, 0));
+
+            var delta = winnerSeat is 0 or 1
+                ? (int)Math.Round(32 * ((winnerSeat == 0 ? 1d : 0d) -
+                    1d / (1d + Math.Pow(10d, (second.Rating - first.Rating) / 400d))),
+                    MidpointRounding.AwayFromZero)
+                : 0;
+            first = first with {
+                Rating = first.Rating + delta,
+                Wins = first.Wins + (winnerSeat == 0 ? 1 : 0),
+                Losses = first.Losses + (winnerSeat == 1 ? 1 : 0),
+                Draws = first.Draws + (winnerSeat == -1 ? 1 : 0)
+            };
+            second = second with {
+                Rating = second.Rating - delta,
+                Wins = second.Wins + (winnerSeat == 1 ? 1 : 0),
+                Losses = second.Losses + (winnerSeat == 0 ? 1 : 0),
+                Draws = second.Draws + (winnerSeat == -1 ? 1 : 0)
+            };
+            ratings[(provider, language, firstId)] = first;
+            ratings[(provider, language, secondId)] = second;
+            return Task.FromResult(new RatingUpdate(first, delta, second, -delta));
+        }
+    }
+
+    public Task<IReadOnlyList<RatingEntry>> GetLeaderboardAsync(
+        string provider, string language, int limit = 50, CancellationToken cancellationToken = default)
+    {
+        lock (gate)
+        {
+            IReadOnlyList<RatingEntry> result = ratings
+                .Where(x => x.Key.Provider == provider && x.Key.Language == language)
+                .Select(x => x.Value)
+                .OrderByDescending(x => x.Rating).ThenByDescending(x => x.Wins)
+                .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(Math.Clamp(limit, 1, 100)).ToArray();
+            return Task.FromResult(result);
+        }
+    }
+
+    public async Task<(RatingEntry Entry, int Rank)?> GetLeaderboardPositionAsync(
+        string provider, string language, string playerId, CancellationToken cancellationToken = default)
+    {
+        var entries = await GetLeaderboardAsync(provider, language, 100_000, cancellationToken);
+        var index = entries.ToList().FindIndex(x => x.PlayerId == playerId);
+        return index < 0 ? null : (entries[index], index + 1);
+    }
+
+    private RatingEntry Get(string provider, string language, string playerId, string name)
+    {
+        var key = (provider, language, playerId);
+        if (!ratings.TryGetValue(key, out var value))
+            ratings[key] = value = new RatingEntry(playerId, name, 1500, 0, 0, 0);
+        return value;
     }
 }

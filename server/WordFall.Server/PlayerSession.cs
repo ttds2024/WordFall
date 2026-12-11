@@ -1,25 +1,26 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading.Channels;
+using WordFall.Server.Auth;
 
 namespace WordFall.Server;
 
 /// <summary>
-/// One player's WebSocket: reads their JSON messages into the lobby, and writes the server's
-/// messages from a queue, so a slow connection never holds up a match.
+/// A WebSocket connection is admitted to the lobby only after its first frame proves
+/// a valid provider-scoped access JWT. Player identity is never read from game messages.
 /// </summary>
-public sealed class PlayerSession(WebSocket socket, Lobby lobby, ILogger logger) : IPlayer
+public sealed class PlayerSession(
+    WebSocket socket, Lobby lobby, PlayerTokenService tokens, ILogger logger) : IPlayer
 {
-    /// <summary>The largest message a player may send; real ones are well under 1 KB.</summary>
     public const int MaxMessageBytes = 4096;
-    /// <summary>Messages waiting to go out; a player this far behind is dropped.</summary>
     private const int MaxQueued = 256;
 
     private readonly Channel<string> outbox = Channel.CreateBounded<string>(
         new BoundedChannelOptions(MaxQueued) { SingleReader = true, FullMode = BoundedChannelFullMode.DropWrite });
 
     public string Name { get; set; } = "";
-    public string PlayerId { get; set; } = Guid.NewGuid().ToString("N");
+    public string PlayerId { get; private set; } = "";
+    public string Provider { get; private set; } = "";
 
     public void Send(ServerMessage message)
     {
@@ -27,13 +28,15 @@ public sealed class PlayerSession(WebSocket socket, Lobby lobby, ILogger logger)
             logger.LogWarning("Dropped a message to a player who is not reading");
     }
 
-    /// <summary>Runs until the connection closes.</summary>
     public async Task RunAsync(CancellationToken cancel)
     {
         var writer = WriteAsync(cancel);
         try
         {
-            await ReadAsync(cancel);
+            if (await AuthenticateAsync(cancel))
+                await ReadAsync(cancel);
+            else if (socket.State == WebSocketState.Open)
+                await socket.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Authentication required", cancel);
         }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException)
         {
@@ -41,7 +44,7 @@ public sealed class PlayerSession(WebSocket socket, Lobby lobby, ILogger logger)
         }
         finally
         {
-            lobby.Disconnected(this);
+            if (!string.IsNullOrEmpty(PlayerId)) lobby.Disconnected(this);
             outbox.Writer.TryComplete();
         }
         await writer;
@@ -58,30 +61,64 @@ public sealed class PlayerSession(WebSocket socket, Lobby lobby, ILogger logger)
         }
     }
 
+    private async Task<bool> AuthenticateAsync(CancellationToken cancel)
+    {
+        var message = await ReceiveMessageAsync(cancel);
+        if (message is null || message.Type != "auth" ||
+            !tokens.TryValidate(message.AccessToken, out var principal) ||
+            !tokens.TryReadIdentity(principal, out var provider, out var playerId, out var name))
+        {
+            Send(new ErrorMessage("unauthorized"));
+            return false;
+        }
+
+        Provider = provider;
+        PlayerId = playerId;
+        Name = Lobby.CleanName(name);
+        return true;
+    }
+
     private async Task ReadAsync(CancellationToken cancel)
     {
-        var buffer = new byte[MaxMessageBytes];
         while (socket.State == WebSocketState.Open)
         {
-            var length = 0;
-            ValueWebSocketReceiveResult result;
-            do
+            var message = await ReceiveMessageAsync(cancel);
+            if (message is null)
             {
-                if (length == buffer.Length)
-                {
-                    await socket.CloseAsync(WebSocketCloseStatus.MessageTooBig, null, cancel);
-                    return;
-                }
-                result = await socket.ReceiveAsync(buffer.AsMemory(length), cancel);
-                length += result.Count;
-            } while (!result.EndOfMessage);
+                Send(new ErrorMessage("badRequest"));
+                continue;
+            }
 
-            if (result.MessageType == WebSocketMessageType.Close) return;
-            if (result.MessageType != WebSocketMessageType.Text) continue;
-            var message = Json.Read(Encoding.UTF8.GetString(buffer, 0, length));
-            if (message is null) Send(new ErrorMessage("badRequest"));
-            else lobby.Handle(this, message);
+            if (message.Type == "auth")
+            {
+                Send(new ErrorMessage("badRequest"));
+                continue;
+            }
+
+            lobby.Handle(this, message);
         }
+    }
+
+    private async Task<ClientMessage?> ReceiveMessageAsync(CancellationToken cancel)
+    {
+        var buffer = new byte[MaxMessageBytes];
+        var length = 0;
+        ValueWebSocketReceiveResult result;
+        do
+        {
+            if (length == buffer.Length)
+            {
+                await socket.CloseAsync(WebSocketCloseStatus.MessageTooBig, null, cancel);
+                return null;
+            }
+
+            result = await socket.ReceiveAsync(buffer.AsMemory(length), cancel);
+            if (result.MessageType == WebSocketMessageType.Close) return null;
+            if (result.MessageType != WebSocketMessageType.Text) return null;
+            length += result.Count;
+        } while (!result.EndOfMessage);
+
+        return Json.Read(Encoding.UTF8.GetString(buffer, 0, length));
     }
 
     private async Task WriteAsync(CancellationToken cancel)

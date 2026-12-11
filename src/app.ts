@@ -1,5 +1,4 @@
 import { setupAuth } from './auth/ui';
-import { getPlayerId } from './net/player-id';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
 import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
 import { BotController } from './application/bot-controller';
@@ -101,8 +100,8 @@ export function startApp(
   const auth = setupAuth(() => settings.lang, vkPlayerName);
   const leaderboard = setupLeaderboard(
     () => settings.lang,
-    () => auth.playerId() ?? getPlayerId(),
-    () => auth.sessionToken(),
+    auth.accessToken,
+    auth.ready,
   );
   let dictionaryState: DictionaryState = 'loading';
   /** Stars collected this round and not spent yet (one may be in the word being built). */
@@ -137,8 +136,7 @@ export function startApp(
     uiLanguage: () => settings.lang,
     gameLanguage: () => settings.gameLanguage ?? 'ru',
     playerName: () => vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player'),
-    playerId: () => auth.playerId() ?? getPlayerId(),
-    sessionToken: auth.sessionToken,
+    accessToken: auth.accessToken,
     identityReady: auth.ready,
     onMessage: handleServer,
     onDisconnected() {
@@ -349,6 +347,7 @@ export function startApp(
 
   async function startDailyChallenge(): Promise<void> {
     try {
+      await auth.ready();
       const challenge = await fetchDailyChallenge(settings.lang);
       dailyChallengeDate = challenge.date;
       resultDialog.close();
@@ -381,13 +380,11 @@ export function startApp(
 
   function endRound(title?: string): void {
     if (roundController.round?.kind === 'daily' && dailyChallengeDate) {
-      void submitDailyScore({
-        playerId: auth.playerId() ?? getPlayerId(),
-        name: (vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player')).slice(0, 64),
+      void auth.ready().then(() => submitDailyScore({
         score: wordSubmission.score,
         language: settings.lang,
         date: dailyChallengeDate,
-      })
+      }, auth.accessToken()))
         .then(() => showToast(t(settings.lang, 'dailyScoreSaved'), 'good'))
         .catch(() => showToast(t(settings.lang, 'leaderboardFailed'), 'bad'));
     }

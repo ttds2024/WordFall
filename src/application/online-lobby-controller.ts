@@ -16,8 +16,7 @@ export interface OnlineLobbyOptions {
   uiLanguage: () => Language;
   gameLanguage: () => Language;
   playerName: () => string;
-  playerId: () => string;
-  sessionToken: () => string | undefined;
+  accessToken: () => string | undefined;
   identityReady: () => Promise<void>;
   onMessage: (message: ServerMessage) => void;
   onDisconnected: () => void;
@@ -50,10 +49,15 @@ export class OnlineLobbyController {
   connect(): void {
     this.leave();
     if (!this.url) return;
+    const accessToken = this.options.accessToken();
+    if (!accessToken) {
+      this.showLobby(t(this.options.uiLanguage(), 'offline'));
+      return;
+    }
     this.showLobby(t(this.options.uiLanguage(), 'connecting'), false);
 
     const connectionRef: { current?: MatchConnection } = {};
-    const connection = new MatchConnection(this.url, {
+    const connection = new MatchConnection(this.url, accessToken, {
       onMessage: (message) => {
         if (this.connection === connectionRef.current) this.options.onMessage(message);
       },
@@ -74,8 +78,6 @@ export class OnlineLobbyController {
       type: 'quick',
       lang: this.options.gameLanguage(),
       name: this.options.playerName(),
-      playerId: this.options.playerId(),
-      sessionToken: this.options.sessionToken(),
     });
   }
 
@@ -86,8 +88,6 @@ export class OnlineLobbyController {
       type: 'create',
       lang: this.options.gameLanguage(),
       name: this.options.playerName(),
-      playerId: this.options.playerId(),
-      sessionToken: this.options.sessionToken(),
     });
   }
 
@@ -104,8 +104,6 @@ export class OnlineLobbyController {
       code,
       lang: this.options.gameLanguage(),
       name: this.options.playerName(),
-      playerId: this.options.playerId(),
-      sessionToken: this.options.sessionToken(),
     });
   }
 

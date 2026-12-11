@@ -10,8 +10,8 @@ const LANGUAGE_TABS: readonly { language: Language; flag: string; label: string 
 /** Adds a language-specific leaderboard dialog to the start menu. */
 export function setupLeaderboard(
   language: () => Language,
-  playerId: () => string,
-  sessionToken: () => string | undefined,
+  accessToken: () => string | undefined,
+  identityReady: () => Promise<void>,
 ): { render(): void } {
   const links = document.querySelector<HTMLElement>('.menu-links');
   if (!links || !serverUrl()) return { render() {} };
@@ -105,7 +105,8 @@ export function setupLeaderboard(
     status.textContent = t(language(), 'loading');
 
     try {
-      const result = await fetchLeaderboard(playerId(), requestedLanguage, sessionToken());
+      await identityReady();
+      const result = await fetchLeaderboard(requestedLanguage, accessToken());
       if (version !== requestVersion) return;
       list.replaceChildren();
 

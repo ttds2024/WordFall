@@ -5,10 +5,14 @@ const PENDING_KEY = 'wordfall.pendingLogin';
 const SESSION_KEY = 'wordfall.accountSession';
 const PROVIDERS: readonly Provider[] = ['yandex', 'vk'];
 
-/** Where sign-in state lives: the profile across visits, the pending login for this tab only. */
+export type SessionProvider = Provider | 'guest';
+
 export interface AccountSession {
+  provider: SessionProvider;
   playerId: string;
-  sessionToken: string;
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAtUtc: string;
   name: string;
 }
 
@@ -18,11 +22,7 @@ export interface AuthStorage {
 }
 
 function read(storage: Storage | undefined, key: string): unknown {
-  try {
-    return JSON.parse(storage?.getItem(key) ?? 'null');
-  } catch {
-    return null;
-  }
+  try { return JSON.parse(storage?.getItem(key) ?? 'null'); } catch { return null; }
 }
 
 function write(storage: Storage | undefined, key: string, value: unknown): void {
@@ -38,60 +38,43 @@ function isProvider(value: unknown): value is Provider {
   return PROVIDERS.includes(value as Provider);
 }
 
+function isSessionProvider(value: unknown): value is SessionProvider {
+  return value === 'guest' || isProvider(value);
+}
+
 export function loadProfile(storage: AuthStorage): Profile | undefined {
   const p = read(storage.local, PROFILE_KEY) as Partial<Profile> | null;
   if (!p || !isProvider(p.provider) || typeof p.name !== 'string') return undefined;
-  return {
-    provider: p.provider,
-    name: p.name,
-    avatar: typeof p.avatar === 'string' ? p.avatar : undefined,
-  };
+  return { provider: p.provider, name: p.name, avatar: typeof p.avatar === 'string' ? p.avatar : undefined };
 }
 
 export function saveProfile(storage: AuthStorage, profile: Profile | undefined): void {
-  write(
-    storage.local,
-    PROFILE_KEY,
-    profile
-      ? {
-          provider: profile.provider,
-          name: profile.name,
-          avatar: profile.avatar,
-        }
-      : undefined,
-  );
+  write(storage.local, PROFILE_KEY, profile ? {
+    provider: profile.provider, name: profile.name, avatar: profile.avatar,
+  } : undefined);
 }
 
-/** Reads and forgets the pending login: an answer from the provider can be used only once. */
 export function takePending(storage: AuthStorage): PendingLogin | undefined {
   const p = read(storage.session, PENDING_KEY) as Partial<PendingLogin> | null;
   write(storage.session, PENDING_KEY, undefined);
   if (!p || !isProvider(p.provider) || typeof p.state !== 'string') return undefined;
-  return {
-    provider: p.provider,
-    state: p.state,
-    codeVerifier: typeof p.codeVerifier === 'string' ? p.codeVerifier : undefined,
-  };
+  return { provider: p.provider, state: p.state,
+    codeVerifier: typeof p.codeVerifier === 'string' ? p.codeVerifier : undefined };
 }
 
 export function savePending(storage: AuthStorage, pending: PendingLogin): void {
   write(storage.session, PENDING_KEY, pending);
 }
 
-/** A server-issued identity session, shared by the player's devices after VK account sign-in. */
 export function loadSession(storage: AuthStorage): AccountSession | undefined {
   const value = read(storage.local, SESSION_KEY) as Partial<AccountSession> | null;
-  if (
-    !value ||
-    typeof value.playerId !== 'string' ||
-    typeof value.sessionToken !== 'string' ||
-    typeof value.name !== 'string'
-  ) {
-    return undefined;
-  }
+  if (!value || !isSessionProvider(value.provider) ||
+      typeof value.playerId !== 'string' || typeof value.accessToken !== 'string' ||
+      typeof value.refreshToken !== 'string' || typeof value.accessTokenExpiresAtUtc !== 'string' ||
+      typeof value.name !== 'string') return undefined;
   return {
-    playerId: value.playerId,
-    sessionToken: value.sessionToken,
+    provider: value.provider, playerId: value.playerId, accessToken: value.accessToken,
+    refreshToken: value.refreshToken, accessTokenExpiresAtUtc: value.accessTokenExpiresAtUtc,
     name: value.name,
   };
 }

@@ -20,22 +20,18 @@ export interface LeaderboardResponse {
 }
 
 export async function fetchLeaderboard(
-  playerId: string,
   language: Language,
-  sessionToken?: string,
+  accessToken: string | undefined,
 ): Promise<LeaderboardResponse> {
   const ws = serverUrl();
   if (!ws) throw new Error('Multiplayer server is not configured');
+  if (!accessToken) throw new Error('Authentication is required for the leaderboard');
   const url = new URL(ws);
   url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
   url.pathname = url.pathname.replace(/\/ws\/?$/, '/leaderboard');
-  url.search = new URLSearchParams({
-    limit: '50',
-    language,
-    ...(sessionToken ? {} : { playerId }),
-  }).toString();
+  url.search = new URLSearchParams({ limit: '50', language }).toString();
   const response = await fetch(url, {
-    headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : undefined,
+    headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return (await response.json()) as LeaderboardResponse;

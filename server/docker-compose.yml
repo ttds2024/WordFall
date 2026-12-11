@@ -1,5 +1,5 @@
 # Multiplayer server behind Caddy. Run from this directory:
-#   cp .env.example .env   # set DOMAIN and the allowed page origins
+#   cp .env.example .env   # configure domain, provider databases and JWT signing key
 #   docker compose up -d --build
 # The game connects to wss://DOMAIN/ws. See docs/MULTIPLAYER.md.
 services:
@@ -9,20 +9,21 @@ services:
       dockerfile: server/Dockerfile
     restart: unless-stopped
     environment:
-      # Explicit origin allow-list. Add ALLOWED_ORIGIN_1, _2, ... in .env as needed.
       Multiplayer__AllowedOrigins__0: ${ALLOWED_ORIGIN_0:-https://ttds2024.github.io}
       Multiplayer__AllowedOrigins__1: ${ALLOWED_ORIGIN_1:-}
       Multiplayer__AllowedOrigins__2: ${ALLOWED_ORIGIN_2:-}
       Multiplayer__AllowedOrigins__3: ${ALLOWED_ORIGIN_3:-}
       Multiplayer__AllowedOrigins__4: ${ALLOWED_ORIGIN_4:-}
       Multiplayer__AllowedOrigins__5: ${ALLOWED_ORIGIN_5:-}
-      Multiplayer__RatingPath: /data/ratings.json
-      Multiplayer__DailyChallengePath: /data/daily-challenge.json
+      ConnectionStrings__WordFallVk: ${POSTGRES_VK_CONNECTION_STRING:-}
+      ConnectionStrings__WordFallYandex: ${POSTGRES_YANDEX_CONNECTION_STRING:-}
+      ConnectionStrings__WordFallGuest: ${POSTGRES_GUEST_CONNECTION_STRING:-}
+      Authentication__Jwt__Issuer: ${JWT_ISSUER:-wordfall}
+      Authentication__Jwt__Audience: ${JWT_AUDIENCE:-wordfall-client}
+      Authentication__Jwt__SigningKey: ${JWT_SIGNING_KEY:-}
+      Authentication__Jwt__AccessTokenMinutes: ${JWT_ACCESS_TOKEN_MINUTES:-15}
       VK__AppId: ${VK_APP_ID:-}
       VK__AppSecret: ${VK_APP_SECRET:-}
-    volumes:
-      - wordfall_data:/data
-    # Reached only through Caddy: no host port is published.
     expose:
       - "8080"
 
@@ -32,7 +33,7 @@ services:
     depends_on:
       - server
     environment:
-      DOMAIN: ${DOMAIN:?Set DOMAIN in server/.env to the server's domain name}
+      DOMAIN: ${DOMAIN:?Set DOMAIN in server/.env to your server domain}
     ports:
       - "80:80"
       - "443:443"
@@ -45,4 +46,3 @@ services:
 volumes:
   caddy_data:
   caddy_config:
-  wordfall_data:
