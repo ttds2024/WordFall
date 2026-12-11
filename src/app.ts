@@ -1,6 +1,7 @@
 import { setupAuth } from './auth/ui';
 import { getPlayerId } from './net/player-id';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
+import { setupVkLeaderboard } from './presentation/vk-leaderboard-dialog';
 import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
@@ -104,6 +105,7 @@ export function startApp(
     () => auth.playerId() ?? getPlayerId(),
     () => auth.sessionToken(),
   );
+  setupVkLeaderboard(() => settings.lang, () => auth.sessionToken());
   let dictionaryState: DictionaryState = 'loading';
   /** Stars collected this round and not spent yet (one may be in the word being built). */
   let jokers = 0;
