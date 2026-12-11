@@ -24,7 +24,10 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 var postgres = new PostgresStateStore(connectionString);
 await postgres.InitializeAsync();
+var economy = new PlayerEconomyStore(connectionString);
+await economy.InitializeAsync();
 builder.Services.AddSingleton(postgres);
+builder.Services.AddSingleton(economy);
 builder.Services.AddSingleton(services => new DailyChallengeStore(
     services.GetRequiredService<PostgresStateStore>(),
     builder.Configuration["Multiplayer:DailyChallengePath"]));
@@ -84,6 +87,39 @@ app.MapPost("/auth/vk", async (
         session.Rating,
         session.SessionToken,
     });
+});
+
+app.MapGet("/economy/inventory", async (
+    HttpContext context, RatingStore ratings, PlayerEconomyStore economy,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !ratings.TryResolveSessionToken(authorization["Bearer ".Length..].Trim(), out var player))
+        return (IResult)Results.Unauthorized();
+    var inventory = await economy.GetInventoryAsync(player.PlayerId, cancellationToken);
+    return (IResult)Results.Ok(new { playerId = player.PlayerId, items = inventory });
+});
+
+app.MapGet("/economy/rewards", async (PlayerEconomyStore economy, CancellationToken cancellationToken) =>
+    Results.Ok(await economy.GetRewardCatalogAsync(cancellationToken)));
+
+app.MapPost("/economy/ads/{provider}/callback", async (
+    string provider, HttpContext context, IEnumerable<IRewardedAdsProvider> providers,
+    PlayerEconomyStore economy, CancellationToken cancellationToken) =>
+{
+    // A concrete provider adapter must validate the provider's signed server callback/SSV.
+    // No client-originated "ad watched" event is accepted as proof.
+    var adapter = providers.FirstOrDefault(candidate =>
+        string.Equals(candidate.Provider, provider, StringComparison.Ordinal));
+    if (adapter is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    var verified = await adapter.VerifyServerCallbackAsync(context.Request, cancellationToken);
+    if (verified is null || !string.Equals(verified.Provider, provider, StringComparison.Ordinal))
+        return Results.Unauthorized();
+    var granted = await economy.GrantVerifiedAdRewardAsync(
+        provider, verified.ProviderEventId, verified.PlayerId, verified.RewardKey, cancellationToken);
+    return granted ? Results.Ok(new { granted = true }) : Results.Conflict(new { granted = false });
 });
 
 app.MapGet("/daily-challenge/today", (HttpRequest request) =>
