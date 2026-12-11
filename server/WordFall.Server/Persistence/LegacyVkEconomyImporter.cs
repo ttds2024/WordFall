@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -38,34 +39,37 @@ public static class LegacyVkEconomyImporter
     {
         await using var source = new NpgsqlConnection(legacyConnectionString);
         await source.OpenAsync(cancellationToken);
+        await using var sourceTransaction = await source.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
-        var wallets = await ReadTableAsync(source, "player_wallets",
+        var wallets = await ReadTableAsync(source, sourceTransaction, "player_wallets",
             "SELECT player_id, currency_code, balance, updated_at FROM public.player_wallets",
             r => new WalletRow(r.GetString(0), r.GetString(1), r.GetInt64(2), Timestamp(r, 3)), cancellationToken);
-        var inventory = await ReadTableAsync(source, "player_inventory",
+        var inventory = await ReadTableAsync(source, sourceTransaction, "player_inventory",
             "SELECT player_id, item_key, quantity, updated_at FROM public.player_inventory",
             r => new InventoryRow(r.GetString(0), r.GetString(1), r.GetInt64(2), Timestamp(r, 3)), cancellationToken);
-        var rewards = await ReadTableAsync(source, "reward_catalog",
+        var rewards = await ReadTableAsync(source, sourceTransaction, "reward_catalog",
             "SELECT reward_key, item_key, quantity, source, enabled, daily_limit FROM public.reward_catalog",
             r => new RewardRow(r.GetString(0), r.GetString(1), r.GetInt32(2), r.GetString(3),
                 r.GetBoolean(4), r.IsDBNull(5) ? null : r.GetInt32(5)), cancellationToken);
-        var adEvents = await ReadTableAsync(source, "ad_reward_events",
+        var adEvents = await ReadTableAsync(source, sourceTransaction, "ad_reward_events",
             "SELECT provider, provider_event_id, player_id, reward_key, item_key, quantity, verified_at FROM public.ad_reward_events",
             r => new AdEventRow(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3),
                 r.GetString(4), r.GetInt32(5), Timestamp(r, 6)), cancellationToken);
-        var inventoryTransactions = await ReadTableAsync(source, "inventory_transactions",
+        var inventoryTransactions = await ReadTableAsync(source, sourceTransaction, "inventory_transactions",
             "SELECT player_id, item_key, quantity_delta, reason, idempotency_key, metadata::text, created_at FROM public.inventory_transactions",
             r => new InventoryTxRow(r.GetString(0), r.GetString(1), r.GetInt64(2), r.GetString(3),
                 r.GetString(4), r.GetString(5), Timestamp(r, 6)), cancellationToken);
-        var payments = await ReadTableAsync(source, "payment_transactions",
+        var payments = await ReadTableAsync(source, sourceTransaction, "payment_transactions",
             "SELECT payment_id, player_id, provider, provider_payment_id, product_key, status, created_at, verified_at FROM public.payment_transactions",
             r => new PaymentRow(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3),
                 r.GetString(4), r.GetString(5), Timestamp(r, 6), r.IsDBNull(7) ? null : Timestamp(r, 7)),
             cancellationToken);
-        var paymentEvents = await ReadTableAsync(source, "platform_payment_events",
+        var paymentEvents = await ReadTableAsync(source, sourceTransaction, "platform_payment_events",
             "SELECT provider, provider_event_id, payment_id, payload_hash, received_at FROM public.platform_payment_events",
             r => new PaymentEventRow(r.GetString(0), r.GetString(1), r.GetInt64(2),
                 (byte[])r.GetValue(3), Timestamp(r, 4)), cancellationToken);
+
+        await sourceTransaction.CommitAsync(cancellationToken);
 
         var options = new DbContextOptionsBuilder<ProviderDbContext>().UseNpgsql(vkConnectionString).Options;
         await using var db = new ProviderDbContext(options);
@@ -226,15 +230,15 @@ public static class LegacyVkEconomyImporter
     }
 
     private static async Task<List<T>> ReadTableAsync<T>(
-        NpgsqlConnection connection, string table, string sql, Func<NpgsqlDataReader, T> map,
+        NpgsqlConnection connection, NpgsqlTransaction transaction, string table, string sql, Func<NpgsqlDataReader, T> map,
         CancellationToken cancellationToken)
     {
         await using var exists = new NpgsqlCommand(
-            "SELECT to_regclass(@table_name) IS NOT NULL", connection);
+            "SELECT to_regclass(@table_name) IS NOT NULL", connection, transaction);
         exists.Parameters.AddWithValue("table_name", $"public.{table}");
         if (await exists.ExecuteScalarAsync(cancellationToken) is not true) return [];
 
-        await using var command = new NpgsqlCommand(sql, connection);
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var rows = new List<T>();
         while (await reader.ReadAsync(cancellationToken)) rows.Add(map(reader));
