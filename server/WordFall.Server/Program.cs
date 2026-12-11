@@ -2,7 +2,21 @@ using WordFall.Server;
 using WordFall.Server.Auth;
 using WordFall.Server.Persistence;
 
-var builder = WebApplication.CreateBuilder(args);
+var importLegacyVk = args.Contains("--import-legacy-vk", StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(argument => argument != "--import-legacy-vk").ToArray());
+
+if (importLegacyVk)
+{
+    var legacyConnection = builder.Configuration.GetConnectionString("LegacyWordFall")
+        ?? throw new InvalidOperationException("ConnectionStrings:LegacyWordFall is required for VK import.");
+    var vkConnection = builder.Configuration.GetConnectionString("WordFallVk")
+        ?? throw new InvalidOperationException("ConnectionStrings:WordFallVk is required for VK import.");
+    var report = await LegacyVkIdentityImporter.ImportAsync(legacyConnection, vkConnection);
+    Console.WriteLine($"Legacy VK import completed: {report.MappingsFound} mappings found, " +
+        $"{report.PlayersCreated} players created, {report.MappingsCreated} identities created, " +
+        $"{report.RatingsCreated} language ratings imported.");
+    return;
+}
 // The port comes from PORT (as most container hosts set it), else ASPNETCORE_URLS, else 8080.
 if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port)
     builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
