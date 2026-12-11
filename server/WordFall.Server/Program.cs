@@ -115,7 +115,7 @@ app.MapPost("/economy/ads/{provider}/callback", async (
         string.Equals(candidate.Provider, provider, StringComparison.Ordinal));
     if (adapter is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     var verified = await adapter.VerifyServerCallbackAsync(context.Request, cancellationToken);
-    if (verified is null || !string.Equals(verified.Provider, provider, StringComparison.Ordinal))
+    if (verified is null)
         return Results.Unauthorized();
     var granted = await economy.GrantVerifiedAdRewardAsync(
         provider, verified.ProviderEventId, verified.PlayerId, verified.RewardKey, cancellationToken);
@@ -169,6 +169,49 @@ app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStor
         IsYou = string.Equals(p.PlayerId, playerId, StringComparison.Ordinal),
     });
     var ownPosition = ratings.GetLeaderboardPosition(language, playerId);
+    var player = ownPosition is { } position ? new
+    {
+        position.Entry.Name,
+        position.Entry.Rating,
+        position.Entry.Wins,
+        position.Entry.Losses,
+        position.Entry.Draws,
+        IsYou = true,
+        Rank = position.Rank,
+    } : null;
+
+    return (IResult)Results.Ok(new { Entries = entries, Player = player });
+});
+
+app.MapGet("/leaderboard/vk", (HttpContext context, HttpRequest request, RatingStore ratings) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var language = request.Query["language"].ToString();
+    if (!Tiles.IsLanguage(language))
+        return (IResult)Results.BadRequest(new { error = "Unsupported leaderboard language." });
+
+    var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
+    var authorization = context.Request.Headers.Authorization.ToString();
+    string playerId = "";
+    if (authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+    {
+        if (!ratings.TryResolveSessionToken(authorization["Bearer ".Length..].Trim(), out var account) ||
+            !ratings.IsLinkedPlayerId(account.PlayerId))
+            return (IResult)Results.Unauthorized();
+        playerId = account.PlayerId;
+    }
+
+    var entries = ratings.GetVkLeaderboard(language, limit).Select(player => new
+    {
+        player.Name,
+        player.Rating,
+        player.Wins,
+        player.Losses,
+        player.Draws,
+        IsYou = string.Equals(player.PlayerId, playerId, StringComparison.Ordinal),
+    }).ToArray();
+
+    var ownPosition = ratings.GetVkLeaderboardPosition(language, playerId);
     var player = ownPosition is { } position ? new
     {
         position.Entry.Name,
