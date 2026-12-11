@@ -9,7 +9,7 @@ namespace WordFall.Server;
 public sealed class Lobby(
     Dictionaries dictionaries,
     ILogger<Lobby> logger,
-    ProviderRatingRepository ratings,
+    IProviderRatingRepository ratings,
     uint? fixedSeed = null)
 {
     private const string CodeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ";
