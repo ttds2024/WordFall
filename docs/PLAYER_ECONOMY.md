@@ -20,6 +20,17 @@ The economy migration creates normalized tables:
 
 The current VK identity/session implementation is retained for compatibility while the identity-linking flow is migrated. The new schema does not store platform display names or avatars. Provider subject hashes/ciphertext columns are reserved for a future identity migration; encryption keys must live outside PostgreSQL and outside source control.
 
+## Test-data reset migration
+
+The first startup with the reset release creates versioned state documents:
+
+- `ratings-v2`: preserves existing Player IDs, VK account mappings and hashed session tokens, but resets all Elo values to 1500 and clears match statistics, language rating boards and completed-match IDs.
+- `daily-challenge-v2`: starts empty. Existing Daily Challenge scores are not imported.
+
+The previous PostgreSQL `ratings` document is deleted only after its identity/session fields have been copied into `ratings-v2`. The old JSON files are left untouched as offline backups and are not used to seed Daily Challenge results. Player inventory, reward catalog and economy ledger tables are not reset.
+
+This is a safe one-time reset for test match/challenge data, not a deletion of player accounts. The `wordfall_state` JSONB compatibility layer remains in this release; moving identity/session state and game results to fully normalized relational tables is a separate migration.
+
 ## Rewarded ads (initial monetization)
 
 A reward is granted only after a trusted provider server callback / server-side verification (SSV) has been validated by a concrete provider adapter. A client-side SDK callback such as `onRewarded` is not proof of completion. The provider event ID is unique, so retries cannot credit the same view twice. The server enforces reward catalog configuration and daily limits. The grant and inventory ledger entry are committed in one PostgreSQL transaction.
