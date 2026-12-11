@@ -22,6 +22,8 @@ builder.Services.AddSingleton<VkLaunchParamsService>();
 builder.Services.AddSingleton<PlayerTokenService>();
 builder.Services.AddSingleton<ProviderDbContextFactory>();
 builder.Services.AddSingleton<PlayerAuthService>();
+builder.Services.AddSingleton<ProviderRatingRepository>();
+builder.Services.AddSingleton<ProviderDailyChallengeRepository>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
 builder.Services.AddSingleton(services => new DailyChallengeStore(
     builder.Configuration["Multiplayer:DailyChallengePath"] ?? Path.Combine(AppContext.BaseDirectory, "daily-challenge.json")));
@@ -30,7 +32,7 @@ builder.Services.AddSingleton(services => new RatingStore(
 builder.Services.AddSingleton(services => new Lobby(
     services.GetRequiredService<Dictionaries>(),
     services.GetRequiredService<ILogger<Lobby>>(),
-    services.GetRequiredService<RatingStore>(),
+    services.GetRequiredService<ProviderRatingRepository>(),
     fixedSeed));
 
 var app = builder.Build();
@@ -199,7 +201,7 @@ app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStor
     return (IResult)Results.Ok(new { Entries = entries, Player = player });
 });
 
-app.Map("/ws", async (HttpContext context, Lobby lobby, ILogger<PlayerSession> logger) =>
+app.Map("/ws", async (HttpContext context, Lobby lobby, PlayerTokenService tokens, ILogger<PlayerSession> logger) =>
 {
     if (!context.WebSockets.IsWebSocketRequest) return Results.BadRequest("WebSocket only");
     // Only the game's own pages may connect, when the allowed origins are set.
@@ -208,7 +210,7 @@ app.Map("/ws", async (HttpContext context, Lobby lobby, ILogger<PlayerSession> l
         return Results.StatusCode(StatusCodes.Status403Forbidden);
 
     using var socket = await context.WebSockets.AcceptWebSocketAsync();
-    await new PlayerSession(socket, lobby, logger).RunAsync(context.RequestAborted);
+    await new PlayerSession(socket, lobby, tokens, logger).RunAsync(context.RequestAborted);
     return Results.Empty;
 });
 
