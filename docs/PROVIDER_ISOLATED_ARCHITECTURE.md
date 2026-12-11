@@ -19,6 +19,7 @@ Implemented in this branch:
 Still outstanding:
 - Provision and migrate the three production databases; no production data import has been performed.
 - Run the one-shot VK identity/economy import against a backed-up legacy database; it imports `ratings-v2` (or fallback `ratings`) mappings using the exact SHA-256 subject hash, preserves each VK PlayerId, and imports normalized economy rows only when PlayerId provenance is verified.
+- Import the old Daily Challenge JSON file separately; only scores whose PlayerId is backed by a VK identity are copied to `wordfall_vk`. Unmapped rows are counted and skipped, never guessed to be VK.
 - Finish provider-side rewarded-ad SSV and payment callback verification before enabling any grant/credit API.
 - Remove legacy `wordfall_state` only after a separate production backup, complete import, count/balance comparison and smoke test.
 - Verify imported counts, ratings, balances, inventory and payment references against the backup before any destructive cleanup.
@@ -113,6 +114,13 @@ Do not point two provider variables at the same database. The API's new auth rou
 export ConnectionStrings__LegacyWordFall='Host=...;Database=legacy_wordfall;Username=...;Password=...'
 export ConnectionStrings__WordFallVk='Host=...;Database=wordfall_vk;Username=...;Password=...'
 dotnet run --project server/WordFall.Server -- --import-legacy-vk
+
+# Path to the old daily-challenge.json file from the legacy deployment:
+export Legacy__DailyChallengePath='/path/to/daily-challenge.json'
+dotnet run --project server/WordFall.Server -- --import-legacy-daily-vk
 ```
 
 The import command is idempotent, reads but never changes the legacy source, verifies destination identity mappings, imports only normalized economy rows whose PlayerId is known to belong to VK, and aborts on conflicting destination rows. The economy importer reads all source tables from one repeatable-read snapshot. It does not drop `wordfall_state`; verify imported counts and balances before any destructive cleanup. Do not deploy the new frontend/server pair to production until the VK import is verified and all three provider databases are configured. The legacy opaque-token VK routes and file-backed RatingStore / DailyChallengeStore have been removed from the runtime. The only remaining legacy dependency is the explicit one-shot importer, which reads the old `wordfall_state` / normalized economy tables without modifying them.
+
+
+The Daily Challenge importer is also one-shot and non-destructive. It imports historical rows only when their PlayerId is present in the VK identity table, reports unmapped player rows for manual provenance review, and aborts on conflicting destination scores. Run the same command again to verify idempotency; it never edits or deletes the legacy JSON file.
