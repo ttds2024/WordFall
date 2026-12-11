@@ -150,8 +150,6 @@ export function drawTiles(
     ctx.translate(x, y);
     ctx.rotate(tile.body.angle);
 
-    if (tile.selected) {
-    }
     if (tile.bot) drawBotRing(ctx, r);
     if (tile.kind === 'joker') {
       const image = picture(starUrl);
@@ -605,8 +603,6 @@ function drawChristmasTile(ctx: CanvasRenderingContext2D, tile: Tile, lang: Lang
   const r = tile.body.circleRadius ?? 0;
   ctx.save();
   ctx.translate(x, y);
-  if (tile.selected || tile.bot) {
-  }
   if (tile.kind === 'joker') {
     drawStarShape(ctx, r * 1.05, XMAS.gold.fill, XMAS.gold.shade);
   } else if (tile.kind === 'bomb') {
