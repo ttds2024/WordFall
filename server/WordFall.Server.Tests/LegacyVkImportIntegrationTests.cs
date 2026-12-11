@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Npgsql;
 using NpgsqlTypes;
+using WordFall.Server.Auth;
 using WordFall.Server.Persistence;
 
 namespace WordFall.Server.Tests;
@@ -18,15 +20,21 @@ public sealed class LegacyVkImportIntegrationTests
         var suffix = Guid.NewGuid().ToString("N");
         var sourceDatabase = $"wordfall_legacy_{suffix}";
         var targetDatabase = $"wordfall_vk_{suffix}";
+        var yandexDatabase = $"wordfall_yandex_{suffix}";
+        var guestDatabase = $"wordfall_guest_{suffix}";
         var adminBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = "postgres" };
         var sourceBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = sourceDatabase };
         var targetBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = targetDatabase };
+        var yandexBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = yandexDatabase };
+        var guestBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = guestDatabase };
 
         await using (var admin = new NpgsqlConnection(adminBuilder.ConnectionString))
         {
             await admin.OpenAsync();
             await ExecuteAsync(admin, $"CREATE DATABASE \"{sourceDatabase}\"");
             await ExecuteAsync(admin, $"CREATE DATABASE \"{targetDatabase}\"");
+            await ExecuteAsync(admin, $"CREATE DATABASE \"{yandexDatabase}\"");
+            await ExecuteAsync(admin, $"CREATE DATABASE \"{guestDatabase}\"");
         }
 
         try
@@ -54,9 +62,9 @@ public sealed class LegacyVkImportIntegrationTests
             Assert.Equal(1, economyImport.PaymentsImported);
             Assert.Equal(1, economyImport.PaymentEventsImported);
 
+            const string playerId = "11111111111141118111111111111111";
             await using (var target = new ProviderDbContext(options))
             {
-                const string playerId = "11111111111141118111111111111111";
                 var player = await target.Players.SingleAsync(x => x.PlayerId == playerId);
                 Assert.Equal("VK Test Player", player.DisplayName);
 
@@ -82,6 +90,34 @@ public sealed class LegacyVkImportIntegrationTests
                 Assert.Single(await target.PlatformPaymentEvents.ToListAsync());
             }
 
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:WordFallVk"] = targetBuilder.ConnectionString,
+                ["ConnectionStrings:WordFallYandex"] = yandexBuilder.ConnectionString,
+                ["ConnectionStrings:WordFallGuest"] = guestBuilder.ConnectionString,
+                ["Authentication:Jwt:Issuer"] = "wordfall-tests",
+                ["Authentication:Jwt:Audience"] = "wordfall-tests-client",
+                ["Authentication:Jwt:SigningKey"] = "a-test-signing-key-with-at-least-32-bytes",
+                ["Authentication:Jwt:AccessTokenMinutes"] = "15"
+            }).Build();
+            var tokenService = new PlayerTokenService(configuration);
+            var authService = new PlayerAuthService(new ProviderDbContextFactory(configuration), tokenService);
+            var authResult = await authService.AuthenticateExternalAsync(
+                PlayerProviders.Vk, "vk-subject-42", "VK Test Player", CancellationToken.None);
+            Assert.Equal(playerId, authResult.PlayerId);
+            Assert.True(tokenService.TryValidate(authResult.AccessToken, out var principal));
+            Assert.True(tokenService.TryReadIdentity(principal, out var provider, out var tokenPlayerId));
+            Assert.Equal(PlayerProviders.Vk, provider);
+            Assert.Equal(playerId, tokenPlayerId);
+
+            var refreshed = await authService.RefreshAsync(
+                PlayerProviders.Vk, authResult.RefreshToken, CancellationToken.None);
+            Assert.NotNull(refreshed);
+            Assert.Equal(playerId, refreshed.PlayerId);
+            Assert.NotEqual(authResult.RefreshToken, refreshed.RefreshToken);
+            Assert.Null(await authService.RefreshAsync(
+                PlayerProviders.Vk, authResult.RefreshToken, CancellationToken.None));
+
             var repeatedIdentityImport = await LegacyVkIdentityImporter.ImportAsync(
                 sourceBuilder.ConnectionString, targetBuilder.ConnectionString);
             var repeatedEconomyImport = await LegacyVkEconomyImporter.ImportAsync(
@@ -100,6 +136,8 @@ public sealed class LegacyVkImportIntegrationTests
         {
             await using var admin = new NpgsqlConnection(adminBuilder.ConnectionString);
             await admin.OpenAsync();
+            await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{guestDatabase}\" WITH (FORCE)");
+            await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{yandexDatabase}\" WITH (FORCE)");
             await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{targetDatabase}\" WITH (FORCE)");
             await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{sourceDatabase}\" WITH (FORCE)");
         }
