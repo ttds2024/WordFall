@@ -122,7 +122,7 @@ public static class LegacyVkIdentityImporter
         return new LegacyVkImportReport(legacy.VkAccounts.Count, playersCreated, mappingsCreated, ratingsCreated);
     }
 
-    private static async Task<RatingStoreState> ReadLegacyRatingsAsync(
+    private static async Task<LegacyRatingState> ReadLegacyRatingsAsync(
         string connectionString, CancellationToken cancellationToken)
     {
         await using var connection = new NpgsqlConnection(connectionString);
@@ -151,7 +151,7 @@ public static class LegacyVkIdentityImporter
         if (!TryGetProperty(root, "vkAccounts", out var accounts) || accounts.ValueKind != JsonValueKind.Object)
             throw new InvalidOperationException("Legacy ratings document has no vkAccounts object; refusing an ambiguous import.");
 
-        var state = JsonSerializer.Deserialize<RatingStoreState>(payload, JsonOptions)
+        var state = JsonSerializer.Deserialize<LegacyRatingState>(payload, JsonOptions)
             ?? throw new InvalidOperationException("Legacy ratings document could not be deserialized.");
         return state;
     }
