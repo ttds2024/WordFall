@@ -1,4 +1,6 @@
 using WordFall.Server;
+using WordFall.Server.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 // The port comes from PORT (as most container hosts set it), else ASPNETCORE_URLS, else 8080.
@@ -28,6 +30,8 @@ var economy = new PlayerEconomyStore(connectionString);
 await economy.InitializeAsync();
 builder.Services.AddSingleton(postgres);
 builder.Services.AddSingleton(economy);
+builder.Services.AddDbContext<WordFallDbContext>(db => db.UseNpgsql(connectionString));
+builder.Services.AddScoped<PlayerEconomyRepository>();
 builder.Services.AddSingleton(services => new DailyChallengeStore(
     services.GetRequiredService<PostgresStateStore>()));
 builder.Services.AddSingleton(services => new RatingStore(
