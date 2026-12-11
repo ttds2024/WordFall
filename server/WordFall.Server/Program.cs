@@ -66,7 +66,7 @@ app.MapPost("/auth/v2/vk/launch", async (
     if (identity is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, identity.UserId,
         request.Name ?? "VK Player", cancellationToken);
-    return Results.Ok(result);
+    return (IResult)Results.Ok(result);
 });
 
 app.MapPost("/auth/v2/vk", async (
@@ -75,10 +75,10 @@ app.MapPost("/auth/v2/vk", async (
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var profile = await vk.VerifyAsync(request.AccessToken ?? "", cancellationToken);
-    if (profile is null) return Results.Unauthorized();
+    if (profile is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, profile.UserId,
         profile.Name, cancellationToken);
-    return Results.Ok(result);
+    return (IResult)Results.Ok(result);
 });
 
 app.MapPost("/auth/v2/yandex", async (
@@ -87,10 +87,10 @@ app.MapPost("/auth/v2/yandex", async (
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var profile = await yandex.VerifyAsync(request.AccessToken ?? "", cancellationToken);
-    if (profile is null) return Results.Unauthorized();
+    if (profile is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Yandex, profile.UserId,
         profile.Name, cancellationToken);
-    return Results.Ok(result);
+    return (IResult)Results.Ok(result);
 });
 
 app.MapPost("/auth/v2/refresh", async (
