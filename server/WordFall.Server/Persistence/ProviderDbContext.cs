@@ -42,7 +42,7 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
         modelBuilder.Entity<PlayerSessionEntity>(entity =>
         {
             entity.ToTable("player_sessions");
-            entity.HasKey(x => x.Id);
+            entity.HasKey(x => x.Id).HasName("player_sessions_pkey");
             entity.Property(x => x.Id).HasColumnName("id");
             entity.Property(x => x.TokenHash).HasColumnName("token_hash").HasMaxLength(64).IsRequired();
             entity.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
