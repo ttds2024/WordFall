@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
@@ -54,9 +55,17 @@ public sealed class LegacyVkImportIntegrationTests
                     .Initialize(snapshot.Model, designTime: true);
                 var operations = target.GetService<IMigrationsModelDiffer>().GetDifferences(
                     snapshotModel.GetRelationalModel(), target.GetService<IDesignTimeModel>().Model.GetRelationalModel());
+                var descriptions = operations.Select(operation => operation switch
+                {
+                    AlterColumnOperation alter =>
+                        $"AlterColumn {alter.Table}.{alter.Name}: type={alter.ColumnType}, oldType={alter.OldColumn.ColumnType}, nullable={alter.IsNullable}, oldNullable={alter.OldColumn.IsNullable}, clr={alter.ClrType.Name}, oldClr={alter.OldColumn.ClrType.Name}",
+                    CreateIndexOperation index =>
+                        $"CreateIndex {index.Table}.{index.Name} ({string.Join(",", index.Columns)}), unique={index.IsUnique}",
+                    _ => operation.GetType().Name
+                });
                 Assert.True(operations.Count == 0,
                     "ProviderDbContext snapshot differs from the runtime model: " +
-                    string.Join(", ", operations.Select(operation => operation.GetType().Name)));
+                    string.Join(" | ", descriptions));
                 await target.Database.MigrateAsync();
             }
 
