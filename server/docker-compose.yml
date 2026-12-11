@@ -15,17 +15,20 @@ services:
       Multiplayer__AllowedOrigins__3: ${ALLOWED_ORIGIN_3:-}
       Multiplayer__AllowedOrigins__4: ${ALLOWED_ORIGIN_4:-}
       Multiplayer__AllowedOrigins__5: ${ALLOWED_ORIGIN_5:-}
-      ConnectionStrings__WordFallVk: ${POSTGRES_VK_CONNECTION_STRING:-}
-      ConnectionStrings__WordFallYandex: ${POSTGRES_YANDEX_CONNECTION_STRING:-}
-      ConnectionStrings__WordFallGuest: ${POSTGRES_GUEST_CONNECTION_STRING:-}
+      ConnectionStrings__WordFallVk: ${POSTGRES_VK_CONNECTION_STRING:?Set POSTGRES_VK_CONNECTION_STRING in server/.env}
+      ConnectionStrings__WordFallYandex: ${POSTGRES_YANDEX_CONNECTION_STRING:?Set POSTGRES_YANDEX_CONNECTION_STRING in server/.env}
+      ConnectionStrings__WordFallGuest: ${POSTGRES_GUEST_CONNECTION_STRING:?Set POSTGRES_GUEST_CONNECTION_STRING in server/.env}
       Authentication__Jwt__Issuer: ${JWT_ISSUER:-wordfall}
       Authentication__Jwt__Audience: ${JWT_AUDIENCE:-wordfall-client}
-      Authentication__Jwt__SigningKey: ${JWT_SIGNING_KEY:-}
+      Authentication__Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in server/.env}
       Authentication__Jwt__AccessTokenMinutes: ${JWT_ACCESS_TOKEN_MINUTES:-15}
       VK__AppId: ${VK_APP_ID:-}
       VK__AppSecret: ${VK_APP_SECRET:-}
     expose:
       - "8080"
+    networks:
+      - default
+      - wordfall-db-network
 
   caddy:
     image: caddy:2
@@ -46,3 +49,8 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+
+networks:
+  wordfall-db-network:
+    external: true
+    name: wordfall-db-network
