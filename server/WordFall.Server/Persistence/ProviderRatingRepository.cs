@@ -6,7 +6,7 @@ using WordFall.Server.Auth;
 namespace WordFall.Server.Persistence;
 
 /// <summary>Provider-local Elo and match-history persistence backed only by EF Core.</summary>
-public sealed class ProviderRatingRepository(ProviderDbContextFactory databases)
+public sealed class ProviderRatingRepository(ProviderDbContextFactory databases) : IProviderRatingRepository
 {
     private const int InitialRating = 1500;
     private const int KFactor = 32;
