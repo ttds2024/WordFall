@@ -40,6 +40,7 @@ builder.Services.AddSingleton<ProviderRatingRepository>();
 builder.Services.AddSingleton<IProviderRatingRepository>(services =>
     services.GetRequiredService<ProviderRatingRepository>());
 builder.Services.AddSingleton<ProviderDailyChallengeRepository>();
+builder.Services.AddSingleton<ProviderEconomyRepository>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
 builder.Services.AddSingleton(services => new DailyChallengeStore(
     builder.Configuration["Multiplayer:DailyChallengePath"] ?? Path.Combine(AppContext.BaseDirectory, "daily-challenge.json")));
@@ -215,6 +216,69 @@ app.MapGet("/leaderboard", async (
     return (IResult)Results.Ok(new { Entries = responseEntries, Player = player });
 });
 
+app.MapGet("/economy/v2/inventory", async (
+    HttpContext context, PlayerTokenService tokens, ProviderEconomyRepository economy,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+
+    var inventory = await economy.GetInventoryAsync(provider, playerId, cancellationToken);
+    return (IResult)Results.Ok(inventory);
+});
+
+app.MapGet("/economy/v2/rewards", async (
+    HttpContext context, PlayerTokenService tokens, ProviderEconomyRepository economy,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out _))
+        return (IResult)Results.Unauthorized();
+
+    var rewards = await economy.GetRewardCatalogAsync(provider, cancellationToken);
+    return (IResult)Results.Ok(rewards);
+});
+
+app.MapGet("/economy/v2/wallet", async (
+    HttpContext context, PlayerTokenService tokens, ProviderEconomyRepository economy,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+
+    var wallet = await economy.GetWalletAsync(provider, playerId, cancellationToken);
+    return (IResult)Results.Ok(wallet);
+});
+
+app.MapPost("/economy/v2/items/spend", async (
+    HttpContext context, SpendItemRequest request, PlayerTokenService tokens,
+    ProviderEconomyRepository economy, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+
+    var spent = await economy.SpendItemAsync(provider, playerId, request.ItemKey ?? "",
+        request.Quantity, request.IdempotencyKey ?? "", cancellationToken);
+    return spent
+        ? (IResult)Results.Ok(new { success = true })
+        : (IResult)Results.Conflict(new { error = "Insufficient inventory or conflicting idempotency key." });
+});
+
 app.MapGet("/daily-challenge/v2/leaderboard", async (
     HttpContext context, HttpRequest request, PlayerTokenService tokens,
     ProviderDailyChallengeRepository daily, CancellationToken cancellationToken) =>
@@ -271,6 +335,7 @@ public sealed record VkLaunchAuthRequest(string? LaunchParams, string? Name, str
 public sealed record YandexAuthRequest(string? AccessToken);
 public sealed record GuestAuthRequest(string? Name);
 public sealed record RefreshAuthRequest(string? Provider, string? RefreshToken);
+public sealed record SpendItemRequest(string? ItemKey, int Quantity, string? IdempotencyKey);
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>
 public partial class Program;
