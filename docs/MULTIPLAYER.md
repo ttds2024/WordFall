@@ -174,7 +174,18 @@ PvP matches update a persistent Elo rating. New guest profiles start at **1500**
 
 The start menu has a **Leaderboard** entry. Guests use `GET /leaderboard?limit=50&playerId=<guest-id>`; linked VK accounts use the same endpoint with their WordFall session in `Authorization: Bearer <session-token>`. Both return the top players and mark the current player with `isYou`. Guest IDs are generated once per browser profile and stored locally; clearing browser storage or switching devices creates a new guest rating identity. Linking a VK account gives the player one rating across devices.
 
-Ratings are stored in `/data/ratings.json` inside the `wordfall_data` Docker volume. The volume survives container recreation and ordinary `docker compose down`; do not run `docker compose down -v` unless you intend to delete ratings. Back up the volume before replacing or migrating the server.
+Ratings and account data are stored in PostgreSQL (the `wordfall_state` table, as JSONB documents). The server requires `ConnectionStrings__WordFall` / `POSTGRES_CONNECTION_STRING`; it does not fall back to JSON files. On first startup, if a PostgreSQL state document does not yet exist, the server imports the corresponding legacy `/data/ratings.json` or `/data/daily-challenge.json` file. The originals are left untouched as backups. The import is one-time per document: once the PostgreSQL row exists, it is authoritative.
+
+For a VPS with PostgreSQL installed directly on the host, set `POSTGRES_CONNECTION_STRING` in `server/.env` to use `Host=host.docker.internal;Port=5432;Database=wordfall;Username=wordfall;Password=...`. Compose maps `host.docker.internal` to the host gateway. Create a dedicated database and least-privilege user, configure PostgreSQL to listen on the Docker bridge interface and allow that bridge subnet in `pg_hba.conf`. Do not expose port 5432 publicly; restrict it to localhost/private interfaces and the Docker network. Use a strong password and keep `.env` out of version control.
+
+Example host-side setup (run as a PostgreSQL administrator; choose your own strong password):
+
+```sql
+CREATE USER wordfall WITH PASSWORD 'REPLACE_WITH_A_LONG_RANDOM_PASSWORD';
+CREATE DATABASE wordfall OWNER wordfall;
+```
+
+Before deploying, back up the existing `wordfall_data` Docker volume. Keep it mounted during the first PostgreSQL startup so legacy JSON data can be imported. After verifying the ratings and Daily Challenge leaderboard, retain the volume as a backup or archive it. PostgreSQL backups should be taken independently (for example with `pg_dump`).
 
 ## Not yet
 
@@ -224,6 +235,6 @@ the account link.
 
 ## Daily Challenge
 
-The server exposes `GET /daily-challenge/today?language=en|ru`, which returns a UTC date, a deterministic daily seed and a 60-second duration. The browser uses that seed to create the same pre-filled field for every player; tile spawning is disabled for this mode. English and Russian challenges have separate leaderboards. `POST /daily-challenge/score` stores only the best submitted score per player, UTC date and language; `GET /daily-challenge/leaderboard?date=YYYY-MM-DD&language=en|ru` returns that day's top scores. Scores are persisted in `/data/daily-challenge.json` on the Compose data volume.
+The server exposes `GET /daily-challenge/today?language=en|ru`, which returns a UTC date, a deterministic daily seed and a 60-second duration. The browser uses that seed to create the same pre-filled field for every player; tile spawning is disabled for this mode. English and Russian challenges have separate leaderboards. `POST /daily-challenge/score` stores only the best submitted score per player, UTC date and language; `GET /daily-challenge/leaderboard?date=YYYY-MM-DD&language=en|ru` returns that day's top scores. Scores are persisted in PostgreSQL. The old `/data/daily-challenge.json` file is imported once when the corresponding database document is first created.
 
 **Anti-cheat limitation:** this first implementation validates the date, language and score bounds, but the client currently submits its final score. It does not replay/verify every word claim on the server, so the public score table is not cheat-proof yet. Treat this as an MVP leaderboard until server-authoritative Daily Challenge word validation is added.
