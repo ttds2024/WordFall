@@ -27,6 +27,7 @@ public sealed class LegacyVkImportIntegrationTests
         var targetBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = targetDatabase };
         var yandexBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = yandexDatabase };
         var guestBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = guestDatabase };
+        var dailyPath = Path.Combine(Path.GetTempPath(), $"wordfall-daily-{suffix}.json");
 
         await using (var admin = new NpgsqlConnection(adminBuilder.ConnectionString))
         {
@@ -51,6 +52,32 @@ public sealed class LegacyVkImportIntegrationTests
             Assert.Equal(1, identityImport.PlayersCreated);
             Assert.Equal(1, identityImport.MappingsCreated);
             Assert.Equal(1, identityImport.RatingsCreated);
+
+            await File.WriteAllTextAsync(dailyPath, """
+                {
+                  "best": {
+                    "2026-01-02:en:11111111111141118111111111111111": {
+                      "playerId": "11111111111141118111111111111111",
+                      "name": "VK Test Player", "score": 900, "language": "en", "date": "2026-01-02"
+                    },
+                    "2026-01-02:ru:99999999999949998999999999999999": {
+                      "playerId": "99999999999949998999999999999999",
+                      "name": "Unmapped Guest", "score": 700, "language": "ru", "date": "2026-01-02"
+                    }
+                  }
+                }
+                """);
+            var dailyImport = await LegacyVkDailyChallengeImporter.ImportAsync(
+                dailyPath, targetBuilder.ConnectionString);
+            Assert.Equal(1, dailyImport.ScoresImported);
+            Assert.Equal(0, dailyImport.ScoresAlreadyPresent);
+            Assert.Equal(1, dailyImport.UnmappedPlayersSkipped);
+
+            var repeatedDailyImport = await LegacyVkDailyChallengeImporter.ImportAsync(
+                dailyPath, targetBuilder.ConnectionString);
+            Assert.Equal(0, repeatedDailyImport.ScoresImported);
+            Assert.Equal(1, repeatedDailyImport.ScoresAlreadyPresent);
+            Assert.Equal(1, repeatedDailyImport.UnmappedPlayersSkipped);
 
             var economyImport = await LegacyVkEconomyImporter.ImportAsync(
                 sourceBuilder.ConnectionString, targetBuilder.ConnectionString);
@@ -84,6 +111,7 @@ public sealed class LegacyVkImportIntegrationTests
                 Assert.Equal(9, (await target.PlayerInventory.SingleAsync(
                     x => x.PlayerId == playerId && x.ItemKey == "joker")).Quantity);
 
+                Assert.Single(await target.DailyChallengeScores.ToListAsync());
                 Assert.Single(await target.AdRewardEvents.ToListAsync());
                 Assert.Single(await target.InventoryTransactions.ToListAsync());
                 Assert.Equal(42, (await target.PaymentTransactions.SingleAsync()).PaymentId);
@@ -134,6 +162,7 @@ public sealed class LegacyVkImportIntegrationTests
         }
         finally
         {
+            if (File.Exists(dailyPath)) File.Delete(dailyPath);
             await using var admin = new NpgsqlConnection(adminBuilder.ConnectionString);
             await admin.OpenAsync();
             await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{guestDatabase}\" WITH (FORCE)");
