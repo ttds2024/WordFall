@@ -162,31 +162,29 @@ app.MapPost("/daily-challenge/score", (DailyChallengeSubmission submission, Dail
     return entry is null ? Results.BadRequest(new { error = "Invalid or expired challenge result." }) : Results.Ok(entry);
 });
 
-app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStore ratings) =>
+app.MapGet("/leaderboard", async (
+    HttpContext context, HttpRequest request, PlayerTokenService tokens,
+    ProviderRatingRepository ratings, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var language = request.Query["language"].ToString();
-    if (!Tiles.IsLanguage(language)) return (IResult)Results.BadRequest(new { error = "Unsupported leaderboard language." });
-    var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
-    var authorization = context.Request.Headers.Authorization.ToString();
-    string playerId;
-    if (authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-    {
-        if (!ratings.TryResolveSessionToken(authorization["Bearer ".Length..].Trim(), out var account))
-            return (IResult)Results.Unauthorized();
-        playerId = account.PlayerId;
-    }
-    else
-    {
-        playerId = Guid.TryParse(request.Query["playerId"].ToString(), out var id) ? id.ToString("N") : "";
-    }
+    if (!Tiles.IsLanguage(language))
+        return (IResult)Results.BadRequest(new { error = "Unsupported leaderboard language." });
 
-    var entries = ratings.GetLeaderboard(language, limit).Select(p => new
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+
+    var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
+    var entries = await ratings.GetLeaderboardAsync(provider, language, limit, cancellationToken);
+    var ownPosition = await ratings.GetLeaderboardPositionAsync(provider, language, playerId, cancellationToken);
+    var responseEntries = entries.Select(p => new
     {
         p.Name, p.Rating, p.Wins, p.Losses, p.Draws,
         IsYou = string.Equals(p.PlayerId, playerId, StringComparison.Ordinal),
     });
-    var ownPosition = ratings.GetLeaderboardPosition(language, playerId);
     var player = ownPosition is { } position ? new
     {
         position.Entry.Name,
@@ -198,7 +196,43 @@ app.MapGet("/leaderboard", (HttpContext context, HttpRequest request, RatingStor
         Rank = position.Rank,
     } : null;
 
-    return (IResult)Results.Ok(new { Entries = entries, Player = player });
+    return (IResult)Results.Ok(new { Entries = responseEntries, Player = player });
+});
+
+app.MapGet("/daily-challenge/v2/leaderboard", async (
+    HttpContext context, HttpRequest request, PlayerTokenService tokens,
+    ProviderDailyChallengeRepository daily, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out _))
+        return (IResult)Results.Unauthorized();
+
+    var date = request.Query["date"].ToString();
+    var language = request.Query["language"].ToString();
+    var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
+    var entries = await daily.GetLeaderboardAsync(provider, date, language, limit, cancellationToken);
+    return (IResult)Results.Ok(entries);
+});
+
+app.MapPost("/daily-challenge/v2/score", async (
+    HttpContext context, DailyChallengeSubmission submission, PlayerTokenService tokens,
+    ProviderDailyChallengeRepository daily, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+
+    var entry = await daily.SubmitAsync(provider, playerId, submission.Score,
+        submission.Language, submission.Date, cancellationToken);
+    return entry is null
+        ? (IResult)Results.BadRequest(new { error = "Invalid or expired challenge result." })
+        : (IResult)Results.Ok(entry);
 });
 
 app.Map("/ws", async (HttpContext context, Lobby lobby, PlayerTokenService tokens, ILogger<PlayerSession> logger) =>
