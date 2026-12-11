@@ -34,7 +34,7 @@ builder.Services.AddSingleton(services => new RatingStore(
 builder.Services.AddSingleton(services => new Lobby(
     services.GetRequiredService<Dictionaries>(),
     services.GetRequiredService<ILogger<Lobby>>(),
-    services.GetRequiredService<ProviderRatingRepository>(),
+    services.GetRequiredService<IProviderRatingRepository>(),
     fixedSeed));
 
 var app = builder.Build();
