@@ -12,9 +12,14 @@ if (importLegacyVk)
     var vkConnection = builder.Configuration.GetConnectionString("WordFallVk")
         ?? throw new InvalidOperationException("ConnectionStrings:WordFallVk is required for VK import.");
     var report = await LegacyVkIdentityImporter.ImportAsync(legacyConnection, vkConnection);
-    Console.WriteLine($"Legacy VK import completed: {report.MappingsFound} mappings found, " +
+    var economyReport = await LegacyVkEconomyImporter.ImportAsync(legacyConnection, vkConnection);
+    Console.WriteLine($"Legacy VK identity import completed: {report.MappingsFound} mappings found, " +
         $"{report.PlayersCreated} players created, {report.MappingsCreated} identities created, " +
         $"{report.RatingsCreated} language ratings imported.");
+    Console.WriteLine($"Legacy VK economy import completed: {economyReport.WalletsImported} wallets, " +
+        $"{economyReport.InventoryItemsImported} inventory rows, {economyReport.RewardCatalogRowsImported} rewards, " +
+        $"{economyReport.AdRewardEventsImported} ad events, {economyReport.InventoryTransactionsImported} inventory ledger rows, " +
+        $"{economyReport.PaymentsImported} payments, {economyReport.PaymentEventsImported} payment events.");
     return;
 }
 // The port comes from PORT (as most container hosts set it), else ASPNETCORE_URLS, else 8080.
