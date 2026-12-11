@@ -12,7 +12,9 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
     public DbSet<CompletedMatchEntity> CompletedMatches => Set<CompletedMatchEntity>();
     public DbSet<DailyChallengeScoreEntity> DailyChallengeScores => Set<DailyChallengeScoreEntity>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => ConfigureModel(modelBuilder);
+
+    internal static void ConfigureModel(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PlayerEntity>(entity =>
         {
