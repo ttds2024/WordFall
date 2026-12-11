@@ -182,8 +182,8 @@ public sealed class RatingStoreTests : IDisposable
         Assert.True(store.TryResolveSessionToken(sessionToken, out var identity));
         Assert.Equal("vk-player", identity.PlayerId);
         Assert.True(store.IsLinkedPlayerId("vk-player"));
-        Assert.Equal(1500, store.GetLeaderboard("en").Single().Rating);
-        Assert.Equal(0, store.GetLeaderboard("en").Single().Wins);
+        Assert.Equal(1500, store.GetRating("vk-player", "VK Player").Rating);
+        Assert.Empty(store.GetLeaderboard("en"));
 
         store.RecordMatch("en", "new-match", "vk-player", "VK Player", "opponent", "Opponent", 0);
         Assert.Equal(1516, store.GetLeaderboard("en").Single(p => p.PlayerId == "vk-player").Rating);
