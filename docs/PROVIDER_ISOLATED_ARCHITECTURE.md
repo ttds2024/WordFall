@@ -1,6 +1,25 @@
 # Provider-isolated identity and persistence
 
-Status: in progress on `feat/provider-isolated-auth-persistence`. The EF schema, initial migration and snapshot, strict provider-specific database selection, VK/Yandex verification, provider-scoped auth service, JWT validation, `/auth/v2/*` endpoints, and EF rating/Daily Challenge repositories are implemented. The repositories are not yet wired into the live game runtime. The WebSocket, game-data stores and legacy migration are not yet switched.
+Status: implementation in progress on `feat/provider-isolated-auth-persistence`.
+
+Implemented in this branch:
+- Three-target EF Core schema, initial migration and model snapshot.
+- Strict provider database selection; all three connection strings are required and database targets must be distinct.
+- VK launch / VK ID and Yandex OAuth verification, plus Guest identity creation.
+- Short-lived JWT access tokens with provider-local subject and display name; rotating hashed refresh tokens.
+- Browser token refresh and guest-session initialization.
+- WebSocket first-frame JWT authentication; unauthenticated sockets are rejected and client identity fields are ignored.
+- Provider-partitioned quick-match queues and private-room membership.
+- Provider-local EF Elo / match-history repository wired into completed multiplayer matches.
+- JWT-protected provider-local leaderboard and Daily Challenge score/leaderboard endpoints.
+- Integration tests for authenticated WebSockets and cross-provider matchmaking isolation.
+
+Still outstanding:
+- Provision and migrate the three production databases; no production data import has been performed.
+- Import legacy VK subject mappings and preserve existing VK PlayerIds.
+- Move the remaining economy / inventory persistence to provider-local EF Core.
+- Remove old opaque-token VK routes and file-backed rating / Daily Challenge stores after cutover.
+- Implement and verify the legacy-state importer and only then remove `wordfall_state` from the production database.
 
 ## Non-negotiable isolation boundary
 
@@ -38,7 +57,7 @@ Use EF Core for identity, sessions, player profile, rating, match history, Daily
 
 ## WebSocket and matchmaking
 
-The WebSocket handshake requires a valid access token. The server creates the PlayerSession from validated claims; client messages cannot override provider or PlayerId. Lobby queues, rooms, and match records are partitioned by provider as a defense-in-depth check. A match can only contain players with the same provider. Reject cross-provider joins before creating a match.
+The WebSocket accepts an upgrade, then requires the first text frame to be `{ type: "auth", accessToken }`. The server validates the JWT before admitting the connection; unauthenticated sessions are closed. The server derives provider, PlayerId, and display name from validated claims. Game messages cannot override identity. Quick-match queues are keyed by provider and language; private rooms record their provider and reject other providers. Match construction also asserts that both players have the same provider. Completed match Elo and history are written to that provider's EF database.
 
 ## Safe legacy migration
 
@@ -86,4 +105,4 @@ export ConnectionStrings__WordFallGuest='Host=...;Database=wordfall_guest;Userna
 dotnet ef database update --project server/WordFall.Server --startup-project server/WordFall.Server --context ProviderDbContext
 ```
 
-Do not point two provider variables at the same database. The API's new auth routes require the corresponding schema to have been migrated. The existing game runtime still uses legacy file-backed rating and Daily Challenge stores; do not switch production traffic to the new auth API until WebSocket authentication, provider-partitioned matchmaking, and provider-local game-data repositories are completed.
+Do not point two provider variables at the same database. The API's new auth routes require the corresponding schema to have been migrated. The new WebSocket, leaderboard, and Daily Challenge v2 paths require the three databases to exist and their EF migrations to have been applied. Do not deploy the new frontend/server pair to production until the VK import is verified and all three provider databases are configured. The legacy `/auth/vk*` routes and old file-backed `RatingStore` / `DailyChallengeStore` endpoints remain temporarily for rollback and must be removed only after the cutover plan is completed.
