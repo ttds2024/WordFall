@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WordFall.Server.Persistence;
 
-/// <summary>One schema deployed independently to the VK, Yandex and Guest databases.</summary>
+/// <summary>One relational schema deployed independently to the VK, Yandex and Guest databases.</summary>
 public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> options) : DbContext(options)
 {
     public DbSet<PlayerEntity> Players => Set<PlayerEntity>();
@@ -11,97 +11,215 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
     public DbSet<PlayerRatingEntity> PlayerRatings => Set<PlayerRatingEntity>();
     public DbSet<CompletedMatchEntity> CompletedMatches => Set<CompletedMatchEntity>();
     public DbSet<DailyChallengeScoreEntity> DailyChallengeScores => Set<DailyChallengeScoreEntity>();
+    public DbSet<PlayerWalletEntity> PlayerWallets => Set<PlayerWalletEntity>();
+    public DbSet<PlayerInventoryEntity> PlayerInventory => Set<PlayerInventoryEntity>();
+    public DbSet<RewardCatalogEntity> RewardCatalog => Set<RewardCatalogEntity>();
+    public DbSet<AdRewardEventEntity> AdRewardEvents => Set<AdRewardEventEntity>();
+    public DbSet<InventoryTransactionEntity> InventoryTransactions => Set<InventoryTransactionEntity>();
+    public DbSet<PaymentTransactionEntity> PaymentTransactions => Set<PaymentTransactionEntity>();
+    public DbSet<PlatformPaymentEventEntity> PlatformPaymentEvents => Set<PlatformPaymentEventEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) => ConfigureModel(modelBuilder);
 
-    internal static void ConfigureModel(ModelBuilder modelBuilder)
+    internal static void ConfigureModel(ModelBuilder m)
     {
-        modelBuilder.Entity<PlayerEntity>(entity =>
+        m.Entity<PlayerEntity>(e =>
         {
-            entity.ToTable("players");
-            entity.HasKey(x => x.PlayerId).HasName("players_pkey");
-            entity.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
-            entity.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(64).IsRequired();
-            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
-            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            e.ToTable("players");
+            e.HasKey(x => x.PlayerId).HasName("players_pkey");
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
+            e.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(64).IsRequired();
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
         });
 
-        modelBuilder.Entity<ExternalIdentityEntity>(entity =>
+        m.Entity<ExternalIdentityEntity>(e =>
         {
-            entity.ToTable("player_identities");
-            entity.HasKey(x => x.Id).HasName("player_identities_pkey");
-            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
-            entity.Property(x => x.ProviderSubjectHash).HasColumnName("provider_subject_hash").HasMaxLength(64).IsRequired();
-            entity.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
-            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
-            entity.HasIndex(x => x.ProviderSubjectHash).IsUnique().HasDatabaseName("ix_player_identities_provider_subject_hash");
-            entity.HasOne(x => x.Player).WithMany(x => x.Identities)
-                .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("player_identities_player_id_fkey");
+            e.ToTable("player_identities");
+            e.HasKey(x => x.Id).HasName("player_identities_pkey");
+            e.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            e.Property(x => x.ProviderSubjectHash).HasColumnName("provider_subject_hash").HasMaxLength(64).IsRequired();
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            e.HasIndex(x => x.ProviderSubjectHash).IsUnique().HasDatabaseName("ix_player_identities_provider_subject_hash");
+            e.HasOne(x => x.Player).WithMany(x => x.Identities).HasForeignKey(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("player_identities_player_id_fkey");
         });
 
-        modelBuilder.Entity<PlayerSessionEntity>(entity =>
+        m.Entity<PlayerSessionEntity>(e =>
         {
-            entity.ToTable("player_sessions");
-            entity.HasKey(x => x.Id).HasName("player_sessions_pkey");
-            entity.Property(x => x.Id).HasColumnName("id");
-            entity.Property(x => x.TokenHash).HasColumnName("token_hash").HasMaxLength(64).IsRequired();
-            entity.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
-            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
-            entity.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc").IsRequired();
-            entity.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
-            entity.HasIndex(x => x.TokenHash).IsUnique().HasDatabaseName("ix_player_sessions_token_hash");
-            entity.HasIndex(x => new { x.PlayerId, x.ExpiresAtUtc }).HasDatabaseName("ix_player_sessions_player_id_expires_at_utc");
-            entity.HasOne(x => x.Player).WithMany(x => x.Sessions)
-                .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("player_sessions_player_id_fkey");
+            e.ToTable("player_sessions");
+            e.HasKey(x => x.Id).HasName("player_sessions_pkey");
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.TokenHash).HasColumnName("token_hash").HasMaxLength(64).IsRequired();
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            e.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc").IsRequired();
+            e.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
+            e.HasIndex(x => x.TokenHash).IsUnique().HasDatabaseName("ix_player_sessions_token_hash");
+            e.HasIndex(x => new { x.PlayerId, x.ExpiresAtUtc }).HasDatabaseName("ix_player_sessions_player_id_expires_at_utc");
+            e.HasOne(x => x.Player).WithMany(x => x.Sessions).HasForeignKey(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("player_sessions_player_id_fkey");
         });
 
-        modelBuilder.Entity<PlayerRatingEntity>(entity =>
+        m.Entity<PlayerRatingEntity>(e =>
         {
-            entity.ToTable("player_ratings");
-            entity.HasKey(x => new { x.PlayerId, x.Language }).HasName("player_ratings_pkey");
-            entity.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
-            entity.Property(x => x.Language).HasColumnName("language").HasMaxLength(2);
-            entity.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(64).IsRequired();
-            entity.Property(x => x.Rating).HasColumnName("rating").HasDefaultValue(1500);
-            entity.Property(x => x.Wins).HasColumnName("wins").HasDefaultValue(0);
-            entity.Property(x => x.Losses).HasColumnName("losses").HasDefaultValue(0);
-            entity.Property(x => x.Draws).HasColumnName("draws").HasDefaultValue(0);
-            entity.HasIndex(x => new { x.Language, x.Rating }).IsDescending(false, true).HasDatabaseName("ix_player_ratings_language_rating");
-            entity.HasOne(x => x.Player).WithMany(x => x.Ratings)
-                .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("player_ratings_player_id_fkey");
+            e.ToTable("player_ratings");
+            e.HasKey(x => new { x.PlayerId, x.Language }).HasName("player_ratings_pkey");
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
+            e.Property(x => x.Language).HasColumnName("language").HasMaxLength(2);
+            e.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(64).IsRequired();
+            e.Property(x => x.Rating).HasColumnName("rating").HasDefaultValue(1500);
+            e.Property(x => x.Wins).HasColumnName("wins").HasDefaultValue(0);
+            e.Property(x => x.Losses).HasColumnName("losses").HasDefaultValue(0);
+            e.Property(x => x.Draws).HasColumnName("draws").HasDefaultValue(0);
+            e.HasIndex(x => new { x.Language, x.Rating }).IsDescending(false, true).HasDatabaseName("ix_player_ratings_language_rating");
+            e.HasOne(x => x.Player).WithMany(x => x.Ratings).HasForeignKey(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("player_ratings_player_id_fkey");
         });
 
-        modelBuilder.Entity<CompletedMatchEntity>(entity =>
+        m.Entity<CompletedMatchEntity>(e =>
         {
-            entity.ToTable("completed_matches", table =>
-                table.HasCheckConstraint("ck_completed_matches_winner_seat", "winner_seat IN (-1, 0, 1)"));
-            entity.HasKey(x => x.MatchId).HasName("completed_matches_pkey");
-            entity.Property(x => x.MatchId).HasColumnName("match_id").HasMaxLength(64);
-            entity.Property(x => x.Language).HasColumnName("language").HasMaxLength(2).IsRequired();
-            entity.Property(x => x.FirstPlayerId).HasColumnName("first_player_id").HasMaxLength(32);
-            entity.Property(x => x.SecondPlayerId).HasColumnName("second_player_id").HasMaxLength(32);
-            entity.Property(x => x.WinnerSeat).HasColumnName("winner_seat");
-            entity.Property(x => x.CompletedAtUtc).HasColumnName("completed_at_utc");
-            entity.HasOne(x => x.FirstPlayer).WithMany()
-                .HasForeignKey(x => x.FirstPlayerId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("completed_matches_first_player_id_fkey");
-            entity.HasOne(x => x.SecondPlayer).WithMany()
-                .HasForeignKey(x => x.SecondPlayerId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("completed_matches_second_player_id_fkey");
+            e.ToTable("completed_matches", table => table.HasCheckConstraint(
+                "ck_completed_matches_winner_seat", "winner_seat IN (-1, 0, 1)"));
+            e.HasKey(x => x.MatchId).HasName("completed_matches_pkey");
+            e.Property(x => x.MatchId).HasColumnName("match_id").HasMaxLength(64);
+            e.Property(x => x.Language).HasColumnName("language").HasMaxLength(2).IsRequired();
+            e.Property(x => x.FirstPlayerId).HasColumnName("first_player_id").HasMaxLength(32);
+            e.Property(x => x.SecondPlayerId).HasColumnName("second_player_id").HasMaxLength(32);
+            e.Property(x => x.WinnerSeat).HasColumnName("winner_seat");
+            e.Property(x => x.CompletedAtUtc).HasColumnName("completed_at_utc");
+            e.HasOne(x => x.FirstPlayer).WithMany().HasForeignKey(x => x.FirstPlayerId)
+                .OnDelete(DeleteBehavior.Restrict).HasConstraintName("completed_matches_first_player_id_fkey");
+            e.HasOne(x => x.SecondPlayer).WithMany().HasForeignKey(x => x.SecondPlayerId)
+                .OnDelete(DeleteBehavior.Restrict).HasConstraintName("completed_matches_second_player_id_fkey");
         });
 
-        modelBuilder.Entity<DailyChallengeScoreEntity>(entity =>
+        m.Entity<DailyChallengeScoreEntity>(e =>
         {
-            entity.ToTable("daily_challenge_scores", table =>
-                table.HasCheckConstraint("ck_daily_challenge_scores_score", "score >= 0"));
-            entity.HasKey(x => new { x.ChallengeDate, x.Language, x.PlayerId }).HasName("daily_challenge_scores_pkey");
-            entity.Property(x => x.ChallengeDate).HasColumnName("challenge_date").HasMaxLength(10);
-            entity.Property(x => x.Language).HasColumnName("language").HasMaxLength(2);
-            entity.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
-            entity.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(64).IsRequired();
-            entity.Property(x => x.Score).HasColumnName("score");
-            entity.Property(x => x.SubmittedAtUtc).HasColumnName("submitted_at_utc");
-            entity.HasIndex(x => new { x.ChallengeDate, x.Language, x.Score }).IsDescending(false, false, true).HasDatabaseName("ix_daily_challenge_scores_date_language_score");
-            entity.HasOne(x => x.Player).WithMany()
-                .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("daily_challenge_scores_player_id_fkey");
+            e.ToTable("daily_challenge_scores", table => table.HasCheckConstraint(
+                "ck_daily_challenge_scores_score", "score >= 0"));
+            e.HasKey(x => new { x.ChallengeDate, x.Language, x.PlayerId }).HasName("daily_challenge_scores_pkey");
+            e.Property(x => x.ChallengeDate).HasColumnName("challenge_date").HasMaxLength(10);
+            e.Property(x => x.Language).HasColumnName("language").HasMaxLength(2);
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
+            e.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(64).IsRequired();
+            e.Property(x => x.Score).HasColumnName("score");
+            e.Property(x => x.SubmittedAtUtc).HasColumnName("submitted_at_utc");
+            e.HasIndex(x => new { x.ChallengeDate, x.Language, x.Score })
+                .IsDescending(false, false, true).HasDatabaseName("ix_daily_challenge_scores_date_language_score");
+            e.HasOne(x => x.Player).WithMany().HasForeignKey(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("daily_challenge_scores_player_id_fkey");
+        });
+
+        m.Entity<PlayerWalletEntity>(e =>
+        {
+            e.ToTable("player_wallets", table => table.HasCheckConstraint("ck_player_wallets_balance", "balance >= 0"));
+            e.HasKey(x => x.PlayerId).HasName("player_wallets_pkey");
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
+            e.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(8).IsRequired();
+            e.Property(x => x.Balance).HasColumnName("balance").HasDefaultValue(0L);
+            e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
+            e.HasOne(x => x.Player).WithOne(x => x.Wallet).HasForeignKey<PlayerWalletEntity>(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("player_wallets_player_id_fkey");
+        });
+
+        m.Entity<PlayerInventoryEntity>(e =>
+        {
+            e.ToTable("player_inventory", table => table.HasCheckConstraint("ck_player_inventory_quantity", "quantity >= 0"));
+            e.HasKey(x => new { x.PlayerId, x.ItemKey }).HasName("player_inventory_pkey");
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
+            e.Property(x => x.ItemKey).HasColumnName("item_key").HasMaxLength(64);
+            e.Property(x => x.Quantity).HasColumnName("quantity").HasDefaultValue(0L);
+            e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
+            e.HasOne(x => x.Player).WithMany(x => x.Inventory).HasForeignKey(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("player_inventory_player_id_fkey");
+        });
+
+        m.Entity<RewardCatalogEntity>(e =>
+        {
+            e.ToTable("reward_catalog", table => {
+                table.HasCheckConstraint("ck_reward_catalog_quantity", "quantity > 0");
+                table.HasCheckConstraint("ck_reward_catalog_source", "source IN ('rewarded_ad', 'game_reward', 'currency')");
+                table.HasCheckConstraint("ck_reward_catalog_daily_limit", "daily_limit IS NULL OR daily_limit > 0");
+            });
+            e.HasKey(x => x.RewardKey).HasName("reward_catalog_pkey");
+            e.Property(x => x.RewardKey).HasColumnName("reward_key").HasMaxLength(64);
+            e.Property(x => x.ItemKey).HasColumnName("item_key").HasMaxLength(64);
+            e.Property(x => x.Quantity).HasColumnName("quantity");
+            e.Property(x => x.Source).HasColumnName("source").HasMaxLength(24);
+            e.Property(x => x.Enabled).HasColumnName("enabled").HasDefaultValue(true);
+            e.Property(x => x.DailyLimit).HasColumnName("daily_limit");
+        });
+
+        m.Entity<AdRewardEventEntity>(e =>
+        {
+            e.ToTable("ad_reward_events", table => table.HasCheckConstraint("ck_ad_reward_events_quantity", "quantity > 0"));
+            e.HasKey(x => x.EventId).HasName("ad_reward_events_pkey");
+            e.Property(x => x.EventId).HasColumnName("event_id").ValueGeneratedOnAdd();
+            e.Property(x => x.Provider).HasColumnName("provider").HasMaxLength(32);
+            e.Property(x => x.ProviderEventId).HasColumnName("provider_event_id").HasMaxLength(128);
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
+            e.Property(x => x.RewardKey).HasColumnName("reward_key").HasMaxLength(64);
+            e.Property(x => x.ItemKey).HasColumnName("item_key").HasMaxLength(64);
+            e.Property(x => x.Quantity).HasColumnName("quantity");
+            e.Property(x => x.VerifiedAtUtc).HasColumnName("verified_at_utc");
+            e.HasIndex(x => new { x.Provider, x.ProviderEventId }).IsUnique().HasDatabaseName("ix_ad_reward_events_provider_event");
+            e.HasOne(x => x.Player).WithMany().HasForeignKey(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("ad_reward_events_player_id_fkey");
+            e.HasOne(x => x.Reward).WithMany().HasForeignKey(x => x.RewardKey)
+                .OnDelete(DeleteBehavior.Restrict).HasConstraintName("ad_reward_events_reward_key_fkey");
+        });
+
+        m.Entity<InventoryTransactionEntity>(e =>
+        {
+            e.ToTable("inventory_transactions", table => table.HasCheckConstraint(
+                "ck_inventory_transactions_quantity_delta", "quantity_delta <> 0"));
+            e.HasKey(x => x.TransactionId).HasName("inventory_transactions_pkey");
+            e.Property(x => x.TransactionId).HasColumnName("transaction_id").ValueGeneratedOnAdd();
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
+            e.Property(x => x.ItemKey).HasColumnName("item_key").HasMaxLength(64);
+            e.Property(x => x.QuantityDelta).HasColumnName("quantity_delta");
+            e.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(32);
+            e.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128);
+            e.Property(x => x.Metadata).HasColumnName("metadata").HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb");
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            e.HasIndex(x => new { x.PlayerId, x.IdempotencyKey }).IsUnique().HasDatabaseName("ix_inventory_transactions_player_idempotency");
+            e.HasOne(x => x.Player).WithMany().HasForeignKey(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("inventory_transactions_player_id_fkey");
+        });
+
+        m.Entity<PaymentTransactionEntity>(e =>
+        {
+            e.ToTable("payment_transactions", table => table.HasCheckConstraint(
+                "ck_payment_transactions_status", "status IN ('pending', 'verified', 'rejected', 'refunded')"));
+            e.HasKey(x => x.PaymentId).HasName("payment_transactions_pkey");
+            e.Property(x => x.PaymentId).HasColumnName("payment_id").ValueGeneratedOnAdd();
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32);
+            e.Property(x => x.Provider).HasColumnName("provider").HasMaxLength(32);
+            e.Property(x => x.ProviderPaymentId).HasColumnName("provider_payment_id").HasMaxLength(128);
+            e.Property(x => x.ProductKey).HasColumnName("product_key").HasMaxLength(64);
+            e.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).HasDefaultValue("pending");
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            e.Property(x => x.VerifiedAtUtc).HasColumnName("verified_at_utc");
+            e.HasIndex(x => new { x.Provider, x.ProviderPaymentId }).IsUnique().HasDatabaseName("ix_payment_transactions_provider_payment");
+            e.HasOne(x => x.Player).WithMany().HasForeignKey(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("payment_transactions_player_id_fkey");
+        });
+
+        m.Entity<PlatformPaymentEventEntity>(e =>
+        {
+            e.ToTable("platform_payment_events");
+            e.HasKey(x => x.EventId).HasName("platform_payment_events_pkey");
+            e.Property(x => x.EventId).HasColumnName("event_id").ValueGeneratedOnAdd();
+            e.Property(x => x.Provider).HasColumnName("provider").HasMaxLength(32);
+            e.Property(x => x.ProviderEventId).HasColumnName("provider_event_id").HasMaxLength(128);
+            e.Property(x => x.PaymentId).HasColumnName("payment_id");
+            e.Property(x => x.PayloadHash).HasColumnName("payload_hash");
+            e.Property(x => x.ReceivedAtUtc).HasColumnName("received_at_utc");
+            e.HasIndex(x => new { x.Provider, x.ProviderEventId }).IsUnique().HasDatabaseName("ix_platform_payment_events_provider_event");
+            e.HasOne(x => x.Payment).WithMany().HasForeignKey(x => x.PaymentId)
+                .OnDelete(DeleteBehavior.Restrict).HasConstraintName("platform_payment_events_payment_id_fkey");
         });
     }
 }
@@ -115,6 +233,8 @@ public sealed class PlayerEntity
     public ICollection<ExternalIdentityEntity> Identities { get; set; } = new List<ExternalIdentityEntity>();
     public ICollection<PlayerSessionEntity> Sessions { get; set; } = new List<PlayerSessionEntity>();
     public ICollection<PlayerRatingEntity> Ratings { get; set; } = new List<PlayerRatingEntity>();
+    public PlayerWalletEntity? Wallet { get; set; }
+    public ICollection<PlayerInventoryEntity> Inventory { get; set; } = new List<PlayerInventoryEntity>();
 }
 
 public sealed class ExternalIdentityEntity
@@ -170,4 +290,83 @@ public sealed class DailyChallengeScoreEntity
     public int Score { get; set; }
     public DateTimeOffset SubmittedAtUtc { get; set; }
     public PlayerEntity Player { get; set; } = null!;
+}
+
+public sealed class PlayerWalletEntity
+{
+    public string PlayerId { get; set; } = "";
+    public string CurrencyCode { get; set; } = "COIN";
+    public long Balance { get; set; }
+    public DateTimeOffset UpdatedAtUtc { get; set; }
+    public PlayerEntity Player { get; set; } = null!;
+}
+
+public sealed class PlayerInventoryEntity
+{
+    public string PlayerId { get; set; } = "";
+    public string ItemKey { get; set; } = "";
+    public long Quantity { get; set; }
+    public DateTimeOffset UpdatedAtUtc { get; set; }
+    public PlayerEntity Player { get; set; } = null!;
+}
+
+public sealed class RewardCatalogEntity
+{
+    public string RewardKey { get; set; } = "";
+    public string ItemKey { get; set; } = "";
+    public int Quantity { get; set; }
+    public string Source { get; set; } = "";
+    public bool Enabled { get; set; }
+    public int? DailyLimit { get; set; }
+}
+
+public sealed class AdRewardEventEntity
+{
+    public long EventId { get; set; }
+    public string Provider { get; set; } = "";
+    public string ProviderEventId { get; set; } = "";
+    public string PlayerId { get; set; } = "";
+    public string RewardKey { get; set; } = "";
+    public string ItemKey { get; set; } = "";
+    public int Quantity { get; set; }
+    public DateTimeOffset VerifiedAtUtc { get; set; }
+    public PlayerEntity Player { get; set; } = null!;
+    public RewardCatalogEntity Reward { get; set; } = null!;
+}
+
+public sealed class InventoryTransactionEntity
+{
+    public long TransactionId { get; set; }
+    public string PlayerId { get; set; } = "";
+    public string ItemKey { get; set; } = "";
+    public long QuantityDelta { get; set; }
+    public string Reason { get; set; } = "";
+    public string IdempotencyKey { get; set; } = "";
+    public string Metadata { get; set; } = "{}";
+    public DateTimeOffset CreatedAtUtc { get; set; }
+    public PlayerEntity Player { get; set; } = null!;
+}
+
+public sealed class PaymentTransactionEntity
+{
+    public long PaymentId { get; set; }
+    public string PlayerId { get; set; } = "";
+    public string Provider { get; set; } = "";
+    public string ProviderPaymentId { get; set; } = "";
+    public string ProductKey { get; set; } = "";
+    public string Status { get; set; } = "pending";
+    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTimeOffset? VerifiedAtUtc { get; set; }
+    public PlayerEntity Player { get; set; } = null!;
+}
+
+public sealed class PlatformPaymentEventEntity
+{
+    public long EventId { get; set; }
+    public string Provider { get; set; } = "";
+    public string ProviderEventId { get; set; } = "";
+    public long PaymentId { get; set; }
+    public byte[] PayloadHash { get; set; } = [];
+    public DateTimeOffset ReceivedAtUtc { get; set; }
+    public PaymentTransactionEntity Payment { get; set; } = null!;
 }
