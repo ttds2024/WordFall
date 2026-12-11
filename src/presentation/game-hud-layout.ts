@@ -678,7 +678,71 @@ export function setupGameHudLayout(): void {
     :root[data-device='mobile'] .powerup-slot .joker-button { width: 44px; min-width: 44px; height: 40px; }
     :root[data-device='mobile'] .powerup-slot .menu-button svg { width: 30px; height: 30px; }
     :root[data-device='mobile'] .powerup-slot .shield-icon { left: 8px; width: 25px; height: 25px; }
+
     :root[data-device='mobile'] .powerup-slot .joker-star { inset: 8px auto 8px 8px; width: 24px; height: 24px; }
+
+    /* Keep each power-up icon and its stock badge in separate visual zones. */
+    .powerup-slot .joker-button,
+    .powerup-slot .shield-counter {
+      width: 64px;
+      min-width: 64px;
+      padding: 0;
+    }
+    .powerup-slot .joker-star,
+    .powerup-slot .shield-icon {
+      left: 7px;
+      right: auto;
+      top: 50%;
+      bottom: auto;
+      width: 24px;
+      height: 24px;
+      transform: translateY(-50%);
+    }
+    .powerup-slot .joker-count,
+    .powerup-slot .shield-counter b {
+      position: absolute;
+      top: 50%;
+      right: 5px;
+      bottom: auto;
+      left: auto;
+      min-width: 19px;
+      width: auto;
+      height: 19px;
+      padding: 0 3px;
+      border-radius: 10px;
+      background: var(--yellow);
+      color: var(--bg);
+      font-size: 11px;
+      line-height: 19px;
+      text-align: center;
+      transform: translateY(-50%);
+      white-space: nowrap;
+    }
+    .powerup-slot .shield-counter b {
+      background: #39c99b;
+      color: #10251f;
+    }
+    @media (max-width: 599px) {
+      .powerup-slot .joker-button,
+      .powerup-slot .shield-counter {
+        width: 58px;
+        min-width: 58px;
+      }
+      .powerup-slot .joker-star,
+      .powerup-slot .shield-icon {
+        left: 6px;
+        width: 22px;
+        height: 22px;
+      }
+      .powerup-slot .joker-count,
+      .powerup-slot .shield-counter b {
+        right: 4px;
+        min-width: 18px;
+        height: 18px;
+        font-size: 10px;
+        line-height: 18px;
+      }
+    }
   `;
   document.head.append(style);
 }
