@@ -24,8 +24,6 @@ services:
       Authentication__Jwt__AccessTokenMinutes: ${JWT_ACCESS_TOKEN_MINUTES:-15}
       VK__AppId: ${VK_APP_ID:-}
       VK__AppSecret: ${VK_APP_SECRET:-}
-    volumes:
-      - wordfall_data:/data
     expose:
       - "8080"
 
@@ -48,4 +46,3 @@ services:
 volumes:
   caddy_data:
   caddy_config:
-  wordfall_data:
