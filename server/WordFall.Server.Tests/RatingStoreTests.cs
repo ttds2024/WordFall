@@ -5,12 +5,20 @@ namespace WordFall.Server.Tests;
 public sealed class RatingStoreTests : IDisposable
 {
     private readonly string directory = Directory.CreateTempSubdirectory("wordfall-ratings-").FullName;
-    private string PathName => Path.Combine(directory, "ratings.json");
+    private static string? ConnectionString => Environment.GetEnvironmentVariable("WORDFALL_TEST_POSTGRES");
+    private RatingStore CreateStore()
+    {
+        if (string.IsNullOrWhiteSpace(ConnectionString))
+            throw new InvalidOperationException("Set WORDFALL_TEST_POSTGRES to run PostgreSQL integration tests.");
+        var database = new PostgresStateStore(ConnectionString);
+        database.InitializeAsync().GetAwaiter().GetResult();
+        return new RatingStore(database);
+    }
 
     [Fact]
     public void WinnerGainsAndLoserLosesEloPointsAndPersists()
     {
-        var store = new RatingStore(PathName);
+        var store = CreateStore();
         var result = store.RecordMatch("en", "match-1", "alice", "Alice", "bob", "Bob", 0);
 
         Assert.Equal(1516, result.First.Rating);
@@ -106,5 +114,5 @@ public sealed class RatingStoreTests : IDisposable
         Assert.False(store.TryResolveSessionToken("not-a-session", out _));
     }
 
-    public void Dispose() => Directory.Delete(directory, true);
+    public void Dispose() { }
 }
