@@ -17,7 +17,7 @@ public sealed class ProviderDailyChallengeRepository(ProviderDbContextFactory da
             score is < 0 or > 1_000_000)
             return null;
 
-        var today = DailyChallengeStore.Today(language).Date;
+        var today = DailyChallengeSchedule.Today(language).Date;
         if (!string.Equals(date, today, StringComparison.Ordinal)) return null;
 
         await using var db = databases.Create(provider);
