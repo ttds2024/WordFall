@@ -136,6 +136,8 @@ export class GameHud {
     if (!showTimer) return;
     const seconds = Math.ceil(remaining / 1000);
     this.elements.vsSeconds.textContent = String(seconds);
+    const secondsDisplay = this.elements.vsSeconds.parentElement;
+    if (secondsDisplay) secondsDisplay.hidden = seconds > 10;
     this.elements.vsRingFill.style.strokeDasharray = ringDashes(remaining / durationMs, theme);
     this.elements.vsRing.classList.toggle('low', remaining <= LOW_TIME_MS);
     this.elements.vsRing.setAttribute('aria-label', `${seconds} ${t(lang, 'sec')}`);

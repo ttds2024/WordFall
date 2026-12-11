@@ -371,6 +371,10 @@ button:disabled {
   transition: stroke 0.3s;
 }
 
+.vs-seconds[hidden] {
+  display: none;
+}
+
 .vs-seconds {
   position: absolute;
   inset: 0;
