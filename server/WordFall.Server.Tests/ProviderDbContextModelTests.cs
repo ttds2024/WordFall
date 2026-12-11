@@ -57,6 +57,44 @@ public sealed class ProviderDbContextModelTests
     }
 
     [Fact]
+    public void InventoryIsKeyedByProviderLocalPlayerAndItem()
+    {
+        using var context = CreateContext();
+        var entity = context.Model.FindEntityType(typeof(PlayerInventoryEntity))!;
+        var primaryKey = entity.FindPrimaryKey()!;
+
+        Assert.Equal(
+            new[] { nameof(PlayerInventoryEntity.PlayerId), nameof(PlayerInventoryEntity.ItemKey) },
+            primaryKey.Properties.Select(property => property.Name));
+    }
+
+    [Fact]
+    public void WalletIsOneToOneWithProviderLocalPlayer()
+    {
+        using var context = CreateContext();
+        var entity = context.Model.FindEntityType(typeof(PlayerWalletEntity))!;
+        var foreignKey = entity.GetForeignKeys().Single();
+
+        Assert.True(foreignKey.IsUnique);
+        Assert.Equal(nameof(PlayerWalletEntity.PlayerId), foreignKey.Properties.Single().Name);
+    }
+
+    [Fact]
+    public void InventoryLedgerHasUniquePlayerIdempotencyIndex()
+    {
+        using var context = CreateContext();
+        var entity = context.Model.FindEntityType(typeof(InventoryTransactionEntity))!;
+        var index = entity.GetIndexes().Single(x =>
+            x.Properties.Select(p => p.Name).SequenceEqual(new[]
+            {
+                nameof(InventoryTransactionEntity.PlayerId),
+                nameof(InventoryTransactionEntity.IdempotencyKey)
+            }));
+
+        Assert.True(index.IsUnique);
+    }
+
+    [Fact]
     public void ProviderFactoryRejectsSharedDatabaseTargets()
     {
         var factory = new ProviderDbContextFactory(CreateProviderConfiguration(shared: true));
