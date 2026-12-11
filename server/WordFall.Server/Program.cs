@@ -93,7 +93,7 @@ app.MapPost("/auth/vk", async (
 });
 
 app.MapGet("/economy/inventory", async (
-    HttpContext context, RatingStore ratings, PlayerEconomyStore economy,
+    HttpContext context, RatingStore ratings, PlayerEconomyRepository economy,
     CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
@@ -105,12 +105,12 @@ app.MapGet("/economy/inventory", async (
     return (IResult)Results.Ok(new { playerId = player.PlayerId, items = inventory });
 });
 
-app.MapGet("/economy/rewards", async (PlayerEconomyStore economy, CancellationToken cancellationToken) =>
+app.MapGet("/economy/rewards", async (PlayerEconomyRepository economy, CancellationToken cancellationToken) =>
     Results.Ok(await economy.GetRewardCatalogAsync(cancellationToken)));
 
 app.MapPost("/economy/ads/{provider}/callback", async (
     string provider, HttpContext context, IEnumerable<IRewardedAdsProvider> providers,
-    PlayerEconomyStore economy, CancellationToken cancellationToken) =>
+    PlayerEconomyRepository economy, CancellationToken cancellationToken) =>
 {
     // A concrete provider adapter must validate the provider's signed server callback/SSV.
     // No client-originated "ad watched" event is accepted as proof.
@@ -120,7 +120,7 @@ app.MapPost("/economy/ads/{provider}/callback", async (
     var verified = await adapter.VerifyServerCallbackAsync(context.Request, cancellationToken);
     if (verified is null)
         return Results.Unauthorized();
-    var granted = await economy.GrantVerifiedAdRewardAsync(
+    var granted = await economy.GrantVerifiedRewardAsync(
         provider, verified.ProviderEventId, verified.PlayerId, verified.RewardKey, cancellationToken);
     return granted ? Results.Ok(new { granted = true }) : Results.Conflict(new { granted = false });
 });
