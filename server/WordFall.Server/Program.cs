@@ -3,23 +3,39 @@ using WordFall.Server.Auth;
 using WordFall.Server.Persistence;
 
 var importLegacyVk = args.Contains("--import-legacy-vk", StringComparer.Ordinal);
-var builder = WebApplication.CreateBuilder(args.Where(argument => argument != "--import-legacy-vk").ToArray());
+var importLegacyDailyVk = args.Contains("--import-legacy-daily-vk", StringComparer.Ordinal);
+var importCommands = new[] { "--import-legacy-vk", "--import-legacy-daily-vk" };
+var builder = WebApplication.CreateBuilder(args.Where(argument => !importCommands.Contains(argument, StringComparer.Ordinal)).ToArray());
 
-if (importLegacyVk)
+if (importLegacyVk || importLegacyDailyVk)
 {
-    var legacyConnection = builder.Configuration.GetConnectionString("LegacyWordFall")
-        ?? throw new InvalidOperationException("ConnectionStrings:LegacyWordFall is required for VK import.");
     var vkConnection = builder.Configuration.GetConnectionString("WordFallVk")
         ?? throw new InvalidOperationException("ConnectionStrings:WordFallVk is required for VK import.");
-    var report = await LegacyVkIdentityImporter.ImportAsync(legacyConnection, vkConnection);
-    var economyReport = await LegacyVkEconomyImporter.ImportAsync(legacyConnection, vkConnection);
-    Console.WriteLine($"Legacy VK identity import completed: {report.MappingsFound} mappings found, " +
-        $"{report.PlayersCreated} players created, {report.MappingsCreated} identities created, " +
-        $"{report.RatingsCreated} language ratings imported.");
-    Console.WriteLine($"Legacy VK economy import completed: {economyReport.WalletsImported} wallets, " +
-        $"{economyReport.InventoryItemsImported} inventory rows, {economyReport.RewardCatalogRowsImported} rewards, " +
-        $"{economyReport.AdRewardEventsImported} ad events, {economyReport.InventoryTransactionsImported} inventory ledger rows, " +
-        $"{economyReport.PaymentsImported} payments, {economyReport.PaymentEventsImported} payment events.");
+
+    if (importLegacyVk)
+    {
+        var legacyConnection = builder.Configuration.GetConnectionString("LegacyWordFall")
+            ?? throw new InvalidOperationException("ConnectionStrings:LegacyWordFall is required for VK import.");
+        var report = await LegacyVkIdentityImporter.ImportAsync(legacyConnection, vkConnection);
+        var economyReport = await LegacyVkEconomyImporter.ImportAsync(legacyConnection, vkConnection);
+        Console.WriteLine($"Legacy VK identity import completed: {report.MappingsFound} mappings found, " +
+            $"{report.PlayersCreated} players created, {report.MappingsCreated} identities created, " +
+            $"{report.RatingsCreated} language ratings imported.");
+        Console.WriteLine($"Legacy VK economy import completed: {economyReport.WalletsImported} wallets, " +
+            $"{economyReport.InventoryItemsImported} inventory rows, {economyReport.RewardCatalogRowsImported} rewards, " +
+            $"{economyReport.AdRewardEventsImported} ad events, {economyReport.InventoryTransactionsImported} inventory ledger rows, " +
+            $"{economyReport.PaymentsImported} payments, {economyReport.PaymentEventsImported} payment events.");
+    }
+
+    if (importLegacyDailyVk)
+    {
+        var legacyDailyPath = builder.Configuration["Legacy:DailyChallengePath"]
+            ?? throw new InvalidOperationException("Legacy:DailyChallengePath is required for Daily Challenge import.");
+        var dailyReport = await LegacyVkDailyChallengeImporter.ImportAsync(legacyDailyPath, vkConnection);
+        Console.WriteLine($"Legacy VK Daily Challenge import completed: {dailyReport.ScoresImported} imported, " +
+            $"{dailyReport.ScoresAlreadyPresent} already present, " +
+            $"{dailyReport.UnmappedPlayersSkipped} rows skipped because VK ownership could not be verified.");
+    }
     return;
 }
 // The port comes from PORT (as most container hosts set it), else ASPNETCORE_URLS, else 8080.
