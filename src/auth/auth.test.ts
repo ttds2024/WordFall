@@ -124,6 +124,7 @@ describe('finishLogin', () => {
       provider: 'yandex',
       name: 'Ann',
       avatar: 'https://avatars.yandex.net/get-yapic/123/abc/islands-68',
+      accessToken: 'tok',
     });
     expect(fetchFn.mock.calls[0]![1].headers).toEqual({ Authorization: 'OAuth tok' });
   });
@@ -136,7 +137,7 @@ describe('finishLogin', () => {
       REDIRECT,
       fetchFn,
     );
-    expect(profile).toEqual({ provider: 'yandex', name: 'Yandex ID' });
+    expect(profile).toEqual({ provider: 'yandex', name: 'Yandex ID', accessToken: 'tok' });
   });
 
   it('exchanges the VK code, then reads the profile', async () => {
