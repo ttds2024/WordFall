@@ -34,7 +34,9 @@ public sealed class PlayerTokenServiceTests
     {
         var service = CreateService();
         var issued = service.Issue("guest", "player-123");
-        var tampered = issued.AccessToken[..^1] + (issued.AccessToken[^1] == 'a' ? 'b' : 'a');
+        var parts = issued.AccessToken.Split('.');
+        parts[1] = (parts[1][0] == 'a' ? 'b' : 'a') + parts[1][1..];
+        var tampered = string.Join('.', parts);
 
         Assert.False(service.TryValidate(tampered, out _));
     }
