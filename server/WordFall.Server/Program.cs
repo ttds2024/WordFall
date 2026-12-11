@@ -47,10 +47,6 @@ builder.Services.AddSingleton<IProviderRatingRepository>(services =>
 builder.Services.AddSingleton<ProviderDailyChallengeRepository>();
 builder.Services.AddSingleton<ProviderEconomyRepository>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
-builder.Services.AddSingleton(services => new DailyChallengeStore(
-    builder.Configuration["Multiplayer:DailyChallengePath"] ?? Path.Combine(AppContext.BaseDirectory, "daily-challenge.json")));
-builder.Services.AddSingleton(services => new RatingStore(
-    builder.Configuration["Multiplayer:RatingPath"] ?? Path.Combine(AppContext.BaseDirectory, "ratings.json")));
 builder.Services.AddSingleton(services => new Lobby(
     services.GetRequiredService<Dictionaries>(),
     services.GetRequiredService<ILogger<Lobby>>(),
@@ -71,10 +67,9 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 app.MapGet("/", () => "WordFall multiplayer server. Connect a WebSocket to /ws.");
 app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches = lobby.MatchCount }));
 
-// Provider-isolated authentication API. These endpoints use only the selected provider database.
-// The legacy /auth/vk endpoints remain temporarily for clients that have not migrated to JWT.
+// Provider-isolated authentication API. All player sessions are JWT-backed and provider-scoped.
 app.MapPost("/auth/v2/guest", async (
-    HttpContext context, GuestAuthRequest request, PlayerAuthService auth, CancellationToken cancellationToken) =>
+    HttpContext context, PlayerAuthService auth, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var result = await auth.CreateGuestAsync("Guest", cancellationToken);
@@ -126,62 +121,12 @@ app.MapPost("/auth/v2/refresh", async (
     return result is null ? (IResult)Results.Unauthorized() : (IResult)Results.Ok(result);
 });
 
-app.MapPost("/auth/vk/launch", async (
-    HttpContext context, VkLaunchAuthRequest request, VkLaunchParamsService vk, RatingStore ratings,
-    CancellationToken cancellationToken) =>
-{
-    context.Response.Headers["Cache-Control"] = "no-store";
-    var identity = await vk.VerifyAsync(request.LaunchParams ?? "", cancellationToken);
-    if (identity is null) return (IResult)Results.Unauthorized();
-    var displayName = Lobby.CleanName(request.Name);
-    var session = ratings.CreateVkSession(identity.UserId,
-        string.IsNullOrWhiteSpace(displayName) ? "VK Player" : displayName, request.GuestPlayerId);
-    return (IResult)Results.Ok(new
-    {
-        session.PlayerId,
-        session.Name,
-        session.Rating,
-        session.SessionToken,
-    });
-});
-
-app.MapPost("/auth/vk", async (
-    HttpContext context, VkAuthRequest request, VkIdentityService vk, RatingStore ratings,
-    CancellationToken cancellationToken) =>
-{
-    context.Response.Headers["Cache-Control"] = "no-store";
-    var profile = await vk.VerifyAsync(request.AccessToken ?? "", cancellationToken);
-    if (profile is null) return (IResult)Results.Unauthorized();
-    var session = ratings.CreateVkSession(profile.UserId, profile.Name, request.GuestPlayerId);
-    return (IResult)Results.Ok(new
-    {
-        session.PlayerId,
-        session.Name,
-        session.Rating,
-        session.SessionToken,
-    });
-});
-
 app.MapGet("/daily-challenge/today", (HttpRequest request) =>
 {
     var language = request.Query["language"].ToString();
     if (language is not ("en" or "ru")) return Results.BadRequest();
-    var challenge = DailyChallengeStore.Today(language);
+    var challenge = DailyChallengeSchedule.Today(language);
     return Results.Ok(new { date = challenge.Date, seed = challenge.Seed, durationMs = 60_000 });
-});
-
-app.MapGet("/daily-challenge/leaderboard", (HttpRequest request, DailyChallengeStore daily) =>
-{
-    var date = request.Query["date"].ToString();
-    var language = request.Query["language"].ToString();
-    var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
-    return Results.Ok(daily.GetLeaderboard(date, language, limit));
-});
-
-app.MapPost("/daily-challenge/score", (DailyChallengeSubmission submission, DailyChallengeStore daily) =>
-{
-    var entry = daily.Submit(submission);
-    return entry is null ? Results.BadRequest(new { error = "Invalid or expired challenge result." }) : Results.Ok(entry);
 });
 
 app.MapGet("/leaderboard", async (
@@ -335,10 +280,9 @@ app.Map("/ws", async (HttpContext context, Lobby lobby, PlayerTokenService token
 
 app.Run();
 
-public sealed record VkAuthRequest(string? AccessToken, string? GuestPlayerId);
-public sealed record VkLaunchAuthRequest(string? LaunchParams, string? Name, string? GuestPlayerId);
+public sealed record VkAuthRequest(string? AccessToken);
+public sealed record VkLaunchAuthRequest(string? LaunchParams);
 public sealed record YandexAuthRequest(string? AccessToken);
-public sealed record GuestAuthRequest(string? Name);
 public sealed record RefreshAuthRequest(string? Provider, string? RefreshToken);
 public sealed record SpendItemRequest(string? ItemKey, int Quantity, string? IdempotencyKey);
 
