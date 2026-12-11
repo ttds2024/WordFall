@@ -88,6 +88,35 @@ public sealed class RatingStore
                 .ToArray();
     }
 
+    /// <summary>Global VK-only Elo leaderboard; guest and other-platform identities are excluded.</summary>
+    public IReadOnlyList<RatingEntry> GetVkLeaderboard(string language, int limit = 50)
+    {
+        lock (gate)
+        {
+            var vkPlayerIds = state.VkAccounts.Values.ToHashSet(StringComparer.Ordinal);
+            return OrderLeaderboard(GetLanguagePlayers(language).Values
+                    .Where(player => vkPlayerIds.Contains(player.PlayerId)))
+                .Take(Math.Clamp(limit, 1, 100))
+                .ToArray();
+        }
+    }
+
+    /// <summary>Returns a VK player's one-based position in the full VK-only leaderboard.</summary>
+    public (RatingEntry Entry, int Rank)? GetVkLeaderboardPosition(string language, string playerId)
+    {
+        if (string.IsNullOrWhiteSpace(playerId)) return null;
+        lock (gate)
+        {
+            var vkPlayerIds = state.VkAccounts.Values.ToHashSet(StringComparer.Ordinal);
+            if (!vkPlayerIds.Contains(playerId)) return null;
+            var ordered = OrderLeaderboard(GetLanguagePlayers(language).Values
+                .Where(player => vkPlayerIds.Contains(player.PlayerId))).ToArray();
+            var index = Array.FindIndex(ordered, entry =>
+                string.Equals(entry.PlayerId, playerId, StringComparison.Ordinal));
+            return index < 0 ? null : (ordered[index], index + 1);
+        }
+    }
+
     /// <summary>Returns a player's one-based position in the full language leaderboard.</summary>
     public (RatingEntry Entry, int Rank)? GetLeaderboardPosition(string language, string playerId)
     {
