@@ -51,3 +51,25 @@ No paid purchase endpoint is enabled until a provider-specific adapter and its s
 - Hash or encrypt provider subject identifiers; do not persist profile names/photos.
 - Back up PostgreSQL and test restoration; define retention/deletion and incident procedures.
 - Encryption is only one part of 152-FZ compliance. Confirm data-controller roles, data location/localization, consent, retention and cross-border transfer requirements with qualified counsel before launch.
+
+
+## EF Core persistence layer
+
+The normalized economy tables are mapped by `WordFallDbContext` in
+`server/WordFall.Server/Persistence`. The Npgsql EF Core provider is used for
+PostgreSQL. `PlayerEconomyRepository` is the application-facing persistence
+API for inventory reads, verified reward grants and item spending. Economy
+HTTP endpoints resolve this repository through dependency injection.
+
+The model maps players, platform identities, wallets, inventory, reward
+catalog, verified ad events, inventory ledger and payment records. Database
+uniqueness constraints remain the final protection for provider-event and
+ledger idempotency. Reward grants and spending run inside database transactions.
+Provider callbacks must still be cryptographically verified before the
+repository is called.
+
+The existing SQL initializer remains responsible for creating/seeding these
+tables during this transition. The EF model is mapped to that existing schema;
+this change does not yet convert the legacy rating and Daily Challenge JSONB
+stores to relational entities, nor does it remove `wordfall_state`. Those
+require a separate data-preserving migration.
