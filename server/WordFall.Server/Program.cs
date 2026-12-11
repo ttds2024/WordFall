@@ -23,6 +23,8 @@ builder.Services.AddSingleton<PlayerTokenService>();
 builder.Services.AddSingleton<ProviderDbContextFactory>();
 builder.Services.AddSingleton<PlayerAuthService>();
 builder.Services.AddSingleton<ProviderRatingRepository>();
+builder.Services.AddSingleton<IProviderRatingRepository>(services =>
+    services.GetRequiredService<ProviderRatingRepository>());
 builder.Services.AddSingleton<ProviderDailyChallengeRepository>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
 builder.Services.AddSingleton(services => new DailyChallengeStore(
@@ -164,7 +166,7 @@ app.MapPost("/daily-challenge/score", (DailyChallengeSubmission submission, Dail
 
 app.MapGet("/leaderboard", async (
     HttpContext context, HttpRequest request, PlayerTokenService tokens,
-    ProviderRatingRepository ratings, CancellationToken cancellationToken) =>
+    IProviderRatingRepository ratings, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var language = request.Query["language"].ToString();
