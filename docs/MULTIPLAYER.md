@@ -174,7 +174,7 @@ PvP matches update a persistent Elo rating. New guest profiles start at **1500**
 
 The start menu has a **Leaderboard** entry. Guests use `GET /leaderboard?limit=50&playerId=<guest-id>`; linked VK accounts use the same endpoint with their WordFall session in `Authorization: Bearer <session-token>`. Both return the top players and mark the current player with `isYou`. Guest IDs are generated once per browser profile and stored locally; clearing browser storage or switching devices creates a new guest rating identity. Linking a VK account gives the player one rating across devices.
 
-Ratings and account data are stored in PostgreSQL (the `wordfall_state` table, as JSONB documents). The server requires `ConnectionStrings__WordFall` / `POSTGRES_CONNECTION_STRING`; it does not fall back to JSON files. On first startup, if a PostgreSQL state document does not yet exist, the server imports the corresponding legacy `/data/ratings.json` or `/data/daily-challenge.json` file. The originals are left untouched as backups. The import is one-time per document: once the PostgreSQL row exists, it is authoritative.
+The current compatibility layer stores server state in PostgreSQL (`wordfall_state`, JSONB). The server requires `ConnectionStrings__WordFall` / `POSTGRES_CONNECTION_STRING`; it does not fall back to JSON files. On the first startup after this reset migration, the server creates a new rating state: it retains existing VK account-to-Player-ID mappings and hashed session tokens, but resets all Elo values to 1500 and clears wins, losses, draws, completed-match IDs and language rating boards. Daily Challenge results start empty; old Daily Challenge PostgreSQL/JSON results are not imported. The old JSON files are left untouched as offline backups and are no longer used for Daily Challenge. This is a one-time versioned migration to `ratings-v2` and `daily-challenge-v2`.
 
 For a VPS with PostgreSQL installed directly on the host, set `POSTGRES_CONNECTION_STRING` in `server/.env` to use `Host=host.docker.internal;Port=5432;Database=wordfall;Username=wordfall;Password=...`. Compose maps `host.docker.internal` to the host gateway. Create a dedicated database and least-privilege user, configure PostgreSQL to listen on the Docker bridge interface and allow that bridge subnet in `pg_hba.conf`. Do not expose port 5432 publicly; restrict it to localhost/private interfaces and the Docker network. Use a strong password and keep `.env` out of version control.
 
@@ -185,7 +185,7 @@ CREATE USER wordfall WITH PASSWORD 'REPLACE_WITH_A_LONG_RANDOM_PASSWORD';
 CREATE DATABASE wordfall OWNER wordfall;
 ```
 
-Before deploying, back up the existing `wordfall_data` Docker volume. Keep it mounted during the first PostgreSQL startup so legacy JSON data can be imported. After verifying the ratings and Daily Challenge leaderboard, retain the volume as a backup or archive it. PostgreSQL backups should be taken independently (for example with `pg_dump`).
+Before deploying this reset, back up the existing `wordfall_data` Docker volume and PostgreSQL database. Keep the volume mounted so the one-time migration can retain VK account/session mappings from `ratings.json`; match results are intentionally discarded. Daily Challenge JSON is not imported. PostgreSQL backups should be taken independently (for example with `pg_dump`).
 
 ## Not yet
 
@@ -207,7 +207,7 @@ When WordFall is opened as a VK Game, the client sends the original VK launch qu
 the existing VK ID OAuth flow exchanges its access token through `POST /auth/vk`.
 
 The server creates a stable internal player ID for the verified VK user and issues a random
-WordFall session token. Only a hash of the session token is stored in `ratings.json`; the VK ID
+WordFall session token. Only a hash of the session token is stored in PostgreSQL; the VK ID
 OAuth access token, when used outside VK, is only used for the exchange and is not saved.
 Authenticated lobby requests and leaderboard reads use the server-issued session. Guest play
 continues to use the browser-local UUID and is not synced.
@@ -218,8 +218,8 @@ Deployment configuration:
   `VK_APP_SECRET` to the app's protected secret (server only; never put it in a frontend build).
 - Set the GitHub Actions variable `VITE_VK_APP_ID` (or the corresponding build environment
   variable) to that VK ID application ID.
-- Keep `ratings.json` and the Docker volume `wordfall_data`; this file now stores account
-  links and hashed session credentials as well as ratings.
+- Keep the `wordfall_data` volume for the one-time identity/session migration. The old
+  `ratings.json` file is retained as a backup, but test match results are not imported.
 - Use the same HTTPS game origin / registered VK ID redirect URI on each browser-based client.
 - For Capacitor builds, set `VITE_MULTIPLAYER_URL` and `VITE_VK_APP_ID` in the Mobile builds
   workflow too (the workflow now reads the same repository variables as the web deployment).
@@ -235,6 +235,6 @@ the account link.
 
 ## Daily Challenge
 
-The server exposes `GET /daily-challenge/today?language=en|ru`, which returns a UTC date, a deterministic daily seed and a 60-second duration. The browser uses that seed to create the same pre-filled field for every player; tile spawning is disabled for this mode. English and Russian challenges have separate leaderboards. `POST /daily-challenge/score` stores only the best submitted score per player, UTC date and language; `GET /daily-challenge/leaderboard?date=YYYY-MM-DD&language=en|ru` returns that day's top scores. Scores are persisted in PostgreSQL. The old `/data/daily-challenge.json` file is imported once when the corresponding database document is first created.
+The server exposes `GET /daily-challenge/today?language=en|ru`, which returns a UTC date, a deterministic daily seed and a 60-second duration. The browser uses that seed to create the same pre-filled field for every player; tile spawning is disabled for this mode. English and Russian challenges have separate leaderboards. `POST /daily-challenge/score` stores only the best submitted score per player, UTC date and language; `GET /daily-challenge/leaderboard?date=YYYY-MM-DD&language=en|ru` returns that day's top scores. Scores are persisted in PostgreSQL. Existing test scores are deliberately discarded during the reset migration; the old `/data/daily-challenge.json` file is not imported.
 
 **Anti-cheat limitation:** this first implementation validates the date, language and score bounds, but the client currently submits its final score. It does not replay/verify every word claim on the server, so the public score table is not cheat-proof yet. Treat this as an MVP leaderboard until server-authoritative Daily Challenge word validation is added.
