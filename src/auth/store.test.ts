@@ -42,8 +42,11 @@ describe('auth storage', () => {
   it('persists the same server-issued account session across page loads', () => {
     const s = storage();
     const session = {
+      provider: 'vk' as const,
       playerId: 'player-1',
-      sessionToken: 'opaque-session-token',
+      accessToken: 'signed-access-jwt',
+      refreshToken: 'rotating-refresh-token',
+      accessTokenExpiresAtUtc: '2026-12-11T12:15:00Z',
       name: 'Ivan',
     };
     saveSession(s, session);
