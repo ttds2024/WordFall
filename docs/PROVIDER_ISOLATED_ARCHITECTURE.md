@@ -18,11 +18,10 @@ Implemented in this branch:
 
 Still outstanding:
 - Provision and migrate the three production databases; no production data import has been performed.
-- Run the new one-shot VK importer against a backed-up legacy database; it imports `ratings-v2` (or fallback `ratings`) mappings using the exact SHA-256 subject hash and preserves each PlayerId.
-- Import legacy wallet, inventory, ad-reward and payment rows into the VK database where their PlayerId provenance is verified; keep ambiguous rows out.
+- Run the one-shot VK identity/economy import against a backed-up legacy database; it imports `ratings-v2` (or fallback `ratings`) mappings using the exact SHA-256 subject hash, preserves each VK PlayerId, and imports normalized economy rows only when PlayerId provenance is verified.
 - Finish provider-side rewarded-ad SSV and payment callback verification before enabling any grant/credit API.
 - Remove legacy `wordfall_state` only after a separate production backup, complete import, count/balance comparison and smoke test.
-- Implement and verify the legacy-state importer and only then remove `wordfall_state` from the production database.
+- Verify imported counts, ratings, balances, inventory and payment references against the backup before any destructive cleanup.
 
 ## Non-negotiable isolation boundary
 
