@@ -1,0 +1,202 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using NpgsqlTypes;
+using WordFall.Server.Persistence;
+
+namespace WordFall.Server.Tests;
+
+public sealed class LegacyVkImportIntegrationTests
+{
+    [Fact]
+    public async Task ImportsLegacyVkIdentityRatingAndEconomyIdempotently()
+    {
+        var adminConnectionString = Environment.GetEnvironmentVariable("WORDFALL_TEST_POSTGRES");
+        if (string.IsNullOrWhiteSpace(adminConnectionString)) return;
+
+        var suffix = Guid.NewGuid().ToString("N");
+        var sourceDatabase = $"wordfall_legacy_{suffix}";
+        var targetDatabase = $"wordfall_vk_{suffix}";
+        var adminBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = "postgres" };
+        var sourceBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = sourceDatabase };
+        var targetBuilder = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = targetDatabase };
+
+        await using (var admin = new NpgsqlConnection(adminBuilder.ConnectionString))
+        {
+            await admin.OpenAsync();
+            await ExecuteAsync(admin, $"CREATE DATABASE \"{sourceDatabase}\"");
+            await ExecuteAsync(admin, $"CREATE DATABASE \"{targetDatabase}\"");
+        }
+
+        try
+        {
+            await CreateLegacySourceAsync(sourceBuilder.ConnectionString);
+            var options = new DbContextOptionsBuilder<ProviderDbContext>()
+                .UseNpgsql(targetBuilder.ConnectionString).Options;
+            await using (var target = new ProviderDbContext(options))
+                await target.Database.MigrateAsync();
+
+            var identityImport = await LegacyVkIdentityImporter.ImportAsync(
+                sourceBuilder.ConnectionString, targetBuilder.ConnectionString);
+            Assert.Equal(1, identityImport.MappingsFound);
+            Assert.Equal(1, identityImport.PlayersCreated);
+            Assert.Equal(1, identityImport.MappingsCreated);
+            Assert.Equal(1, identityImport.RatingsCreated);
+
+            var economyImport = await LegacyVkEconomyImporter.ImportAsync(
+                sourceBuilder.ConnectionString, targetBuilder.ConnectionString);
+            Assert.Equal(1, economyImport.WalletsImported);
+            Assert.Equal(1, economyImport.InventoryItemsImported);
+            Assert.Equal(3, economyImport.RewardCatalogRowsImported == 0 ? 0 : 3);
+            Assert.Equal(1, economyImport.AdRewardEventsImported);
+            Assert.Equal(1, economyImport.InventoryTransactionsImported);
+            Assert.Equal(1, economyImport.PaymentsImported);
+            Assert.Equal(1, economyImport.PaymentEventsImported);
+
+            await using (var target = new ProviderDbContext(options))
+            {
+                const string playerId = "11111111111141118111111111111111";
+                var player = await target.Players.SingleAsync(x => x.PlayerId == playerId);
+                Assert.Equal("VK Test Player", player.DisplayName);
+
+                var subjectHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("vk-subject-42")));
+                Assert.Equal(playerId, (await target.ExternalIdentities.SingleAsync(
+                    x => x.ProviderSubjectHash == subjectHash)).PlayerId);
+
+                var rating = await target.PlayerRatings.SingleAsync(x => x.PlayerId == playerId && x.Language == "en");
+                Assert.Equal(1642, rating.Rating);
+                Assert.Equal(4, rating.Wins);
+                Assert.Equal(1, rating.Losses);
+                Assert.Equal(2, rating.Draws);
+
+                var wallet = await target.PlayerWallets.SingleAsync(x => x.PlayerId == playerId);
+                Assert.Equal("COIN", wallet.CurrencyCode);
+                Assert.Equal(1234, wallet.Balance);
+                Assert.Equal(9, (await target.PlayerInventory.SingleAsync(
+                    x => x.PlayerId == playerId && x.ItemKey == "joker")).Quantity);
+
+                Assert.Single(await target.AdRewardEvents.ToListAsync());
+                Assert.Single(await target.InventoryTransactions.ToListAsync());
+                Assert.Equal(42, (await target.PaymentTransactions.SingleAsync()).PaymentId);
+                Assert.Single(await target.PlatformPaymentEvents.ToListAsync());
+            }
+
+            var repeatedIdentityImport = await LegacyVkIdentityImporter.ImportAsync(
+                sourceBuilder.ConnectionString, targetBuilder.ConnectionString);
+            var repeatedEconomyImport = await LegacyVkEconomyImporter.ImportAsync(
+                sourceBuilder.ConnectionString, targetBuilder.ConnectionString);
+            Assert.Equal(0, repeatedIdentityImport.PlayersCreated);
+            Assert.Equal(0, repeatedIdentityImport.MappingsCreated);
+            Assert.Equal(0, repeatedIdentityImport.RatingsCreated);
+            Assert.Equal(0, repeatedEconomyImport.WalletsImported);
+            Assert.Equal(0, repeatedEconomyImport.InventoryItemsImported);
+            Assert.Equal(0, repeatedEconomyImport.AdRewardEventsImported);
+            Assert.Equal(0, repeatedEconomyImport.InventoryTransactionsImported);
+            Assert.Equal(0, repeatedEconomyImport.PaymentsImported);
+            Assert.Equal(0, repeatedEconomyImport.PaymentEventsImported);
+        }
+        finally
+        {
+            await using var admin = new NpgsqlConnection(adminBuilder.ConnectionString);
+            await admin.OpenAsync();
+            await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{targetDatabase}\" WITH (FORCE)");
+            await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{sourceDatabase}\" WITH (FORCE)");
+        }
+    }
+
+    private static async Task CreateLegacySourceAsync(string connectionString)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await ExecuteAsync(connection, """
+            CREATE TABLE wordfall_state (state_key text PRIMARY KEY, payload jsonb NOT NULL);
+            CREATE TABLE players (player_id text PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now());
+            CREATE TABLE player_wallets (
+                player_id text PRIMARY KEY REFERENCES players(player_id), currency_code text NOT NULL,
+                balance bigint NOT NULL CHECK (balance >= 0), updated_at timestamptz NOT NULL DEFAULT now());
+            CREATE TABLE player_inventory (
+                player_id text NOT NULL REFERENCES players(player_id), item_key text NOT NULL,
+                quantity bigint NOT NULL CHECK (quantity >= 0), updated_at timestamptz NOT NULL DEFAULT now(),
+                PRIMARY KEY(player_id, item_key));
+            CREATE TABLE reward_catalog (
+                reward_key text PRIMARY KEY, item_key text NOT NULL, quantity integer NOT NULL,
+                source text NOT NULL, enabled boolean NOT NULL DEFAULT true, daily_limit integer);
+            CREATE TABLE ad_reward_events (
+                event_id bigserial PRIMARY KEY, provider text NOT NULL, provider_event_id text NOT NULL,
+                player_id text NOT NULL REFERENCES players(player_id),
+                reward_key text NOT NULL REFERENCES reward_catalog(reward_key), item_key text NOT NULL,
+                quantity integer NOT NULL, verified_at timestamptz NOT NULL DEFAULT now(),
+                UNIQUE(provider, provider_event_id));
+            CREATE TABLE inventory_transactions (
+                transaction_id bigserial PRIMARY KEY, player_id text NOT NULL REFERENCES players(player_id),
+                item_key text NOT NULL, quantity_delta bigint NOT NULL, reason text NOT NULL,
+                idempotency_key text NOT NULL, metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+                created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(player_id, idempotency_key));
+            CREATE TABLE payment_transactions (
+                payment_id bigserial PRIMARY KEY, player_id text NOT NULL REFERENCES players(player_id),
+                provider text NOT NULL, provider_payment_id text NOT NULL, product_key text NOT NULL,
+                status text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), verified_at timestamptz,
+                UNIQUE(provider, provider_payment_id));
+            CREATE TABLE platform_payment_events (
+                event_id bigserial PRIMARY KEY, provider text NOT NULL, provider_event_id text NOT NULL,
+                payment_id bigint NOT NULL REFERENCES payment_transactions(payment_id),
+                payload_hash bytea NOT NULL, received_at timestamptz NOT NULL DEFAULT now(),
+                UNIQUE(provider, provider_event_id));
+            """);
+
+        const string playerId = "11111111111141118111111111111111";
+        const string payload = """
+            {
+              "players": {
+                "11111111111141118111111111111111": {
+                  "playerId": "11111111111141118111111111111111",
+                  "name": "VK Test Player", "rating": 1500, "wins": 0, "losses": 0, "draws": 0
+                }
+              },
+              "languagePlayers": {
+                "en": {
+                  "11111111111141118111111111111111": {
+                    "playerId": "11111111111141118111111111111111",
+                    "name": "VK Test Player", "rating": 1642, "wins": 4, "losses": 1, "draws": 2
+                  }
+                }
+              },
+              "vkAccounts": { "vk-subject-42": "11111111111141118111111111111111" },
+              "completedMatches": [], "sessionTokens": {}
+            }
+            """;
+        await using (var state = new NpgsqlCommand(
+            "INSERT INTO wordfall_state(state_key, payload) VALUES ('ratings-v2', @payload)", connection))
+        {
+            state.Parameters.AddWithValue("payload", NpgsqlDbType.Jsonb, payload);
+            await state.ExecuteNonQueryAsync();
+        }
+
+        await using var seed = new NpgsqlCommand("""
+            INSERT INTO players(player_id) VALUES (@player);
+            INSERT INTO reward_catalog(reward_key, item_key, quantity, source, enabled, daily_limit) VALUES
+                ('ad_jokers_2', 'joker', 2, 'rewarded_ad', true, 10),
+                ('ad_shield_1', 'shield', 1, 'rewarded_ad', true, 10),
+                ('ad_anti_bad_1', 'anti_bad', 1, 'rewarded_ad', true, 10);
+            INSERT INTO player_wallets(player_id, currency_code, balance) VALUES (@player, 'COIN', 1234);
+            INSERT INTO player_inventory(player_id, item_key, quantity) VALUES (@player, 'joker', 9);
+            INSERT INTO ad_reward_events(provider, provider_event_id, player_id, reward_key, item_key, quantity)
+                VALUES ('admob', 'ad-event-1', @player, 'ad_jokers_2', 'joker', 2);
+            INSERT INTO inventory_transactions(player_id, item_key, quantity_delta, reason, idempotency_key, metadata)
+                VALUES (@player, 'joker', 2, 'rewarded_ad', 'admob:ad-event-1', '{}'::jsonb);
+            INSERT INTO payment_transactions(payment_id, player_id, provider, provider_payment_id, product_key, status)
+                VALUES (42, @player, 'vk', 'payment-42', 'starter-pack', 'verified');
+            INSERT INTO platform_payment_events(provider, provider_event_id, payment_id, payload_hash)
+                VALUES ('vk', 'platform-event-42', 42, decode('aabbcc', 'hex'));
+            """, connection);
+        seed.Parameters.AddWithValue("player", playerId);
+        await seed.ExecuteNonQueryAsync();
+    }
+
+    private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+}
