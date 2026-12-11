@@ -71,7 +71,7 @@ app.MapPost("/auth/v2/guest", async (
     HttpContext context, GuestAuthRequest request, PlayerAuthService auth, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
-    var result = await auth.CreateGuestAsync(request.Name, cancellationToken);
+    var result = await auth.CreateGuestAsync("Guest", cancellationToken);
     return (IResult)Results.Ok(result);
 });
 
@@ -83,7 +83,7 @@ app.MapPost("/auth/v2/vk/launch", async (
     var identity = await vk.VerifyAsync(request.LaunchParams ?? "", cancellationToken);
     if (identity is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, identity.UserId,
-        request.Name ?? "VK Player", cancellationToken);
+        "VK Player", cancellationToken);
     return (IResult)Results.Ok(result);
 });
 
