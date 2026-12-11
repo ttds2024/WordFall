@@ -142,6 +142,36 @@ public sealed class LegacyVkImportIntegrationTests
             }).Build();
             var tokenService = new PlayerTokenService(configuration);
             var authService = new PlayerAuthService(new ProviderDbContextFactory(configuration), tokenService);
+
+            await using (var yandex = new ProviderDbContext(
+                new DbContextOptionsBuilder<ProviderDbContext>().UseNpgsql(yandexBuilder.ConnectionString).Options))
+                await yandex.Database.MigrateAsync();
+            await using (var guest = new ProviderDbContext(
+                new DbContextOptionsBuilder<ProviderDbContext>().UseNpgsql(guestBuilder.ConnectionString).Options))
+                await guest.Database.MigrateAsync();
+
+            // The same external subject in another provider is a separate account and database row.
+            var yandexResult = await authService.AuthenticateExternalAsync(
+                PlayerProviders.Yandex, "vk-subject-42", "Yandex Test Player", CancellationToken.None);
+            Assert.NotEqual(playerId, yandexResult.PlayerId);
+            var guestResult = await authService.CreateGuestAsync("Guest Test Player", CancellationToken.None);
+            Assert.NotEqual(playerId, guestResult.PlayerId);
+            Assert.NotEqual(yandexResult.PlayerId, guestResult.PlayerId);
+
+            await using (var yandex = new ProviderDbContext(
+                new DbContextOptionsBuilder<ProviderDbContext>().UseNpgsql(yandexBuilder.ConnectionString).Options))
+            {
+                Assert.Single(await yandex.Players.ToListAsync());
+                Assert.Single(await yandex.ExternalIdentities.ToListAsync());
+                Assert.Empty(await yandex.PlayerRatings.ToListAsync());
+            }
+            await using (var guest = new ProviderDbContext(
+                new DbContextOptionsBuilder<ProviderDbContext>().UseNpgsql(guestBuilder.ConnectionString).Options))
+            {
+                Assert.Single(await guest.Players.ToListAsync());
+                Assert.Empty(await guest.ExternalIdentities.ToListAsync());
+            }
+
             var authResult = await authService.AuthenticateExternalAsync(
                 PlayerProviders.Vk, "vk-subject-42", "VK Test Player", CancellationToken.None);
             Assert.Equal(playerId, authResult.PlayerId);
