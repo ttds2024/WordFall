@@ -88,12 +88,9 @@ function drawGreenImageTile(ctx: CanvasRenderingContext2D, tile: Tile, rotate = 
   ctx.translate(x, y);
   if (rotate) ctx.rotate(tile.body.angle);
   if (tile.selected) {
-    ctx.shadowColor = COLORS.glow;
-    ctx.shadowBlur = r * 0.6;
     drawHalo(ctx, r);
   }
   if (tile.bot) drawBotRing(ctx, r);
-  ctx.shadowBlur = 0;
   drawCentred(ctx, image, r * 2.3, 1);
 
   if (rotate) ctx.rotate(-tile.body.angle);
@@ -153,10 +150,6 @@ export function drawTiles(
     ctx.translate(x, y);
     ctx.rotate(tile.body.angle);
 
-    if (tile.selected) {
-      ctx.shadowColor = COLORS.glow;
-      ctx.shadowBlur = r * 0.6;
-    }
     if (tile.bot) drawBotRing(ctx, r);
     if (tile.kind === 'joker') {
       const image = picture(starUrl);
@@ -187,7 +180,6 @@ export function drawTiles(
     const pumpkin = picture(tile.kind === 'double' || !vowel ? pumpkinBigUrl : greenUrl);
     if (tile.selected) drawHalo(ctx, r);
     if (pumpkin) {
-      ctx.shadowBlur = 0;
       drawCentred(ctx, pumpkin, r * 2.3, 1);
     }
 
@@ -218,8 +210,6 @@ function drawSelectedBorders(ctx: CanvasRenderingContext2D, tiles: readonly Tile
     ctx.arc(x, y, radius * 1.12, 0, Math.PI * 2);
     ctx.strokeStyle = '#ffd700';
     ctx.lineWidth = Math.max(3.5, radius * 0.12);
-    ctx.shadowColor = '#ffbf00';
-    ctx.shadowBlur = Math.max(8, radius * 0.35);
     ctx.stroke();
     ctx.restore();
   }
@@ -238,8 +228,6 @@ function drawGhost(ctx: CanvasRenderingContext2D, r: number, letter: string): vo
     ctx.fill();
   }
   ctx.globalAlpha = GHOST_ALPHA;
-  ctx.shadowColor = COLORS.ghostGlow;
-  ctx.shadowBlur = r * 0.7;
   const image = picture(pumpkinUrl);
   if (image) {
     ctx.filter = 'hue-rotate(190deg) saturate(0.35) brightness(1.5)';
@@ -337,8 +325,6 @@ function drawSpell(
 function drawBotRing(ctx: CanvasRenderingContext2D, r: number): void {
   ctx.save();
   ctx.strokeStyle = COLORS.botGlow;
-  ctx.shadowColor = COLORS.botGlow;
-  ctx.shadowBlur = r * 0.7;
   ctx.lineWidth = Math.max(3, r * 0.16);
   ctx.beginPath();
   ctx.arc(0, 0, r * 1.06, 0, Math.PI * 2);
@@ -362,7 +348,6 @@ function drawStarImage(
   selected: boolean,
 ): void {
   if (selected) drawHalo(ctx, r);
-  ctx.shadowBlur = 0;
   drawCentred(ctx, image, r * 2, STAR_ASPECT);
 }
 
@@ -378,7 +363,6 @@ function drawStar(ctx: CanvasRenderingContext2D, r: number, selected: boolean): 
   ctx.closePath();
   ctx.fillStyle = selected ? COLORS.starSelected : COLORS.star;
   ctx.fill();
-  ctx.shadowBlur = 0;
   ctx.strokeStyle = COLORS.starEdge;
   ctx.lineWidth = Math.max(1.5, r * 0.08);
   ctx.lineJoin = 'round';
@@ -619,16 +603,11 @@ function drawChristmasTile(ctx: CanvasRenderingContext2D, tile: Tile, lang: Lang
   const r = tile.body.circleRadius ?? 0;
   ctx.save();
   ctx.translate(x, y);
-  if (tile.selected || tile.bot) {
-    ctx.shadowColor = tile.selected ? XMAS.you : XMAS.bot;
-    ctx.shadowBlur = r * 0.8;
-  }
   if (tile.kind === 'joker') {
     drawStarShape(ctx, r * 1.05, XMAS.gold.fill, XMAS.gold.shade);
   } else if (tile.kind === 'bomb') {
     drawCoal(ctx, r);
   } else if (tile.kind === 'hat') {
-    ctx.shadowBlur = 0;
     drawHat(ctx, r, XMAS.hat.fill, XMAS.hat.shade, XMAS.hat.trim);
   } else {
     if (tile.kind === 'ghost') ctx.globalAlpha = GHOST_ALPHA;
@@ -654,7 +633,6 @@ function drawBauble(ctx: CanvasRenderingContext2D, tile: Tile, r: number, lang: 
     ctx.beginPath();
     ctx.arc(0, cy, ball + Math.max(2, r * 0.12), 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
   }
   ctx.fillStyle = XMAS.cap;
   ctx.fillRect(-r * 0.22, cy - ball - r * 0.2, r * 0.44, r * 0.26);
@@ -692,7 +670,6 @@ function drawStarShape(ctx: CanvasRenderingContext2D, r: number, fill: string, e
   ctx.closePath();
   ctx.fillStyle = fill;
   ctx.fill();
-  ctx.shadowBlur = 0;
   ctx.strokeStyle = edge;
   ctx.lineWidth = Math.max(1.5, r * 0.07);
   ctx.lineJoin = 'round';
@@ -708,7 +685,6 @@ function drawCoal(ctx: CanvasRenderingContext2D, r: number): void {
   ctx.moveTo(0, -r * 0.6);
   ctx.quadraticCurveTo(r * 0.1, -r * 1.0, r * 0.4, -r * 1.05);
   ctx.stroke();
-  ctx.shadowBlur = 0;
   ctx.fillStyle = XMAS.spark;
   ctx.beginPath();
   ctx.arc(r * 0.42, -r * 1.05, r * 0.16, 0, Math.PI * 2);

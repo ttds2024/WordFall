@@ -1595,3 +1595,20 @@ button.provider.vk {
   background: var(--panel);
   box-shadow: 0 6px 0 #b8862b;
 }
+
+/* Flat UI: keep the colourful Duolingo-like palette, remove all depth and drop shadows. */
+*,
+*::before,
+*::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+.menu-title-pumpkin,
+:root[data-theme='christmas'] .hud::after {
+  filter: none !important;
+}
+
+button:active:not(:disabled) {
+  transform: none;
+}
