@@ -1,6 +1,6 @@
 # Provider-isolated identity and persistence
 
-Status: in progress on `feat/provider-isolated-auth-persistence`. The EF schema, initial migration, provider-specific connection selection, Yandex verification, provider-scoped auth service and `/auth/v2/*` endpoints are implemented. The WebSocket, game-data stores and legacy migration are not yet switched.
+Status: in progress on `feat/provider-isolated-auth-persistence`. The EF schema, initial migration and snapshot, strict provider-specific database selection, VK/Yandex verification, provider-scoped auth service, JWT validation, `/auth/v2/*` endpoints, and EF rating/Daily Challenge repositories are implemented. The repositories are not yet wired into the live game runtime. The WebSocket, game-data stores and legacy migration are not yet switched.
 
 ## Non-negotiable isolation boundary
 
