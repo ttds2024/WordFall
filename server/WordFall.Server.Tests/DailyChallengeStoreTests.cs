@@ -5,7 +5,15 @@ namespace WordFall.Server.Tests;
 public sealed class DailyChallengeStoreTests : IDisposable
 {
     private readonly string directory = Directory.CreateTempSubdirectory("wordfall-daily-").FullName;
-    private string PathName => Path.Combine(directory, "daily.json");
+    private static string? ConnectionString => Environment.GetEnvironmentVariable("WORDFALL_TEST_POSTGRES");
+    private DailyChallengeStore CreateStore()
+    {
+        if (string.IsNullOrWhiteSpace(ConnectionString))
+            throw new InvalidOperationException("Set WORDFALL_TEST_POSTGRES to run PostgreSQL integration tests.");
+        var database = new PostgresStateStore(ConnectionString);
+        database.InitializeAsync().GetAwaiter().GetResult();
+        return new DailyChallengeStore(database);
+    }
 
     [Fact]
     public void SameUtcDateAndLanguageProduceSameSeedButLanguagesDiffer()
@@ -22,7 +30,7 @@ public sealed class DailyChallengeStoreTests : IDisposable
     [Fact]
     public void KeepsOnlyBestScorePerPlayerDayAndLanguageAndPersists()
     {
-        var store = new DailyChallengeStore(PathName);
+        var store = CreateStore();
         var today = DailyChallengeStore.Today("en").Date;
         var first = new DailyChallengeSubmission("player-1", "Alice", 1200, "en", today);
         var lower = first with { Score = 900 };
@@ -47,5 +55,5 @@ public sealed class DailyChallengeStoreTests : IDisposable
         Assert.Null(store.Submit(new DailyChallengeSubmission("p", "P", 1_000_001, "en", today)));
     }
 
-    public void Dispose() => Directory.Delete(directory, true);
+    public void Dispose() { }
 }
