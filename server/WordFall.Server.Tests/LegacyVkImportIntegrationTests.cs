@@ -50,8 +50,10 @@ public sealed class LegacyVkImportIntegrationTests
             {
                 var snapshot = target.GetService<IMigrationsAssembly>().ModelSnapshot
                     ?? throw new InvalidOperationException("ProviderDbContext model snapshot is missing.");
+                var snapshotModel = target.GetService<IModelRuntimeInitializer>()
+                    .Initialize(snapshot.Model, designTime: false);
                 var operations = target.GetService<IMigrationsModelDiffer>().GetDifferences(
-                    snapshot.Model.GetRelationalModel(), target.Model.GetRelationalModel());
+                    snapshotModel.GetRelationalModel(), target.Model.GetRelationalModel());
                 Assert.True(operations.Count == 0,
                     "ProviderDbContext snapshot differs from the runtime model: " +
                     string.Join(", ", operations.Select(operation => operation.GetType().Name)));
