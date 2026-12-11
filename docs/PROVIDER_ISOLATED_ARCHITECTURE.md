@@ -1,6 +1,6 @@
 # Provider-isolated identity and persistence
 
-Status: implementation plan for `feat/provider-isolated-auth-persistence`.
+Status: in progress on `feat/provider-isolated-auth-persistence`. The EF schema, initial migration, provider-specific connection selection, Yandex verification, provider-scoped auth service and `/auth/v2/*` endpoints are implemented. The WebSocket, game-data stores and legacy migration are not yet switched.
 
 ## Non-negotiable isolation boundary
 
@@ -66,3 +66,24 @@ The migration must be restartable and must not overwrite an existing destination
 - Existing VK PlayerIds and VK mappings survive migration exactly.
 - All persistence paths use EF Core; no runtime dependency on `wordfall_state` or file-backed rating / Daily Challenge stores remains.
 - CI runs server tests, migration tests, frontend checks, and container build before merge.
+
+
+## Applying the initial EF migration
+
+The migration is applied independently to each provider database. Run from the repository root after installing the EF CLI and creating the three empty databases. Set exactly one provider per invocation:
+
+```bash
+export WORDFALL_PROVIDER=vk
+export ConnectionStrings__WordFallVk='Host=...;Database=wordfall_vk;Username=...;Password=...'
+dotnet ef database update --project server/WordFall.Server --startup-project server/WordFall.Server --context ProviderDbContext
+
+export WORDFALL_PROVIDER=yandex
+export ConnectionStrings__WordFallYandex='Host=...;Database=wordfall_yandex;Username=...;Password=...'
+dotnet ef database update --project server/WordFall.Server --startup-project server/WordFall.Server --context ProviderDbContext
+
+export WORDFALL_PROVIDER=guest
+export ConnectionStrings__WordFallGuest='Host=...;Database=wordfall_guest;Username=...;Password=...'
+dotnet ef database update --project server/WordFall.Server --startup-project server/WordFall.Server --context ProviderDbContext
+```
+
+Do not point two provider variables at the same database. The API's new auth routes require the corresponding schema to have been migrated. The existing game runtime still uses legacy file-backed rating and Daily Challenge stores; do not switch production traffic to the new auth API until WebSocket authentication, provider-partitioned matchmaking, and provider-local game-data repositories are completed.
