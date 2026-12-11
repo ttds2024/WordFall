@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 
 namespace WordFall.Server;
 
@@ -18,10 +17,6 @@ public sealed class RatingStore
     private const int KFactor = 32;
     private readonly object gate = new();
     private readonly PostgresStateStore database;
-    private readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true,
-    };
     private RatingStoreState state;
 
     public RatingStore(PostgresStateStore database, string? legacyPath = null)
