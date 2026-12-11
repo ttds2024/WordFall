@@ -24,7 +24,7 @@ public sealed class ProviderDbContextFactory(IConfiguration configuration)
             throw new InvalidOperationException($"ConnectionStrings:{connectionName} must be configured; shared provider databases are not supported.");
 
         var options = new DbContextOptionsBuilder<ProviderDbContext>()
-            .UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure())
+            .UseNpgsql(connectionString)
             .Options;
         return new ProviderDbContext(options);
     }
