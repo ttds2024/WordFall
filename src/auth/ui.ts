@@ -221,7 +221,20 @@ export function setupAuth(
     render();
   });
 
-  readyPromise = finishRedirect()
+  const launchParams = new URLSearchParams(location.search);
+  const launchPromise = serverUrl() && launchParams.has('vk_user_id') && launchParams.has('sign')
+    ? createLaunchSession(location.search, vkPlayerName())
+        .then((accountSession) => {
+          session = accountSession;
+          profile = { provider: 'vk', name: accountSession.name };
+          saveSession(storage, session);
+          saveProfile(storage, profile);
+          history.replaceState(history.state, '', cleanUrl(new URL(location.href)));
+        })
+        .catch(() => { failed = true; })
+    : Promise.resolve();
+
+  readyPromise = Promise.all([launchPromise, finishRedirect()])
     .then(() => ensureIdentitySession())
     .catch(() => { failed = true; render(); })
     .finally(render);
