@@ -16,7 +16,7 @@ Implemented in this branch:
 
 Still outstanding:
 - Provision and migrate the three production databases; no production data import has been performed.
-- Import legacy VK subject mappings and preserve existing VK PlayerIds.
+- Run the new one-shot VK importer against a backed-up legacy database; it imports `ratings-v2` (or fallback `ratings`) mappings using the exact SHA-256 subject hash and preserves each PlayerId.
 - Move the remaining economy / inventory persistence to provider-local EF Core.
 - Remove old opaque-token VK routes and file-backed rating / Daily Challenge stores after cutover.
 - Implement and verify the legacy-state importer and only then remove `wordfall_state` from the production database.
@@ -105,4 +105,12 @@ export ConnectionStrings__WordFallGuest='Host=...;Database=wordfall_guest;Userna
 dotnet ef database update --project server/WordFall.Server --startup-project server/WordFall.Server --context ProviderDbContext
 ```
 
-Do not point two provider variables at the same database. The API's new auth routes require the corresponding schema to have been migrated. The new WebSocket, leaderboard, and Daily Challenge v2 paths require the three databases to exist and their EF migrations to have been applied. Do not deploy the new frontend/server pair to production until the VK import is verified and all three provider databases are configured. The legacy `/auth/vk*` routes and old file-backed `RatingStore` / `DailyChallengeStore` endpoints remain temporarily for rollback and must be removed only after the cutover plan is completed.
+Do not point two provider variables at the same database. The API's new auth routes require the corresponding schema to have been migrated. The new WebSocket, leaderboard, and Daily Challenge v2 paths require the three databases to exist and their EF migrations to have been applied. The VK importer is run manually after backing up the legacy source and applying the VK schema:
+
+```bash
+export ConnectionStrings__LegacyWordFall='Host=...;Database=legacy_wordfall;Username=...;Password=...'
+export ConnectionStrings__WordFallVk='Host=...;Database=wordfall_vk;Username=...;Password=...'
+dotnet run --project server/WordFall.Server -- --import-legacy-vk
+```
+
+The importer is idempotent, reads but never changes the legacy source, verifies that destination identity mappings do not point at another PlayerId, and aborts on rating conflicts. It does not drop `wordfall_state`. Do not deploy the new frontend/server pair to production until the VK import is verified and all three provider databases are configured. The legacy `/auth/vk*` routes and old file-backed `RatingStore` / `DailyChallengeStore` endpoints remain temporarily for rollback and must be removed only after the cutover plan is completed.
