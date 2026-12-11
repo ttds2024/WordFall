@@ -18,7 +18,8 @@ public sealed record ClientMessage(
     int? Id = null,
     string? Word = null,
     string? PlayerId = null,
-    string? SessionToken = null);
+    string? SessionToken = null,
+    string? AccessToken = null);
 
 /// <summary>Messages to a player (see ServerMessage in src/net/protocol.ts).</summary>
 public abstract record ServerMessage(string Type);
