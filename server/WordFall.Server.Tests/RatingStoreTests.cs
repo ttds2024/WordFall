@@ -2,7 +2,7 @@ using WordFall.Server;
 
 namespace WordFall.Server.Tests;
 
-public sealed class RatingStoreTests : IDisposable
+public sealed class RatingStoreTests
 {
     private readonly string directory = Directory.CreateTempSubdirectory("wordfall-ratings-").FullName;
     private static string? ConnectionString => Environment.GetEnvironmentVariable("WORDFALL_TEST_POSTGRES");
@@ -114,5 +114,4 @@ public sealed class RatingStoreTests : IDisposable
         Assert.False(store.TryResolveSessionToken("not-a-session", out _));
     }
 
-    public void Dispose() { }
 }
