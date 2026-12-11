@@ -14,7 +14,6 @@ RUN mkdir -p /data && chown $APP_UID:$APP_UID /data
 COPY --from=build /app .
 COPY data/words_*.txt data/
 ENV Multiplayer__DataPath=/app/data \
-    Multiplayer__RatingPath=/data/ratings.json \
     PORT=8080
 EXPOSE 8080
 USER $APP_UID
