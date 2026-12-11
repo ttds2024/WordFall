@@ -64,7 +64,7 @@ export default function () {
       let message;
       try {
         message = JSON.parse(raw);
-      } catch (_) {
+      } catch {
         connectionErrors.add(1);
         return;
       }
