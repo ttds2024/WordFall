@@ -111,8 +111,9 @@ public sealed class PlayerTokenService
             principal = validated;
             return true;
         }
-        catch (Exception exception) when (exception is SecurityTokenException or ArgumentException)
+        catch (Exception)
         {
+            // Malformed bearer strings are untrusted input; reject them without aborting the socket.
             return false;
         }
     }
