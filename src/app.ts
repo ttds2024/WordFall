@@ -137,8 +137,7 @@ export function startApp(
     uiLanguage: () => settings.lang,
     gameLanguage: () => settings.gameLanguage ?? 'ru',
     playerName: () => vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player'),
-    playerId: () => auth.playerId() ?? getPlayerId(),
-    sessionToken: auth.sessionToken,
+    accessToken: auth.accessToken,
     identityReady: auth.ready,
     onMessage: handleServer,
     onDisconnected() {
