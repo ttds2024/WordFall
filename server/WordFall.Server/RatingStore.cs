@@ -22,7 +22,13 @@ public sealed class RatingStore
     public RatingStore(PostgresStateStore database, string? legacyPath = null)
     {
         this.database = database;
-        state = database.Load("ratings", legacyPath, () => new RatingStoreState());
+        state = database.LoadMigrating(
+            "ratings-v2",
+            "ratings",
+            legacyPath,
+            () => new RatingStoreState(),
+            ResetTestResults,
+            deleteOldDocument: true);
     }
 
     /// <summary>
@@ -204,7 +210,25 @@ public sealed class RatingStore
         return created;
     }
 
-    private void Save() => database.Save("ratings", state);
+    private static RatingStoreState ResetTestResults(RatingStoreState previous)
+    {
+        // Keep account identity mappings and hashed bearer sessions, but discard all test ratings.
+        return new RatingStoreState
+        {
+            Players = previous.Players.ToDictionary(
+                pair => pair.Key,
+                pair => new RatingEntry(pair.Key,
+                    string.IsNullOrWhiteSpace(pair.Value.Name) ? "Player" : pair.Value.Name,
+                    InitialRating, 0, 0, 0),
+                StringComparer.Ordinal),
+            VkAccounts = new Dictionary<string, string>(previous.VkAccounts, StringComparer.Ordinal),
+            SessionTokens = new Dictionary<string, string>(previous.SessionTokens, StringComparer.Ordinal),
+            LanguagePlayers = new Dictionary<string, Dictionary<string, RatingEntry>>(StringComparer.Ordinal),
+            CompletedMatches = new HashSet<string>(StringComparer.Ordinal),
+        };
+    }
+
+    private void Save() => database.Save("ratings-v2", state);
 }
 
 public sealed class RatingStoreState
