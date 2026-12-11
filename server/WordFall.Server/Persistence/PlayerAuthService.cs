@@ -116,7 +116,7 @@ public sealed class PlayerAuthService(
     private async Task<PlayerAuthResult> CreateSessionAsync(
         ProviderDbContext db, string provider, PlayerEntity player, CancellationToken cancellationToken)
     {
-        var access = tokens.Issue(provider, player.PlayerId);
+        var access = tokens.Issue(provider, player.PlayerId, player.DisplayName);
         var refresh = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
         var now = DateTimeOffset.UtcNow;
