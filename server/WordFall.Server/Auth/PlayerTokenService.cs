@@ -1,0 +1,104 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
+
+namespace WordFall.Server.Auth;
+
+public static class PlayerProviders
+{
+    public const string Vk = "vk";
+    public const string Yandex = "yandex";
+    public const string Guest = "guest";
+
+    public static bool IsSupported(string? provider) =>
+        provider is Vk or Yandex or Guest;
+}
+
+public sealed record PlayerAccessToken(
+    string AccessToken,
+    string Provider,
+    string PlayerId,
+    DateTime ExpiresAtUtc);
+
+/// <summary>
+/// Issues and validates short-lived access JWTs. Provider and PlayerId claims are
+/// populated only by server-side authentication handlers, never from client input.
+/// </summary>
+public sealed class PlayerTokenService
+{
+    public const string ProviderClaim = "provider";
+    private readonly string issuer;
+    private readonly string audience;
+    private readonly SymmetricSecurityKey signingKey;
+    private readonly TimeSpan lifetime;
+    private readonly JwtSecurityTokenHandler handler = new() { MapInboundClaims = false };
+
+    public PlayerTokenService(IConfiguration configuration)
+    {
+        var section = configuration.GetSection("Authentication:Jwt");
+        issuer = section["Issuer"] ?? throw new InvalidOperationException("Authentication:Jwt:Issuer is required.");
+        audience = section["Audience"] ?? throw new InvalidOperationException("Authentication:Jwt:Audience is required.");
+        var secret = section["SigningKey"] ?? throw new InvalidOperationException("Authentication:Jwt:SigningKey is required.");
+        var keyBytes = Encoding.UTF8.GetBytes(secret);
+        if (keyBytes.Length < 32)
+            throw new InvalidOperationException("Authentication:Jwt:SigningKey must contain at least 32 UTF-8 bytes.");
+        signingKey = new SymmetricSecurityKey(keyBytes);
+        var minutes = int.TryParse(section["AccessTokenMinutes"], out var configured) ? configured : 15;
+        if (minutes is < 1 or > 60)
+            throw new InvalidOperationException("JWT access-token lifetime must be between 1 and 60 minutes.");
+        lifetime = TimeSpan.FromMinutes(minutes);
+    }
+
+    public PlayerAccessToken Issue(string provider, string playerId)
+    {
+        if (!PlayerProviders.IsSupported(provider))
+            throw new ArgumentOutOfRangeException(nameof(provider), "Unsupported player provider.");
+        if (string.IsNullOrWhiteSpace(playerId) || playerId.Length > 128)
+            throw new ArgumentException("A valid provider-local PlayerId is required.", nameof(playerId));
+
+        var now = DateTime.UtcNow;
+        var expires = now.Add(lifetime);
+        var token = handler.CreateJwtSecurityToken(new SecurityTokenDescriptor
+        {
+            Issuer = issuer,
+            Audience = audience,
+            Subject = new ClaimsIdentity([
+                new Claim(JwtRegisteredClaimNames.Sub, playerId),
+                new Claim(ProviderClaim, provider),
+                new Claim(JwtRegisteredClaimNames.Jti, Convert.ToHexString(RandomNumberGenerator.GetBytes(16)))
+            ]),
+            NotBefore = now,
+            IssuedAt = now,
+            Expires = expires,
+            SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256)
+        });
+
+        return new PlayerAccessToken(handler.WriteToken(token), provider, playerId, expires);
+    }
+
+    public TokenValidationParameters CreateValidationParameters() => new()
+    {
+        ValidateIssuer = true,
+        ValidIssuer = issuer,
+        ValidateAudience = true,
+        ValidAudience = audience,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = signingKey,
+        RequireSignedTokens = true,
+        RequireExpirationTime = true,
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.FromSeconds(30),
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+        NameClaimType = JwtRegisteredClaimNames.Sub
+    };
+
+    public bool TryReadIdentity(ClaimsPrincipal principal, out string provider, out string playerId)
+    {
+        provider = principal.FindFirstValue(ProviderClaim) ?? "";
+        playerId = principal.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "";
+        return PlayerProviders.IsSupported(provider) &&
+            !string.IsNullOrWhiteSpace(playerId) && playerId.Length <= 128;
+    }
+}
