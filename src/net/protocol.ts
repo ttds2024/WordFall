@@ -6,6 +6,8 @@ import type { Language } from '../i18n';
  * a word's tiles is a star from the player's stock.
  */
 export type ClientMessage =
+  /** First frame on every connection; the server validates this JWT before joining the lobby. */
+  | { type: 'auth'; accessToken: string }
   /** Play the next player who asks for the same language. */
   | {
       type: 'quick';
@@ -91,8 +93,8 @@ export type ServerMessage =
 
 /** taken: the other player got there first; used: already found; full: joker stock limit reached. */
 export type RejectReason = 'taken' | 'used' | 'invalid' | 'full';
-/** noRoom: no open room with that code; language: the room plays another language. */
-export type ErrorReason = 'noRoom' | 'language' | 'badRequest';
+/** noRoom: no room; language: wrong language; provider: room belongs to another identity provider. */
+export type ErrorReason = 'noRoom' | 'language' | 'provider' | 'badRequest' | 'unauthorized' | 'ratingUnavailable';
 
 /** Codes of private rooms: 4 letters, without look-alikes (no I, L, O). */
 export const ROOM_CODE = /^[A-HJKMNP-Z]{4}$/;
@@ -178,7 +180,12 @@ export function isServerMessage(value: unknown): value is ServerMessage {
       );
     case 'error':
       return (
-        value.reason === 'noRoom' || value.reason === 'language' || value.reason === 'badRequest'
+        value.reason === 'noRoom' ||
+        value.reason === 'language' ||
+        value.reason === 'provider' ||
+        value.reason === 'badRequest' ||
+        value.reason === 'unauthorized' ||
+        value.reason === 'ratingUnavailable'
       );
     default:
       return false;
