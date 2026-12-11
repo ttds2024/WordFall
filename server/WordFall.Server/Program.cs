@@ -1,11 +1,25 @@
 using WordFall.Server;
 using WordFall.Server.Auth;
 using WordFall.Server.Persistence;
+using Microsoft.EntityFrameworkCore;
 
+var migrateProviderDatabases = args.Contains("--migrate-provider-databases", StringComparer.Ordinal);
 var importLegacyVk = args.Contains("--import-legacy-vk", StringComparer.Ordinal);
 var importLegacyDailyVk = args.Contains("--import-legacy-daily-vk", StringComparer.Ordinal);
-var importCommands = new[] { "--import-legacy-vk", "--import-legacy-daily-vk" };
+var importCommands = new[] { "--migrate-provider-databases", "--import-legacy-vk", "--import-legacy-daily-vk" };
 var builder = WebApplication.CreateBuilder(args.Where(argument => !importCommands.Contains(argument, StringComparer.Ordinal)).ToArray());
+
+if (migrateProviderDatabases)
+{
+    var factory = new ProviderDbContextFactory(builder.Configuration);
+    foreach (var provider in new[] { PlayerProviders.Vk, PlayerProviders.Yandex, PlayerProviders.Guest })
+    {
+        await using var db = factory.Create(provider);
+        await db.Database.MigrateAsync();
+        Console.WriteLine($"EF Core migrations applied successfully for provider '{provider}'.");
+    }
+    return;
+}
 
 if (importLegacyVk || importLegacyDailyVk)
 {
