@@ -137,7 +137,11 @@ export function readRedirect(url: URL, pending: PendingLogin | undefined): Redir
 export function cleanUrl(url: URL): string {
   const clean = new URL(url);
   clean.hash = '';
-  for (const key of ['code', 'state', 'device_id', 'type', 'expires_in', 'ext_id', 'error']) {
+  for (const key of [
+    'code', 'state', 'device_id', 'type', 'expires_in', 'ext_id', 'error',
+    'vk_user_id', 'vk_app_id', 'vk_language', 'vk_are_notifications_enabled',
+    'vk_is_app_user', 'vk_ref', 'vk_ts', 'vk_access_token_settings', 'vk_platform', 'sign',
+  ]) {
     clean.searchParams.delete(key);
   }
   clean.searchParams.delete('error_description');
