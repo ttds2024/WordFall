@@ -614,6 +614,26 @@ export function setupGameHudLayout(): void {
         padding-inline: 12px;
       }
     }
+
+    /* Compact bottom dock: keep the bar shallow while making each power-up easier to spot. */
+    .powerup-dock { gap: 8px; padding: 4px 10px 5px; }
+    .powerup-slot { min-height: 48px; gap: 0; }
+    .powerup-slot .shield-counter,
+    .powerup-slot .icon-button,
+    .powerup-slot .joker-button { width: 48px; min-width: 48px; height: 44px; }
+    .powerup-slot .menu-button svg { width: 32px; height: 32px; }
+    .powerup-slot .shield-icon { left: 7px; width: 27px; height: 27px; }
+    .powerup-slot .joker-star { inset: 9px auto 9px 9px; width: 26px; height: 26px; }
+
+    /* Native mobile apps and mobile browsers use a shorter dock and larger relative glyphs. */
+    :root[data-device='mobile'] .powerup-dock { gap: 5px; padding: 3px 8px calc(4px + env(safe-area-inset-bottom)); }
+    :root[data-device='mobile'] .powerup-slot { min-height: 42px; }
+    :root[data-device='mobile'] .powerup-slot .shield-counter,
+    :root[data-device='mobile'] .powerup-slot .icon-button,
+    :root[data-device='mobile'] .powerup-slot .joker-button { width: 44px; min-width: 44px; height: 40px; }
+    :root[data-device='mobile'] .powerup-slot .menu-button svg { width: 30px; height: 30px; }
+    :root[data-device='mobile'] .powerup-slot .shield-icon { left: 8px; width: 25px; height: 25px; }
+    :root[data-device='mobile'] .powerup-slot .joker-star { inset: 8px auto 8px 8px; width: 24px; height: 24px; }
   `;
   document.head.append(style);
 }
