@@ -1,16 +1,29 @@
+using Npgsql;
 using WordFall.Server;
 
 namespace WordFall.Server.Tests;
 
-public sealed class RatingStoreTests
+public sealed class RatingStoreTests : IDisposable
 {
-    private readonly string directory = Directory.CreateTempSubdirectory("wordfall-ratings-").FullName;
     private static string? ConnectionString => Environment.GetEnvironmentVariable("WORDFALL_TEST_POSTGRES");
+    private PostgresStateStore? database;
+    private string? schema;
+
     private RatingStore CreateStore()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
             throw new Xunit.Sdk.SkipException("Set WORDFALL_TEST_POSTGRES to run PostgreSQL integration tests.");
-        var database = new PostgresStateStore(ConnectionString);
+
+        schema = "wordfall_test_" + Guid.NewGuid().ToString("N");
+        using (var admin = new NpgsqlConnection(ConnectionString))
+        {
+            admin.Open();
+            using var create = new NpgsqlCommand($"CREATE SCHEMA \"{schema}\"", admin);
+            create.ExecuteNonQuery();
+        }
+
+        var builder = new NpgsqlConnectionStringBuilder(ConnectionString) { SearchPath = schema };
+        database = new PostgresStateStore(builder.ConnectionString);
         database.InitializeAsync().GetAwaiter().GetResult();
         return new RatingStore(database);
     }
@@ -26,7 +39,7 @@ public sealed class RatingStoreTests
         Assert.Equal(16, result.FirstDelta);
         Assert.Equal(-16, result.SecondDelta);
 
-        var reloaded = new RatingStore(PathName);
+        var reloaded = new RatingStore(database!);
         Assert.Equal(1516, reloaded.GetLeaderboard("en").Single(p => p.Name == "Alice").Rating);
         Assert.Equal(1484, reloaded.GetLeaderboard("en").Single(p => p.Name == "Bob").Rating);
     }
@@ -34,7 +47,7 @@ public sealed class RatingStoreTests
     [Fact]
     public void EloAndMatchStatisticsAreIndependentForEachLanguage()
     {
-        var store = new RatingStore(PathName);
+        var store = CreateStore();
         store.RecordMatch("en", "english-win", "alice", "Alice", "bob", "Bob", 0);
         store.RecordMatch("ru", "russian-loss", "alice", "Alice", "bob", "Bob", 1);
 
@@ -56,7 +69,7 @@ public sealed class RatingStoreTests
     [Fact]
     public void DrawDoesNotChangeRatings()
     {
-        var store = new RatingStore(PathName);
+        var store = CreateStore();
         var result = store.RecordMatch("en", "draw-1", "alice", "Alice", "bob", "Bob", -1);
 
         Assert.Equal(1500, result.First.Rating);
@@ -68,7 +81,7 @@ public sealed class RatingStoreTests
     [Fact]
     public void SameMatchCannotBeAppliedTwice()
     {
-        var store = new RatingStore(PathName);
+        var store = CreateStore();
         store.RecordMatch("en", "same-id", "alice", "Alice", "bob", "Bob", 0);
         var duplicate = store.RecordMatch("en", "same-id", "alice", "Alice", "bob", "Bob", 0);
 
@@ -79,9 +92,28 @@ public sealed class RatingStoreTests
     }
 
     [Fact]
+    public void VkLeaderboardIncludesOnlyVerifiedVkPlayers()
+    {
+        var store = CreateStore();
+        var vkWinner = store.CreateVkSession("vk-user-1", "VK Winner");
+        var vkLoser = store.CreateVkSession("vk-user-2", "VK Loser");
+        store.RecordMatch("en", "vk-match", vkWinner.PlayerId, vkWinner.Name,
+            vkLoser.PlayerId, vkLoser.Name, 0);
+        store.RecordMatch("en", "guest-match", "guest-player", "Guest", vkLoser.PlayerId,
+            vkLoser.Name, 0);
+
+        var leaderboard = store.GetVkLeaderboard("en");
+        Assert.Equal(2, leaderboard.Count);
+        Assert.DoesNotContain(leaderboard, player => player.PlayerId == "guest-player");
+        Assert.Equal(vkWinner.PlayerId, leaderboard[0].PlayerId);
+        Assert.Equal(1, store.GetVkLeaderboardPosition("en", vkWinner.PlayerId)!.Value.Rank);
+        Assert.Null(store.GetVkLeaderboardPosition("en", "guest-player"));
+    }
+
+    [Fact]
     public void VkAccountKeepsOneRatingAcrossIndependentSessionsAndRestarts()
     {
-        var store = new RatingStore(PathName);
+        var store = CreateStore();
         store.RecordMatch("en", "old-guest-match",
             "11111111111141118111111111111111", "Guest Alice",
             "22222222222242228222222222222222", "Opponent", 0);
@@ -99,7 +131,7 @@ public sealed class RatingStoreTests
         Assert.Equal(1500, desktopSession.Rating);
         Assert.Equal(1531, store.GetLeaderboard("en").Single(p => p.PlayerId == phoneSession.PlayerId).Rating);
 
-        var reloaded = new RatingStore(PathName);
+        var reloaded = new RatingStore(database!);
         Assert.True(reloaded.TryResolveSessionToken(phoneSession.SessionToken, out var fromPhone));
         Assert.True(reloaded.TryResolveSessionToken(desktopSession.SessionToken, out var fromDesktop));
         Assert.Equal(fromPhone.PlayerId, fromDesktop.PlayerId);
@@ -110,8 +142,18 @@ public sealed class RatingStoreTests
     [Fact]
     public void UnknownSessionTokenCannotResolveAnAccount()
     {
-        var store = new RatingStore(PathName);
+        var store = CreateStore();
         Assert.False(store.TryResolveSessionToken("not-a-session", out _));
     }
 
+    public void Dispose()
+    {
+        if (database is not null)
+            database.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        if (schema is null || string.IsNullOrWhiteSpace(ConnectionString)) return;
+        using var admin = new NpgsqlConnection(ConnectionString);
+        admin.Open();
+        using var drop = new NpgsqlCommand($"DROP SCHEMA IF EXISTS \"{schema}\" CASCADE", admin);
+        drop.ExecuteNonQuery();
+    }
 }
