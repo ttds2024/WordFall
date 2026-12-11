@@ -33,14 +33,10 @@ public sealed class PlayerSession(
         var writer = WriteAsync(cancel);
         try
         {
-            if (!await AuthenticateAsync(cancel))
-            {
-                if (socket.State == WebSocketState.Open)
-                    await socket.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Authentication required", cancel);
-                return;
-            }
-
-            await ReadAsync(cancel);
+            if (await AuthenticateAsync(cancel))
+                await ReadAsync(cancel);
+            else if (socket.State == WebSocketState.Open)
+                await socket.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Authentication required", cancel);
         }
         catch (Exception e) when (e is WebSocketException or OperationCanceledException)
         {
