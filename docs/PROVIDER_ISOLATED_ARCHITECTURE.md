@@ -108,7 +108,7 @@ export ConnectionStrings__WordFallGuest='Host=...;Database=wordfall_guest;Userna
 dotnet ef database update --project server/WordFall.Server --startup-project server/WordFall.Server --context ProviderDbContext
 ```
 
-Do not point two provider variables at the same database. The API's new auth routes require the corresponding schema to have been migrated. The new WebSocket, leaderboard, and Daily Challenge v2 paths require the three databases to exist and their EF migrations to have been applied. The VK importer is run manually after backing up the legacy source and applying the VK schema:
+Do not point two provider variables at the same database. The API's new auth routes require the corresponding schema to have been migrated. The new WebSocket, leaderboard, and Daily Challenge v2 paths require the three databases to exist and their EF migrations to have been applied. The VK identity/economy import is run manually after backing up the legacy source and applying both VK schema migrations (including `202612110002_AddProviderEconomy`):
 
 ```bash
 export ConnectionStrings__LegacyWordFall='Host=...;Database=legacy_wordfall;Username=...;Password=...'
@@ -116,4 +116,4 @@ export ConnectionStrings__WordFallVk='Host=...;Database=wordfall_vk;Username=...
 dotnet run --project server/WordFall.Server -- --import-legacy-vk
 ```
 
-The importer is idempotent, reads but never changes the legacy source, verifies that destination identity mappings do not point at another PlayerId, and aborts on rating conflicts. It does not drop `wordfall_state`. Do not deploy the new frontend/server pair to production until the VK import is verified and all three provider databases are configured. The legacy `/auth/vk*` routes and old file-backed `RatingStore` / `DailyChallengeStore` endpoints remain temporarily for rollback and must be removed only after the cutover plan is completed.
+The import command is idempotent, reads but never changes the legacy source, verifies destination identity mappings, imports only normalized economy rows whose PlayerId is known to belong to VK, and aborts on conflicting destination rows. The economy importer reads all source tables from one repeatable-read snapshot. It does not drop `wordfall_state`; verify imported counts and balances before any destructive cleanup. Do not deploy the new frontend/server pair to production until the VK import is verified and all three provider databases are configured. The legacy `/auth/vk*` routes and old file-backed `RatingStore` / `DailyChallengeStore` endpoints remain temporarily for rollback and must be removed only after the cutover plan is completed.
