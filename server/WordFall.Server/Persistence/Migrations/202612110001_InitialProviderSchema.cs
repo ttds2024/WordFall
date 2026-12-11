@@ -54,7 +54,8 @@ public sealed class InitialProviderSchema : Migration
             language varchar(2) NOT NULL,
             first_player_id varchar(32) NOT NULL REFERENCES players(player_id) ON DELETE RESTRICT,
             second_player_id varchar(32) NOT NULL REFERENCES players(player_id) ON DELETE RESTRICT,
-            winner_seat integer NOT NULL CHECK (winner_seat IN (-1, 0, 1)),
+            winner_seat integer NOT NULL,
+            CONSTRAINT ck_completed_matches_winner_seat CHECK (winner_seat IN (-1, 0, 1)),
             completed_at_utc timestamptz NOT NULL
         );
 
@@ -63,7 +64,8 @@ public sealed class InitialProviderSchema : Migration
             language varchar(2) NOT NULL,
             player_id varchar(32) NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
             display_name varchar(64) NOT NULL,
-            score integer NOT NULL CHECK (score >= 0),
+            score integer NOT NULL,
+            CONSTRAINT ck_daily_challenge_scores_score CHECK (score >= 0),
             submitted_at_utc timestamptz NOT NULL,
             PRIMARY KEY(challenge_date, language, player_id)
         );
