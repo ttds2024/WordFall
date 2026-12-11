@@ -48,7 +48,7 @@ public static class LegacyVkIdentityImporter
         foreach (var (vkSubject, playerId) in legacy.VkAccounts.OrderBy(x => x.Key, StringComparer.Ordinal))
         {
             if (string.IsNullOrWhiteSpace(vkSubject) || vkSubject.Length > 512 ||
-                string.IsNullOrWhiteSpace(playerId) || playerId.Length > 128)
+                string.IsNullOrWhiteSpace(playerId) || playerId.Length > 32)
                 throw new InvalidOperationException("Legacy VK mapping contains an invalid subject or PlayerId.");
 
             var subjectHash = HashSubject(vkSubject);
