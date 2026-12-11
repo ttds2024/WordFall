@@ -12,12 +12,15 @@ Implemented in this branch:
 - Provider-partitioned quick-match queues and private-room membership.
 - Provider-local EF Elo / match-history repository wired into completed multiplayer matches.
 - JWT-protected provider-local leaderboard and Daily Challenge score/leaderboard endpoints.
+- Provider-local EF Core wallet, inventory, reward catalog, rewarded-ad event, inventory ledger, payment and platform-payment event tables.
+- JWT-protected inventory, wallet, reward-catalog and idempotent item-spend APIs; rewarded-ad grants are exposed only as an internal repository method pending SSV verification.
 - Integration tests for authenticated WebSockets and cross-provider matchmaking isolation.
 
 Still outstanding:
 - Provision and migrate the three production databases; no production data import has been performed.
 - Run the new one-shot VK importer against a backed-up legacy database; it imports `ratings-v2` (or fallback `ratings`) mappings using the exact SHA-256 subject hash and preserves each PlayerId.
-- Move the remaining economy / inventory persistence to provider-local EF Core.
+- Import legacy wallet, inventory, ad-reward and payment rows into the VK database where their PlayerId provenance is verified; keep ambiguous rows out.
+- Finish provider-side rewarded-ad SSV and payment callback verification before enabling any grant/credit API.
 - Remove old opaque-token VK routes and file-backed rating / Daily Challenge stores after cutover.
 - Implement and verify the legacy-state importer and only then remove `wordfall_state` from the production database.
 
