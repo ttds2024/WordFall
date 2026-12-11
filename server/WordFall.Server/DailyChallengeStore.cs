@@ -16,7 +16,15 @@ public sealed class DailyChallengeStore
     public DailyChallengeStore(PostgresStateStore database, string? legacyPath = null)
     {
         this.database = database;
-        state = database.Load("daily-challenge", legacyPath, () => new State());
+        // Daily Challenge scores were test data. Start with an empty v2 document and
+        // never import the old JSONB document or legacy JSON file.
+        state = database.LoadMigrating(
+            "daily-challenge-v2",
+            "daily-challenge",
+            null,
+            () => new State(),
+            _ => new State(),
+            deleteOldDocument: true);
     }
 
     public static (string Date, uint Seed) Today(string language, DateTimeOffset? now = null)
@@ -68,7 +76,7 @@ public sealed class DailyChallengeStore
                 .ToArray();
     }
 
-    private void Save() => database.Save("daily-challenge", state);
+    private void Save() => database.Save("daily-challenge-v2", state);
 
     public sealed class State
     {
