@@ -219,6 +219,42 @@ public sealed class MultiplayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MatchIdentityComesFromJwtNotClientMessageFields()
+    {
+        using var trusted = await Connect("guest", "Trusted Alice", "aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa");
+        using var bob = await Connect("guest", "Bob", "bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb");
+
+        await Send(trusted, new {
+            type = "quick", lang = "en", name = "Impostor",
+            playerId = "cccccccccccc4ccc8ccccccccccccccc", provider = "vk"
+        });
+        await Expect(trusted, "waiting");
+        await Send(bob, new { type = "quick", lang = "en", name = "Fake Bob", playerId = "not-bob" });
+
+        Assert.Equal("Bob", (await Expect(trusted, "start")).GetProperty("opponent").GetString());
+        Assert.Equal("Trusted Alice", (await Expect(bob, "start")).GetProperty("opponent").GetString());
+    }
+
+    [Fact]
+    public async Task InvalidJwtIsClosedBeforePlayerCanEnterLobby()
+    {
+        var client = factory.Server.CreateWebSocketClient();
+        using var socket = await client.ConnectAsync(new Uri(factory.Server.BaseAddress, "ws"), CancellationToken.None);
+        await Send(socket, new { type = "auth", accessToken = "not.a.valid.jwt" });
+        await Send(socket, new { type = "quick", lang = "en" });
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var buffer = new byte[8192];
+        while (true)
+        {
+            var received = await socket.ReceiveAsync(buffer, timeout.Token);
+            if (received.MessageType != WebSocketMessageType.Close) continue;
+            Assert.Equal(WebSocketCloseStatus.PolicyViolation, socket.CloseStatus);
+            break;
+        }
+    }
+
+    [Fact]
     public async Task HealthCheckAnswers()
     {
         var response = await factory.CreateClient().GetAsync("/healthz");
