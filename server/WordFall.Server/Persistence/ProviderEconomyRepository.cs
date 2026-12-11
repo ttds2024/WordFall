@@ -46,21 +46,6 @@ public sealed class ProviderEconomyRepository(ProviderDbContextFactory databases
             new EconomyWallet(wallet.CurrencyCode, wallet.Balance);
     }
 
-    /// <summary>Call only after a trusted ad provider's signed server-side callback has been verified.</summary>
-    public async Task<bool> GrantVerifiedRewardAsync(
-        string provider, string providerEventId, string playerId, string rewardKey,
-        CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(provider) || provider.Length > 32 ||
-            string.IsNullOrWhiteSpace(providerEventId) || providerEventId.Length > 128 ||
-            string.IsNullOrWhiteSpace(playerId) || playerId.Length > 32 ||
-            string.IsNullOrWhiteSpace(rewardKey) || rewardKey.Length > 64)
-            return false;
-
-        await using var db = databases.Create(provider: PlayerProvidersForDatabase(playerId, provider));
-        return await GrantVerifiedRewardInDatabaseAsync(db, provider, providerEventId, playerId, rewardKey, cancellationToken);
-    }
-
     /// <summary>
     /// Ad network name and identity database provider are separate dimensions. The caller must
     /// pass the authenticated account provider to this overload.
@@ -212,10 +197,5 @@ public sealed class ProviderEconomyRepository(ProviderDbContextFactory databases
         }
     }
 
-    private static bool IsValidDatabaseProvider(string provider) =>
-        provider is "vk" or "yandex" or "guest";
-
-    // Deliberately prevents the legacy overload from deriving account database from an ad network name.
-    private static string PlayerProvidersForDatabase(string playerId, string adProvider) =>
-        throw new InvalidOperationException("Pass the authenticated database provider separately.");
+    private static bool IsValidDatabaseProvider(string provider) => PlayerProviders.IsSupported(provider);
 }
