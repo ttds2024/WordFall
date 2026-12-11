@@ -51,7 +51,7 @@ public sealed class PlayerTokenService
         lifetime = TimeSpan.FromMinutes(minutes);
     }
 
-    public PlayerAccessToken Issue(string provider, string playerId)
+    public PlayerAccessToken Issue(string provider, string playerId, string name = "Player")
     {
         if (!PlayerProviders.IsSupported(provider))
             throw new ArgumentOutOfRangeException(nameof(provider), "Unsupported player provider.");
@@ -67,6 +67,7 @@ public sealed class PlayerTokenService
             Subject = new ClaimsIdentity([
                 new Claim(JwtRegisteredClaimNames.Sub, playerId),
                 new Claim(ProviderClaim, provider),
+                new Claim("name", CleanName(name)),
                 new Claim(JwtRegisteredClaimNames.Jti, Convert.ToHexString(RandomNumberGenerator.GetBytes(16)))
             ]),
             NotBefore = now,
@@ -104,7 +105,7 @@ public sealed class PlayerTokenService
             var validated = handler.ValidateToken(accessToken, CreateValidationParameters(), out var securityToken);
             if (securityToken is not JwtSecurityToken jwt ||
                 !string.Equals(jwt.Header.Alg, SecurityAlgorithms.HmacSha256, StringComparison.Ordinal) ||
-                !TryReadIdentity(validated, out _, out _))
+                !TryReadIdentity(validated, out _, out _, out _))
                 return false;
 
             principal = validated;
@@ -116,11 +117,23 @@ public sealed class PlayerTokenService
         }
     }
 
-    public bool TryReadIdentity(ClaimsPrincipal principal, out string provider, out string playerId)
+    public bool TryReadIdentity(ClaimsPrincipal principal, out string provider, out string playerId) =>
+        TryReadIdentity(principal, out provider, out playerId, out _);
+
+    public bool TryReadIdentity(
+        ClaimsPrincipal principal, out string provider, out string playerId, out string name)
     {
         provider = principal.FindFirstValue(ProviderClaim) ?? "";
         playerId = principal.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "";
+        name = CleanName(principal.FindFirstValue("name"));
         return PlayerProviders.IsSupported(provider) &&
             !string.IsNullOrWhiteSpace(playerId) && playerId.Length <= 128;
+    }
+
+    private static string CleanName(string? value)
+    {
+        var clean = new string((value ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
+        if (clean.Length > 64) clean = clean[..64];
+        return string.IsNullOrWhiteSpace(clean) ? "Player" : clean;
     }
 }
