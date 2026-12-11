@@ -775,7 +775,10 @@ dialog .primary {
 
 .menu h1 {
   margin: 0;
-  font-size: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 0;
+  font-size: clamp(56px, 7vw, 72px);
   font-weight: 900;
   letter-spacing: 0.02em;
   color: var(--green);
@@ -1407,7 +1410,9 @@ button.provider.vk {
 
 /* Menu and settings. */
 :root[data-theme='8bit'] .menu h1 {
-  font-size: 26px;
+  padding: 0;
+  border: 0;
+  font-size: clamp(30px, 4vw, 36px);
   text-shadow: 4px 4px 0 var(--green-edge);
 }
 
@@ -1582,7 +1587,9 @@ button.provider.vk {
 }
 
 :root[data-theme='christmas'] .menu h1 {
-  font-size: 56px;
+  padding: 0;
+  border: 0;
+  font-size: clamp(64px, 7vw, 76px);
   color: var(--yellow);
 }
 
