@@ -241,7 +241,6 @@ public sealed class MultiplayerTests : IAsyncLifetime
         var client = factory.Server.CreateWebSocketClient();
         using var socket = await client.ConnectAsync(new Uri(factory.Server.BaseAddress, "ws"), CancellationToken.None);
         await Send(socket, new { type = "auth", accessToken = "not.a.valid.jwt" });
-        await Send(socket, new { type = "quick", lang = "en" });
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var buffer = new byte[8192];
