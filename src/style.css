@@ -1623,3 +1623,31 @@ button.provider.vk {
 button:active:not(:disabled) {
   transform: none;
 }
+
+
+/* VK-styled global Elo leaderboard. */
+.vk-leaderboard-button {
+  border-color: #2787f5;
+  box-shadow: 0 4px 0 #1768bd;
+}
+.vk-leaderboard .vk-leaderboard-subtitle {
+  margin: -8px 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.vk-leaderboard .leaderboard-row {
+  grid-template-columns: 42px minmax(0, 1fr) 64px 72px;
+}
+.vk-leaderboard .leaderboard-rank {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.vk-leaderboard .leaderboard-rating {
+  color: var(--yellow);
+  font-variant-numeric: tabular-nums;
+}
+.vk-leaderboard .leaderboard-row.is-you {
+  border-color: #2787f5;
+  background: rgba(39, 135, 245, 0.12);
+}
