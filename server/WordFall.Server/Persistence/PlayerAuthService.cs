@@ -33,7 +33,7 @@ public sealed class PlayerAuthService(
 
         await using var db = databases.Create(provider);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var subjectHash = Hash(provider + ":" + subject);
+        var subjectHash = Hash(subject);
         var identity = await db.ExternalIdentities
             .Include(x => x.Player)
             .SingleOrDefaultAsync(x => x.ProviderSubjectHash == subjectHash, cancellationToken);
