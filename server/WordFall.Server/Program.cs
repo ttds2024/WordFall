@@ -17,10 +17,20 @@ uint? fixedSeed = uint.TryParse(options["Seed"], out var seed) ? seed : null;
 builder.Services.AddHttpClient<VkIdentityService>();
 builder.Services.AddSingleton<VkLaunchParamsService>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
+var connectionString = builder.Configuration.GetConnectionString("WordFall")
+    ?? builder.Configuration["POSTGRES_CONNECTION_STRING"];
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Set ConnectionStrings:WordFall (or POSTGRES_CONNECTION_STRING) to enable PostgreSQL storage.");
+
+var postgres = new PostgresStateStore(connectionString);
+await postgres.InitializeAsync();
+builder.Services.AddSingleton(postgres);
 builder.Services.AddSingleton(services => new DailyChallengeStore(
-    builder.Configuration["Multiplayer:DailyChallengePath"] ?? Path.Combine(AppContext.BaseDirectory, "daily-challenge.json")));
+    services.GetRequiredService<PostgresStateStore>(),
+    builder.Configuration["Multiplayer:DailyChallengePath"]));
 builder.Services.AddSingleton(services => new RatingStore(
-    builder.Configuration["Multiplayer:RatingPath"] ?? Path.Combine(AppContext.BaseDirectory, "ratings.json")));
+    services.GetRequiredService<PostgresStateStore>(),
+    builder.Configuration["Multiplayer:RatingPath"]));
 builder.Services.AddSingleton(services => new Lobby(
     services.GetRequiredService<Dictionaries>(),
     services.GetRequiredService<ILogger<Lobby>>(),
