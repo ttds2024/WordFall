@@ -15,8 +15,6 @@ services:
       Multiplayer__AllowedOrigins__3: ${ALLOWED_ORIGIN_3:-}
       Multiplayer__AllowedOrigins__4: ${ALLOWED_ORIGIN_4:-}
       Multiplayer__AllowedOrigins__5: ${ALLOWED_ORIGIN_5:-}
-      Multiplayer__RatingPath: /data/ratings.json
-      Multiplayer__DailyChallengePath: /data/daily-challenge.json
       ConnectionStrings__WordFallVk: ${POSTGRES_VK_CONNECTION_STRING:-}
       ConnectionStrings__WordFallYandex: ${POSTGRES_YANDEX_CONNECTION_STRING:-}
       ConnectionStrings__WordFallGuest: ${POSTGRES_GUEST_CONNECTION_STRING:-}
