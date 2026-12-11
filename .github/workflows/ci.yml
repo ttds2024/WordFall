@@ -38,6 +38,7 @@ jobs:
         run: |
           export DOMAIN=localhost
           export ALLOWED_ORIGIN_0=https://ttds2024.github.io
+          export POSTGRES_CONNECTION_STRING='Host=localhost;Port=5432;Database=wordfall;Username=wordfall;Password=ci'
           docker compose -f server/docker-compose.yml config --quiet
       - name: Build and start the server through Compose
         run: |
@@ -49,6 +50,7 @@ jobs:
           EOF
           export DOMAIN=localhost
           export ALLOWED_ORIGIN_0=https://ttds2024.github.io
+          export POSTGRES_CONNECTION_STRING='Host=postgres;Port=5432;Database=wordfall;Username=wordfall;Password=ci'
           docker compose -f server/docker-compose.yml -f /tmp/compose.override.yml up -d --build server
           for attempt in $(seq 1 30); do
             if curl --fail http://localhost:8080/healthz; then
@@ -63,4 +65,5 @@ jobs:
         run: |
           export DOMAIN=localhost
           export ALLOWED_ORIGIN_0=https://ttds2024.github.io
+          export POSTGRES_CONNECTION_STRING='Host=postgres;Port=5432;Database=wordfall;Username=wordfall;Password=ci'
           docker compose -f server/docker-compose.yml -f /tmp/compose.override.yml down -v
