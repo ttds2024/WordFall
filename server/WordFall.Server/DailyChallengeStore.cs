@@ -11,15 +11,14 @@ public sealed record DailyChallengeSubmission(string PlayerId, string Name, int 
 public sealed class DailyChallengeStore
 {
     private readonly object gate = new();
-    private readonly string path;
+    private readonly PostgresStateStore database;
     private readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     private State state;
 
-    public DailyChallengeStore(string path)
+    public DailyChallengeStore(PostgresStateStore database, string? legacyPath = null)
     {
-        this.path = path;
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        state = Load();
+        this.database = database;
+        state = database.Load("daily-challenge", legacyPath, () => new State());
     }
 
     public static (string Date, uint Seed) Today(string language, DateTimeOffset? now = null)
@@ -71,22 +70,7 @@ public sealed class DailyChallengeStore
                 .ToArray();
     }
 
-    private State Load()
-    {
-        if (!File.Exists(path)) return new State();
-        try { return JsonSerializer.Deserialize<State>(File.ReadAllText(path), json) ?? new State(); }
-        catch (JsonException)
-        {
-            throw new InvalidOperationException($"Daily Challenge database at '{path}' is not valid JSON; refusing to overwrite it.");
-        }
-    }
-
-    private void Save()
-    {
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(state, json));
-        File.Move(temp, path, true);
-    }
+    private void Save() => database.Save("daily-challenge", state);
 
     public sealed class State
     {
