@@ -140,6 +140,60 @@ public sealed class RatingStoreTests : IDisposable
     }
 
     [Fact]
+    public void MigrationDiscardsTestRatingsButPreservesVkIdentityAndSession()
+    {
+        if (string.IsNullOrWhiteSpace(ConnectionString))
+            throw new Xunit.Sdk.SkipException("Set WORDFALL_TEST_POSTGRES to run PostgreSQL integration tests.");
+
+        schema = "wordfall_migration_test_" + Guid.NewGuid().ToString("N");
+        using (var admin = new NpgsqlConnection(ConnectionString))
+        {
+            admin.Open();
+            using var create = new NpgsqlCommand($"CREATE SCHEMA \"{schema}\"", admin);
+            create.ExecuteNonQuery();
+        }
+
+        var builder = new NpgsqlConnectionStringBuilder(ConnectionString) { SearchPath = schema };
+        database = new PostgresStateStore(builder.ConnectionString);
+        database.InitializeAsync().GetAwaiter().GetResult();
+
+        const string sessionToken = "existing-vk-session-token";
+        var tokenHash = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sessionToken)));
+        database.Save("ratings", new RatingStoreState
+        {
+            Players = new Dictionary<string, RatingEntry>
+            {
+                ["vk-player"] = new("vk-player", "VK Player", 1777, 42, 19, 3),
+            },
+            LanguagePlayers = new Dictionary<string, Dictionary<string, RatingEntry>>
+            {
+                ["en"] = new(StringComparer.Ordinal)
+                {
+                    ["vk-player"] = new("vk-player", "VK Player", 1777, 42, 19, 3),
+                },
+            },
+            CompletedMatches = new HashSet<string> { "old-test-match" },
+            VkAccounts = new Dictionary<string, string> { ["vk-user-1"] = "vk-player" },
+            SessionTokens = new Dictionary<string, string> { [tokenHash] = "vk-player" },
+        });
+
+        var store = new RatingStore(database);
+        Assert.True(store.TryResolveSessionToken(sessionToken, out var identity));
+        Assert.Equal("vk-player", identity.PlayerId);
+        Assert.True(store.IsLinkedPlayerId("vk-player"));
+        Assert.Equal(1500, store.GetLeaderboard("en").Single().Rating);
+        Assert.Equal(0, store.GetLeaderboard("en").Single().Wins);
+
+        store.RecordMatch("en", "new-match", "vk-player", "VK Player", "opponent", "Opponent", 0);
+        Assert.Equal(1516, store.GetLeaderboard("en").Single(p => p.PlayerId == "vk-player").Rating);
+
+        var restarted = new RatingStore(database);
+        Assert.True(restarted.TryResolveSessionToken(sessionToken, out _));
+        Assert.Equal(1516, restarted.GetLeaderboard("en").Single(p => p.PlayerId == "vk-player").Rating);
+    }
+
+    [Fact]
     public void UnknownSessionTokenCannotResolveAnAccount()
     {
         var store = CreateStore();
