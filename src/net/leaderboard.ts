@@ -40,3 +40,20 @@ export async function fetchLeaderboard(
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return (await response.json()) as LeaderboardResponse;
 }
+
+export async function fetchVkLeaderboard(
+  language: Language,
+  sessionToken?: string,
+): Promise<LeaderboardResponse> {
+  const ws = serverUrl();
+  if (!ws) throw new Error('Multiplayer server is not configured');
+  const url = new URL(ws);
+  url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
+  url.pathname = url.pathname.replace(/\\/ws\\/?$/, '/leaderboard/vk');
+  url.search = new URLSearchParams({ limit: '50', language }).toString();
+  const response = await fetch(url, {
+    headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : undefined,
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()) as LeaderboardResponse;
+}
