@@ -38,7 +38,6 @@ export function getAppElements() {
     field: element<HTMLCanvasElement>('#field'),
     menu: element('#menu'),
     menuTitle: element('#menu-title'),
-    playTimed: element<HTMLButtonElement>('#play-timed'),
     playBot: element<HTMLButtonElement>('#play-bot'),
     playDaily: element<HTMLButtonElement>('#play-daily'),
     menuButton: element<HTMLButtonElement>('#menu-button'),
