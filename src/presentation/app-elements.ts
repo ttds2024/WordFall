@@ -41,6 +41,7 @@ export function getAppElements() {
     playBot: element<HTMLButtonElement>('#play-bot'),
     playDaily: element<HTMLButtonElement>('#play-daily'),
     menuButton: element<HTMLButtonElement>('#menu-button'),
+    soundButton: element<HTMLButtonElement>('#sound-button'),
     menuSettings: element<HTMLButtonElement>('#menu-settings'),
     menuClose: element<HTMLButtonElement>('#menu-close'),
     word: element('#word'),
