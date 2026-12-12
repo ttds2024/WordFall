@@ -27,7 +27,8 @@ export class SettingsDialogController {
     if (dialog.returnValue === 'cancel') return;
     const form = dialog.querySelector('form')!;
     const lang = (form.elements.namedItem('lang') as HTMLSelectElement).value as Language;
-    settings.theme = (form.elements.namedItem('theme') as RadioNodeList).value as Theme;
+    const selectedTheme = (form.elements.namedItem('theme') as RadioNodeList).value;
+    if (selectedTheme) settings.theme = selectedTheme as Theme;
     applyTheme();
 
     if (lang !== settings.lang) {
