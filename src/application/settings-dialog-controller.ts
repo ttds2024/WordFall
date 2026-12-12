@@ -1,14 +1,9 @@
 import type { Language } from '../i18n';
 import { saveSettings, type Settings, type Theme } from '../settings';
 
-export interface SoundToggle {
-  enabled: boolean;
-}
-
 export interface SettingsDialogOptions {
   dialog: HTMLDialogElement;
   settings: Settings;
-  sounds: SoundToggle;
   storage: Storage | undefined;
   applyTheme: () => void;
   onLanguageChange: (language: Language) => void;
@@ -20,19 +15,18 @@ export class SettingsDialogController {
 
   readonly open = (): void => {
     const { dialog, settings } = this.options;
+    dialog.returnValue = '';
     const form = dialog.querySelector('form')!;
     (form.elements.namedItem('lang') as HTMLSelectElement).value = settings.lang;
-    (form.elements.namedItem('sound') as RadioNodeList).value = settings.sound ? 'on' : 'off';
     (form.elements.namedItem('theme') as RadioNodeList).value = settings.theme;
     dialog.showModal();
   };
 
   readonly apply = (): void => {
-    const { dialog, settings, sounds, storage, applyTheme, onLanguageChange } = this.options;
+    const { dialog, settings, storage, applyTheme, onLanguageChange } = this.options;
+    if (dialog.returnValue === 'cancel') return;
     const form = dialog.querySelector('form')!;
     const lang = (form.elements.namedItem('lang') as HTMLSelectElement).value as Language;
-    settings.sound = (form.elements.namedItem('sound') as RadioNodeList).value === 'on';
-    sounds.enabled = settings.sound;
     settings.theme = (form.elements.namedItem('theme') as RadioNodeList).value as Theme;
     applyTheme();
 
