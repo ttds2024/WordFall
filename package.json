@@ -16,7 +16,9 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "cap:sync": "npm run build && cap sync",
     "android": "npm run cap:sync && cap open android",
-    "ios": "npm run cap:sync && cap open ios"
+    "ios": "npm run cap:sync && cap open ios",
+    "predev": "node scripts/extract-ruslan-font.mjs",
+    "prebuild": "node scripts/extract-ruslan-font.mjs"
   },
   "devDependencies": {
     "@capacitor/android": "^8.5.3",

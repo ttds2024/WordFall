@@ -7,6 +7,14 @@
 }
 
 @font-face {
+  font-family: 'Ruslan Display';
+  src: url('./fonts/RuslanDisplay-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'Russo One';
   src: url('./fonts/RussoOne-Regular.ttf') format('truetype');
   font-style: normal;
@@ -796,7 +804,7 @@ dialog .primary {
   padding: 0;
   border: 0;
   border-bottom: 0;
-  font-family: 'Russo One', sans-serif;
+  font-family: 'Ruslan Display', sans-serif;
   font-size: clamp(64px, 9vw, 92px);
   font-weight: 400;
   transform: translateY(-28px);
@@ -1727,8 +1735,7 @@ button.provider.vk {
 
 :root[data-theme='christmas'] .word,
 :root[data-theme='christmas'] .score-float-word,
-:root[data-theme='christmas'] .result-title,
-:root[data-theme='christmas'] .menu h1 {
+:root[data-theme='christmas'] .result-title {
   font-family: var(--festive-font);
   font-weight: 700;
 }
@@ -1742,6 +1749,8 @@ button.provider.vk {
 }
 
 :root[data-theme='christmas'] .menu h1 {
+  font-family: 'Ruslan Display', sans-serif;
+  font-weight: 400;
   padding: 0;
   border: 0;
   font-size: clamp(76px, 9vw, 96px);
