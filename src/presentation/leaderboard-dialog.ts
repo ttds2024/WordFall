@@ -50,7 +50,8 @@ export function setupLeaderboard(
 
   form.append(heading, tabs, columns, status, list, ownPosition, close);
   dialog.append(form);
-  menuOptions.append(button);
+  const firstSecondaryTile = menuOptions.querySelector('#play-online, #play-daily');
+  menuOptions.insertBefore(button, firstSecondaryTile);
   document.querySelector('.menu-links')?.append(dialog);
 
   let selectedLanguage = language();
