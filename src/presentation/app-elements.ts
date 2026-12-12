@@ -1,4 +1,4 @@
-function element<T extends HTMLElement>(selector: string): T {
+function element<T extends HTMLElement | SVGElement>(selector: string): T {
   const el = document.querySelector<T>(selector);
   if (!el) throw new Error(`Missing ${selector}`);
   return el;
@@ -10,6 +10,8 @@ export function getAppElements() {
     vsAvatar: element('#vs-avatar'),
     vsAvatarImage: element<HTMLImageElement>('#vs-avatar-image'),
     vsAvatarInitial: element<HTMLElement>('#vs-avatar-initial'),
+    vsRivalAvatarImage: element<HTMLImageElement>('#vs-rival-avatar-image'),
+    vsBotIcon: element<SVGElement>('#vs-bot-icon'),
     vsYouScore: element('#vs-you-score'),
     vsBotScore: element('#vs-bot-score'),
     vsBotLabel: element('#vs-bot-label'),
