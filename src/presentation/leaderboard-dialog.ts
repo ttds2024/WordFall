@@ -13,15 +13,8 @@ export function setupLeaderboard(
   accessToken: () => string | undefined,
   identityReady: () => Promise<void>,
 ): { render(): void } {
-  const menuOptions = document.querySelector<HTMLElement>('.menu-options');
-  if (!menuOptions) return { render() {} };
-
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.id = 'menu-leaderboard';
-  button.className = 'menu-tile leaderboard-tile';
-  button.innerHTML =
-    '<svg class="menu-tile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4a4 4 0 0 1-8 0V4ZM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v4m-4 4h8m-7-4h6v4H9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b></b>';
+  const button = document.querySelector<HTMLButtonElement>('#menu-leaderboard');
+  if (!button) return { render() {} };
 
   const dialog = document.createElement('dialog');
   dialog.className = 'online leaderboard';
@@ -50,8 +43,6 @@ export function setupLeaderboard(
 
   form.append(heading, tabs, columns, status, list, ownPosition, close);
   dialog.append(form);
-  const firstSecondaryTile = menuOptions.querySelector('#play-online, #play-daily');
-  menuOptions.insertBefore(button, firstSecondaryTile);
   document.querySelector('.menu-links')?.append(dialog);
 
   let selectedLanguage = language();
