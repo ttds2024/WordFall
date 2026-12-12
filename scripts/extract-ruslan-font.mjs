@@ -34,7 +34,7 @@ for (let index = 0; index < entryCount; index++) {
   const localHeaderOffset = zip.readUInt32LE(entryOffset + 42);
   const name = zip.toString('utf8', entryOffset + 46, entryOffset + 46 + nameLength);
 
-  if (/\\.(ttf|otf)$/i.test(name)) {
+  if (/\.(ttf|otf)$/i.test(name)) {
     const localNameLength = zip.readUInt16LE(localHeaderOffset + 26);
     const localExtraLength = zip.readUInt16LE(localHeaderOffset + 28);
     const dataOffset = localHeaderOffset + 30 + localNameLength + localExtraLength;
