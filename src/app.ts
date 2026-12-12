@@ -704,8 +704,8 @@ export function startApp(
   });
   ui.menuClose.addEventListener('click', resumeRound);
   ui.playTimed.addEventListener('click', () => startRound('solo'));
-  // Daily Challenge and its ranking are temporarily hidden while the MVP is being completed.
-  ui.playDaily.hidden = true;
+  ui.playDaily.hidden = false;
+  ui.playDaily.addEventListener('click', () => void startDailyChallenge());
   ui.playBot.addEventListener('click', () => startRound('bot'));
   ui.playOnline.hidden = !online.available;
   ui.playOnline.addEventListener('click', openOnline);
