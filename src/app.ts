@@ -1,6 +1,7 @@
 import { setupAuth } from './auth/ui';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
 import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
+import { fetchLeaderboard } from './net/leaderboard';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
 import { OnlineLobbyController } from './application/online-lobby-controller';
@@ -98,6 +99,37 @@ export function startApp(
   const sounds = new Sounds();
   sounds.enabled = settings.sound;
   const auth = setupAuth(() => settings.lang, vkPlayerName);
+  const menuPlayerAvatar = document.querySelector<HTMLImageElement>('#menu-player-avatar')!;
+  const menuPlayerInitial = document.querySelector<HTMLElement>('#menu-player-initial')!;
+  const menuPlayerName = document.querySelector<HTMLElement>('#menu-player-name')!;
+  const menuPlayerRating = document.querySelector<HTMLElement>('#menu-player-rating')!;
+
+  async function refreshMenuPlayer(): Promise<void> {
+    await auth.ready();
+    const name = vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player');
+    menuPlayerName.textContent = name;
+    menuPlayerInitial.textContent = name.trim().charAt(0).toUpperCase() || '?';
+    const avatar = vkPlayerAvatar();
+    menuPlayerAvatar.onerror = () => {
+      menuPlayerAvatar.hidden = true;
+      menuPlayerInitial.hidden = false;
+    };
+    menuPlayerAvatar.hidden = !avatar;
+    menuPlayerInitial.hidden = Boolean(avatar);
+    if (avatar) menuPlayerAvatar.src = avatar;
+    else menuPlayerAvatar.removeAttribute('src');
+
+    menuPlayerRating.textContent = '—';
+    try {
+      const leaderboard = await fetchLeaderboard(settings.lang, auth.accessToken());
+      const player = leaderboard.player ?? leaderboard.entries.find((entry) => entry.isYou);
+      if (player) menuPlayerRating.textContent = String(player.rating);
+    } catch {
+      // The profile remains available when the rating service is offline or not configured.
+    }
+  }
+
+  void refreshMenuPlayer();
   const leaderboard = setupLeaderboard(
     () => settings.lang,
     auth.accessToken,
