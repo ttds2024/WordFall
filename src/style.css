@@ -778,7 +778,7 @@ dialog .primary {
   padding: 0;
   border: 0;
   border-bottom: 0;
-  font-size: clamp(64px, 9vw, 92px);
+  font-size: clamp(128px, 18vw, 184px);
   font-weight: 900;
   transform: translateY(-28px);
   letter-spacing: 0.02em;
@@ -1723,7 +1723,7 @@ button.provider.vk {
 :root[data-theme='christmas'] .menu h1 {
   padding: 0;
   border: 0;
-  font-size: clamp(76px, 9vw, 96px);
+  font-size: clamp(152px, 18vw, 192px);
   transform: translateY(-28px);
   color: var(--yellow);
 }
