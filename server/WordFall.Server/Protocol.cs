@@ -11,6 +11,7 @@ public sealed record ClientMessage(
     string? Type,
     string? Lang = null,
     string? Name = null,
+    string? Avatar = null,
     string? Code = null,
     int?[]? Tiles = null,
     int? Tile = null,
@@ -26,7 +27,7 @@ public sealed record WaitingMessage() : ServerMessage("waiting");
 
 public sealed record RoomMessage(string Code) : ServerMessage("room");
 
-public sealed record StartMessage(uint Seed, string Lang, int DurationMs, string Opponent, int Stars)
+public sealed record StartMessage(uint Seed, string Lang, int DurationMs, string Opponent, string? OpponentAvatar, int Stars)
     : ServerMessage("start");
 
 public sealed record PickMessage(int[] Tiles) : ServerMessage("pick");
