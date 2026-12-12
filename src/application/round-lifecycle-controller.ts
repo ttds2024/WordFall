@@ -94,6 +94,7 @@ export class RoundLifecycleController {
     o.bot.stop();
     o.clearWord();
     o.hideMenuClose();
+    o.setMenu(true, false);
   }
 
   end(title?: string): void {
