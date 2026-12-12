@@ -703,7 +703,6 @@ export function startApp(
     }
   });
   ui.menuClose.addEventListener('click', resumeRound);
-  ui.playTimed.addEventListener('click', () => startRound('solo'));
   ui.playDaily.hidden = false;
   ui.playDaily.addEventListener('click', () => void startDailyChallenge());
   ui.playBot.addEventListener('click', () => startRound('bot'));
