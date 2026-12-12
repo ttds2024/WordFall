@@ -406,10 +406,6 @@ export function startApp(
     hud.renderShields(shields, settings.lang);
   }
 
-  function pauseRound(): void {
-    roundLifecycle.pause();
-  }
-
   function resumeRound(): void {
     roundLifecycle.resume();
   }
@@ -709,7 +705,7 @@ export function startApp(
     updateSoundButton();
     sounds.play('clicked');
   });
-  ui.menuButton.addEventListener('click', pauseRound);
+  ui.menuButton.addEventListener('click', dropRound);
   ui.jokerButton.addEventListener('click', useJoker);
   ui.scannerButton.addEventListener('click', () => {
     const kind = roundController.round?.kind;
