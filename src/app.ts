@@ -701,6 +701,7 @@ export function startApp(
   });
 
   ui.menuSettings.addEventListener('click', settingsDialog.open);
+  ui.settingsClose.addEventListener('click', () => ui.dialog.close('cancel'));
   ui.soundButton.addEventListener('click', () => {
     settings.sound = !settings.sound;
     sounds.enabled = settings.sound;
