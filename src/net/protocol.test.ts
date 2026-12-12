@@ -15,6 +15,8 @@ describe('parseServerMessage', () => {
         '{"type":"start","seed":42,"lang":"en","durationMs":60000,"opponent":"Alex","stars":5}',
       ),
     ).toMatchObject({ type: 'start' });
+    expect(parseServerMessage('{"type":"start","seed":42,"lang":"ru","durationMs":60000,"opponent":"VK Player","opponentAvatar":"https://sun9.userapi.com/avatar.jpg","stars":5}')).toMatchObject({ opponentAvatar: 'https://sun9.userapi.com/avatar.jpg' });
+    expect(parseServerMessage('{"type":"start","seed":42,"lang":"ru","durationMs":60000,"opponent":"VK Player","opponentAvatar":"http://evil.example/avatar.jpg","stars":5}')).toBeUndefined();
     expect(
       parseServerMessage(
         '{"type":"start","seed":-1,"lang":"xx","durationMs":0,"opponent":{},"stars":6}',
