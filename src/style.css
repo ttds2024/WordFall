@@ -1785,3 +1785,21 @@ button:active:not(:disabled) {
   width: 20px;
   height: 20px;
 }
+
+
+/* Keep the sound and exit controls together at the right edge of the bottom dock. */
+.powerup-dock {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding-inline: 12px max(12px, env(safe-area-inset-right));
+}
+
+.sound-slot {
+  margin-left: auto;
+}
+
+.menu-slot {
+  margin-left: 8px;
+}
