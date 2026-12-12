@@ -653,7 +653,7 @@ function drawBauble(ctx: CanvasRenderingContext2D, tile: Tile, r: number, lang: 
   ctx.fill();
 
   ctx.fillStyle = look.ink;
-  ctx.font = `900 ${Math.round(r * 0.95)}px Nunito, system-ui, sans-serif`;
+  ctx.font = `400 ${Math.round(r * 0.95)}px 'Russo One', sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(tile.letter, 0, cy + r * 0.06);

@@ -1,3 +1,19 @@
+@font-face {
+  font-family: 'Golos Text';
+  src: url('./fonts/GolosText-VariableFont_wght.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Russo One';
+  src: url('./fonts/RussoOne-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 /*
  * Duolingo-inspired look, dark: a deep blue-grey background, a bold rounded font (Nunito), flat
  * bright colours, and chunky buttons with a solid bottom edge that presses down when tapped.
@@ -52,7 +68,7 @@ body {
   margin: 0;
   height: 100%;
   color: var(--fg);
-  font-family: Nunito, ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  font-family: 'Golos Text', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
   font-weight: 700;
   overscroll-behavior: none;
   touch-action: manipulation;
@@ -426,8 +442,9 @@ button:disabled {
 }
 
 .score-float-word {
+  font-family: 'Russo One', sans-serif;
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 400;
   letter-spacing: 0.08em;
   color: var(--green);
 }
@@ -513,8 +530,9 @@ button:disabled {
 .word {
   min-width: 0;
   min-height: 38px;
+  font-family: 'Russo One', sans-serif;
   font-size: 30px;
-  font-weight: 900;
+  font-weight: 400;
   letter-spacing: 0.1em;
   color: var(--fg);
   overflow: hidden;
@@ -778,8 +796,9 @@ dialog .primary {
   padding: 0;
   border: 0;
   border-bottom: 0;
+  font-family: 'Russo One', sans-serif;
   font-size: clamp(64px, 9vw, 92px);
-  font-weight: 900;
+  font-weight: 400;
   transform: translateY(-28px);
   letter-spacing: 0.02em;
   color: var(--green);
@@ -1505,7 +1524,8 @@ button.provider.vk {
   font-family: system-ui, sans-serif;
 }
 
-:root[data-theme='8bit'] .word {
+ :root[data-theme='8bit'] .word {
+  font-family: var(--pixel-font);
   min-height: 28px;
   font-size: 20px;
   letter-spacing: 0.15em;
@@ -1532,7 +1552,8 @@ button.provider.vk {
   font-size: 18px;
 }
 
-:root[data-theme='8bit'] .score-float-word {
+ :root[data-theme='8bit'] .score-float-word {
+  font-family: var(--pixel-font);
   font-size: 12px;
 }
 
