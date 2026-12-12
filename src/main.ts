@@ -16,12 +16,16 @@ document.documentElement.dataset.device = isMobile(
   ? 'mobile'
   : 'desktop';
 
-// VK Bridge is available in VK Games on desktop, Android and iOS. Outside VK it
-// fails quickly and the game continues with the normal browser sign-in flow.
+// Start the game immediately. VK Bridge may take longer than the initial page
+// load on mobile; keep the profile in a closure so matchmaking can use it once ready.
+let vkProfile: Awaited<ReturnType<typeof initializeVkBridge>>;
+startApp(
+  detectLanguage(navigator.languages),
+  () => vkProfile?.name,
+  () => vkProfile?.avatar,
+);
+
+// Outside VK, Bridge rejects quickly and the game continues with normal sign-in.
 void initializeVkBridge().then((profile) => {
-  startApp(
-    detectLanguage(navigator.languages),
-    () => profile?.name,
-    () => profile?.avatar,
-  );
+  vkProfile = profile;
 });
