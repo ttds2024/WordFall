@@ -409,6 +409,9 @@ export function setupGameHudLayout(): void {
       cursor: pointer;
     }
     .powerup-slot .menu-button svg { width: clamp(24px, 2.2vw, 34px); height: clamp(24px, 2.2vw, 34px); }
+    .powerup-slot .sound-button { color: var(--green); }
+    .powerup-slot .sound-button[data-enabled='false'] { color: var(--muted); }
+    .powerup-slot .sound-button svg { width: clamp(24px, 2.2vw, 34px); height: clamp(24px, 2.2vw, 34px); }
     .powerup-slot .joker-button {
       display: flex;
       align-items: center;
@@ -639,6 +642,7 @@ export function setupGameHudLayout(): void {
         height: clamp(30px, 8vw, 36px);
       }
       .powerup-slot .menu-button svg,
+      .powerup-slot .sound-button svg,
       .powerup-slot .scanner-button svg { width: clamp(19px, 5vw, 24px); height: clamp(19px, 5vw, 24px); }
       .powerup-slot .shield-icon { width: clamp(17px, 4.5vw, 21px); height: clamp(17px, 4.5vw, 21px); }
       .powerup-slot .shield-counter { padding: 0; }
