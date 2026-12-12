@@ -19,6 +19,7 @@ public sealed class PlayerSession(
         new BoundedChannelOptions(MaxQueued) { SingleReader = true, FullMode = BoundedChannelFullMode.DropWrite });
 
     public string Name { get; set; } = "";
+    public string? Avatar { get; set; }
     public string PlayerId { get; private set; } = "";
     public string Provider { get; private set; } = "";
 
