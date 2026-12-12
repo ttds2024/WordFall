@@ -2,7 +2,7 @@ import './style.css';
 import './online-language.css';
 import { startApp } from './app';
 import { detectLanguage } from './i18n';
-import { detectPlatform, isMobile } from './platform';
+import { detectPlatform } from './platform';
 import { initializeVkBridge } from './vk-bridge';
 
 const platform = detectPlatform();
