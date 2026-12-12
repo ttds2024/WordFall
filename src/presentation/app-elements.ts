@@ -1,4 +1,4 @@
-function element<T extends HTMLElement>(selector: string): T {
+function element<T extends HTMLElement | SVGElement>(selector: string): T {
   const el = document.querySelector<T>(selector);
   if (!el) throw new Error(`Missing ${selector}`);
   return el;
