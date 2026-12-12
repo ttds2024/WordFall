@@ -13,8 +13,8 @@ export function setupLeaderboard(
   accessToken: () => string | undefined,
   identityReady: () => Promise<void>,
 ): { render(): void } {
-  const button = document.querySelector<HTMLButtonElement>('#menu-leaderboard');
-  if (!button) return { render() {} };
+  const menuButton = document.querySelector<HTMLButtonElement>('#menu-leaderboard');
+  if (!menuButton) return { render() {} };
 
   const dialog = document.createElement('dialog');
   dialog.className = 'online leaderboard';
@@ -77,7 +77,7 @@ export function setupLeaderboard(
   }
 
   function render(): void {
-    const label = button.querySelector('b');
+    const label = menuButton.querySelector('b');
     if (label) label.textContent = t(language(), 'leaderboard');
     heading.textContent = t(language(), 'leaderboard');
     columns.replaceChildren();
@@ -161,7 +161,7 @@ export function setupLeaderboard(
     }
   }
 
-  button.addEventListener('click', () => {
+  menuButton.addEventListener('click', () => {
     selectedLanguage = language();
     renderTabs();
     dialog.showModal();
