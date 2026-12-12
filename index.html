@@ -138,6 +138,16 @@
             <b id="shield-count">5</b>
           </span>
         </div>
+        <div id="sound-slot" class="powerup-slot sound-slot">
+          <small class="powerup-label" data-en="SOUND" data-ru="ЗВУК">SOUND</small>
+          <button id="sound-button" class="icon-button sound-button" type="button" aria-label="Turn sound off" aria-pressed="true" title="Sound">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+              <g id="sound-on-icon"><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></g>
+              <g id="sound-off-icon" hidden><path d="m16 9 5 6m0-6-5 6" /></g>
+            </svg>
+          </button>
+        </div>
         <div id="menu-slot" class="powerup-slot menu-slot">
           <small class="powerup-label" data-en="MENU" data-ru="МЕНЮ">MENU</small>
           <button
@@ -215,8 +225,11 @@
           <button id="menu-settings" type="button" data-i18n="settings"></button>
         </div>
       </section>
-      <dialog id="settings">
+      <dialog id="settings" class="settings-dialog">
         <form method="dialog">
+          <button id="settings-close" class="icon-button settings-close" type="button" aria-label="Close settings" title="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
           <h2 data-i18n="settings"></h2>
           <div class="field">
             <label class="field-label" for="lang-select" data-i18n="language"></label>
@@ -225,17 +238,6 @@
               <option id="lang-ru" value="ru">Русский</option>
             </select>
           </div>
-          <fieldset>
-            <legend data-i18n="sound"></legend>
-            <label>
-              <input type="radio" name="sound" value="on" />
-              <span><b data-i18n="soundOn"></b></span>
-            </label>
-            <label>
-              <input type="radio" name="sound" value="off" />
-              <span><b data-i18n="soundOff"></b></span>
-            </label>
-          </fieldset>
           <fieldset>
             <legend data-i18n="theme"></legend>
             <label>

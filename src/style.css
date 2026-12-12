@@ -1758,3 +1758,30 @@ button.provider.vk {
 button:active:not(:disabled) {
   transform: none;
 }
+
+
+/* Settings close control sits in the dialog's top-right corner. */
+.settings-dialog {
+  position: relative;
+  padding-top: 30px;
+}
+.settings-dialog h2 {
+  padding-right: 42px;
+}
+.settings-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 11px;
+  color: var(--fg);
+}
+.settings-close svg {
+  width: 20px;
+  height: 20px;
+}

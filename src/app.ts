@@ -98,6 +98,7 @@ export function startApp(
   const tracker = new WordTracker<WordItem>(undefined);
   const sounds = new Sounds();
   sounds.enabled = settings.sound;
+  updateSoundButton();
   const auth = setupAuth(() => settings.lang, vkPlayerName);
   const menuPlayerAvatar = document.querySelector<HTMLImageElement>('#menu-player-avatar')!;
   const menuPlayerInitial = document.querySelector<HTMLElement>('#menu-player-initial')!;
@@ -688,7 +689,6 @@ export function startApp(
   const settingsDialog = new SettingsDialogController({
     dialog: ui.dialog,
     settings,
-    sounds,
     storage,
     applyTheme,
     onLanguageChange(lang) {
@@ -701,6 +701,14 @@ export function startApp(
   });
 
   ui.menuSettings.addEventListener('click', settingsDialog.open);
+  ui.settingsClose.addEventListener('click', () => ui.dialog.close('cancel'));
+  ui.soundButton.addEventListener('click', () => {
+    settings.sound = !settings.sound;
+    sounds.enabled = settings.sound;
+    saveSettings(settings, storage);
+    updateSoundButton();
+    sounds.play('clicked');
+  });
   ui.menuButton.addEventListener('click', pauseRound);
   ui.jokerButton.addEventListener('click', useJoker);
   ui.scannerButton.addEventListener('click', () => {
@@ -783,6 +791,15 @@ export function startApp(
     clearWord,
     useJoker,
   }).attach(window, document);
+
+  function updateSoundButton(): void {
+    ui.soundButton.setAttribute('aria-pressed', String(settings.sound));
+    ui.soundButton.setAttribute('aria-label', t(settings.lang, settings.sound ? 'soundOff' : 'soundOn'));
+    ui.soundButton.title = t(settings.lang, settings.sound ? 'soundOff' : 'soundOn');
+    ui.soundButton.dataset.enabled = String(settings.sound);
+    ui.soundButton.querySelector<SVGGElement>('#sound-on-icon')!.style.display = settings.sound ? '' : 'none';
+    ui.soundButton.querySelector<SVGGElement>('#sound-off-icon')!.style.display = settings.sound ? 'none' : '';
+  }
 
   /** Classic or 8-bit: the page's look (style.css) and the tiles' (the renderer). */
   function applyTheme(): void {
