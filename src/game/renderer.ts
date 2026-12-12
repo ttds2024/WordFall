@@ -95,7 +95,7 @@ function drawGreenImageTile(ctx: CanvasRenderingContext2D, tile: Tile, rotate = 
 
   if (rotate) ctx.rotate(-tile.body.angle);
   ctx.fillStyle = COLORS.letter;
-  ctx.font = `bold ${Math.round(r * 1.05)}px system-ui, sans-serif`;
+  ctx.font = `400 ${Math.round(r * 1.05)}px 'Russo One', sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(tile.letter, 0, r * GREEN_LETTER_DROP);
@@ -185,7 +185,7 @@ export function drawTiles(
 
     ctx.rotate(-tile.body.angle);
     ctx.fillStyle = COLORS.letter;
-    ctx.font = `bold ${Math.round(r * 1.05)}px system-ui, sans-serif`;
+    ctx.font = `400 ${Math.round(r * 1.05)}px 'Russo One', sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(tile.letter, 0, r * 0.14);
@@ -236,7 +236,7 @@ function drawGhost(ctx: CanvasRenderingContext2D, r: number, letter: string): vo
   }
   ctx.globalAlpha = 1;
   ctx.fillStyle = COLORS.letter;
-  ctx.font = `bold ${Math.round(r * 1.05)}px system-ui, sans-serif`;
+  ctx.font = `400 ${Math.round(r * 1.05)}px 'Russo One', sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(letter, 0, r * 0.14);
@@ -653,7 +653,7 @@ function drawBauble(ctx: CanvasRenderingContext2D, tile: Tile, r: number, lang: 
   ctx.fill();
 
   ctx.fillStyle = look.ink;
-  ctx.font = `900 ${Math.round(r * 0.95)}px Nunito, system-ui, sans-serif`;
+  ctx.font = `400 ${Math.round(r * 0.95)}px 'Russo One', sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(tile.letter, 0, cy + r * 0.06);
