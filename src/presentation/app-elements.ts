@@ -49,6 +49,7 @@ export function getAppElements() {
     status: element('#status'),
     toast: element('#toast'),
     dialog: element<HTMLDialogElement>('#settings'),
+    settingsClose: element<HTMLButtonElement>('#settings-close'),
     langRu: element<HTMLOptionElement>('#lang-ru'),
     resultDialog: {
       dialog: element<HTMLDialogElement>('#result'),
