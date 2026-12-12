@@ -797,8 +797,8 @@ export function startApp(
     ui.soundButton.setAttribute('aria-label', t(settings.lang, settings.sound ? 'soundOff' : 'soundOn'));
     ui.soundButton.title = t(settings.lang, settings.sound ? 'soundOff' : 'soundOn');
     ui.soundButton.dataset.enabled = String(settings.sound);
-    ui.soundButton.querySelector<SVGGElement>('#sound-on-icon')!.hidden = !settings.sound;
-    ui.soundButton.querySelector<SVGGElement>('#sound-off-icon')!.hidden = settings.sound;
+    ui.soundButton.querySelector<SVGGElement>('#sound-on-icon')!.style.display = settings.sound ? '' : 'none';
+    ui.soundButton.querySelector<SVGGElement>('#sound-off-icon')!.style.display = settings.sound ? 'none' : '';
   }
 
   /** Classic or 8-bit: the page's look (style.css) and the tiles' (the renderer). */
