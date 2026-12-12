@@ -1,0 +1,132 @@
+import http from 'k6/http';
+import ws from 'k6/ws';
+import { check, sleep } from 'k6';
+import { Counter, Rate, Trend } from 'k6/metrics';
+
+const BASE_URL = (__ENV.BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
+const WS_URL = __ENV.WS_URL || BASE_URL.replace(/^http/, 'ws') + '/ws';
+const VUS = Number(__ENV.VUS || 20);
+const SESSION_SECONDS = Number(__ENV.SESSION_SECONDS || 30);
+const PICK_INTERVAL_MS = Number(__ENV.PICK_INTERVAL_MS || 1000);
+
+const started = new Rate('matches_started');
+const connectionErrors = new Counter('websocket_connection_errors');
+const startLatency = new Trend('match_start_latency', true);
+const pickRelayLatency = new Trend('pick_relay_latency', true);
+const rejectedClaimRoundTrip = new Trend('rejected_claim_round_trip', true);
+const receivedMessages = new Counter('websocket_messages_received');
+const rejectedClaims = new Counter('invalid_word_claims_rejected');
+
+export const options = {
+  scenarios: {
+    pvp_load: {
+      executor: 'per-vu-iterations',
+      vus: Math.max(2, VUS + (VUS % 2)),
+      iterations: 1,
+      maxDuration: `${SESSION_SECONDS + 90}s`,
+    },
+  },
+  thresholds: {
+    websocket_connection_errors: ['count==0'],
+    matches_started: ['rate>0.95'],
+    match_start_latency: ['p(95)<15000'],
+    pick_relay_latency: ['p(95)<500'],
+    rejected_claim_round_trip: ['p(95)<500'],
+    invalid_word_claims_rejected: ['count>0'],
+    checks: ['rate>0.95'],
+  },
+};
+
+export default function () {
+  const connectedAt = Date.now();
+  let lastClaimSentAt = 0;
+  let pickTimer;
+  let claimTimer;
+  let matched = false;
+  let receivedStart = false;
+  let claimId = 0;
+
+  const response = ws.connect(WS_URL, {
+    headers: { Origin: __ENV.ORIGIN || 'https://ttds2024.github.io' },
+    tags: { endpoint: 'pvp-websocket' },
+  }, (socket) => {
+    socket.on('open', () => {
+      socket.send(JSON.stringify({
+        type: 'quick',
+        lang: __ENV.LANG || 'en',
+        name: `load-${__VU}-${__ITER}`,
+        playerId: `00000000-0000-4000-8000-${String(__VU).padStart(12, '0')}`,
+      }));
+    });
+
+    socket.on('message', (raw) => {
+      receivedMessages.add(1);
+      let message;
+      try {
+        message = JSON.parse(raw);
+      } catch {
+        connectionErrors.add(1);
+        return;
+      }
+
+      if (message.type === 'start' && !receivedStart) {
+        receivedStart = true;
+        matched = true;
+        started.add(true);
+        startLatency.add(Date.now() - connectedAt);
+        pickTimer = socket.setInterval(() => {
+          const sentAtToken = Date.now() % 2000000000;
+          socket.send(JSON.stringify({ type: 'pick', tiles: [sentAtToken] }));
+        }, PICK_INTERVAL_MS);
+        // Deliberately invalid tile IDs exercise the authoritative rejection path without
+        // changing scores, consuming tiles, or touching persistent ratings.
+        claimTimer = socket.setInterval(() => {
+          lastClaimSentAt = Date.now();
+          claimId += 1;
+          socket.send(JSON.stringify({
+            type: 'word',
+            id: claimId,
+            tiles: [999999, 999998, 999997],
+            word: 'zzz',
+          }));
+        }, 5000);
+      } else if (message.type === 'pick' && message.tiles && message.tiles.length > 0) {
+        const elapsed = (Date.now() % 2000000000 - message.tiles[0] + 2000000000) % 2000000000;
+        pickRelayLatency.add(elapsed);
+      } else if (message.type === 'rejected' && lastClaimSentAt > 0) {
+        rejectedClaims.add(1);
+        rejectedClaimRoundTrip.add(Date.now() - lastClaimSentAt);
+        lastClaimSentAt = 0;
+      } else if (message.type === 'error') {
+        connectionErrors.add(1);
+      }
+    });
+
+    socket.on('error', () => connectionErrors.add(1));
+    socket.setTimeout(() => {
+      if (pickTimer) socket.clearInterval(pickTimer);
+      if (claimTimer) socket.clearInterval(claimTimer);
+      socket.close();
+    }, SESSION_SECONDS * 1000);
+  });
+
+  check(response, {
+    'WebSocket upgrade returns 101': (r) => r && r.status === 101,
+  });
+  check(matched, {
+    'player was paired into a match': () => matched,
+  });
+  if (!matched) started.add(false);
+  sleep(0.1);
+}
+
+export function teardown() {
+  // Disconnecting either player ends the match; allow the lobby cleanup callback to run.
+  sleep(2);
+  const response = http.get(`${BASE_URL}/healthz`, { tags: { endpoint: 'healthz-teardown' } });
+  if (response.status === 200) {
+    check(response.json(), {
+      'all load-test matches were cleaned up': (value) => value.matches === 0,
+    });
+  }
+}
