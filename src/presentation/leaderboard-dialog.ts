@@ -14,7 +14,7 @@ export function setupLeaderboard(
   identityReady: () => Promise<void>,
 ): { render(): void } {
   const menuOptions = document.querySelector<HTMLElement>('.menu-options');
-  if (!menuOptions || !serverUrl()) return { render() {} };
+  if (!menuOptions) return { render() {} };
 
   const button = document.createElement('button');
   button.type = 'button';
@@ -111,6 +111,10 @@ export function setupLeaderboard(
     status.textContent = t(language(), 'loading');
 
     try {
+      if (!serverUrl()) {
+        status.textContent = t(language(), 'leaderboardUnavailable');
+        return;
+      }
       await identityReady();
       const result = await fetchLeaderboard(requestedLanguage, accessToken());
       if (version !== requestVersion) return;

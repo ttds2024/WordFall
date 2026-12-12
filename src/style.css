@@ -1182,12 +1182,6 @@ dialog .primary {
   display: none;
 }
 
-.menu-options #play-timed {
-  background: var(--green);
-  border-color: var(--green);
-  color: var(--bg);
-}
-
 .menu-options #menu-leaderboard {
   background: var(--blue);
   border-color: var(--blue);

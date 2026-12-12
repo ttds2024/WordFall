@@ -24,7 +24,6 @@ export function getAppElements() {
     vsRing: element('#vs-ring'),
     vsRingFill: element('#vs-ring-fill'),
     vsSeconds: element('#vs-seconds'),
-    playTimed: element<HTMLButtonElement>('#play-timed'),
     playOnline: element<HTMLButtonElement>('#play-online'),
     online: element<HTMLDialogElement>('#online'),
     onlineChoose: element('#online-choose'),
