@@ -4,7 +4,7 @@ import {
   type AuthConfig, type Profile,
 } from './auth';
 import {
-  loadProfile, loadSession, savePending, saveProfile, saveSession, takePending,
+  loadProfile, loadSession, saveProfile, saveSession, takePending,
   type AccountSession, type AuthStorage,
 } from './store';
 import { serverUrl } from '../net/match';
