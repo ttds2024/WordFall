@@ -23,9 +23,7 @@ export async function initializeVkBridge(): Promise<VkPlayerProfile | undefined>
     }
   };
 
-  // Do not let an unsupported Bridge host delay the standalone web client.
-  return Promise.race([
-    initialize(),
-    new Promise<undefined>((resolve) => window.setTimeout(() => resolve(undefined), 1200)),
-  ]);
+  // The caller starts the game independently; do not discard a valid profile
+  // merely because VK Bridge takes longer than a fixed startup timeout.
+  return initialize();
 }
