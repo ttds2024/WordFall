@@ -396,6 +396,9 @@ export function setupGameHudLayout(): void {
       padding: 4px;
       border-radius: 11px;
     }
+    .powerup-slot.menu-slot .powerup-label { display: block; color: var(--red); }
+    .powerup-slot .exit-game-button { color: var(--red); }
+    .powerup-slot .exit-game-button:hover { color: #ff7777; }
     .powerup-slot .menu-button {
       display: flex;
       align-items: center;
