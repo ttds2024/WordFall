@@ -33,9 +33,10 @@ public sealed class Lobby(
 
     public void Handle(IPlayer player, ClientMessage message)
     {
-        player.Avatar = string.Equals(player.Provider, "vk", StringComparison.Ordinal)
-            ? CleanVkAvatar(message.Avatar)
-            : null;
+        if (message.Type is "quick" or "create" or "join")
+            player.Avatar = string.Equals(player.Provider, "vk", StringComparison.Ordinal)
+                ? CleanVkAvatar(message.Avatar)
+                : null;
         Match? match;
         lock (gate) matches.TryGetValue(player, out match);
         if (match is not null)
