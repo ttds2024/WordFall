@@ -309,19 +309,32 @@ export function startApp(
     setMode(kind, opponentName) {
       document.getElementById('app')!.dataset.mode = kind;
       ui.vsBotLabel.textContent = versusPlayer(kind) ? opponentName : t(settings.lang, 'bot');
-      ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
-      const avatar = kind === 'pvp' ? onlineRivalAvatar : undefined;
+      const isPvp = kind === 'pvp';
+      const playerAvatar = vkPlayerAvatar();
+      const opponentAvatar = isPvp ? onlineRivalAvatar : undefined;
+
       ui.vsAvatarImage.onerror = () => {
         ui.vsAvatarImage.hidden = true;
         ui.vsAvatarInitial.hidden = false;
       };
-      ui.vsAvatarImage.hidden = !avatar;
-      if (avatar) ui.vsAvatarImage.src = avatar;
+      ui.vsAvatarImage.hidden = !playerAvatar;
+      if (playerAvatar) ui.vsAvatarImage.src = playerAvatar;
       else ui.vsAvatarImage.removeAttribute('src');
-      ui.vsAvatarInitial.hidden = Boolean(avatar);
+      ui.vsAvatarInitial.hidden = Boolean(playerAvatar);
       ui.vsAvatarInitial.textContent = (vkPlayerName() ?? auth.name() ?? t(settings.lang, 'you'))
         .charAt(0)
         .toUpperCase();
+
+      ui.vsRivalAvatarImage.onerror = () => {
+        ui.vsRivalAvatarImage.hidden = true;
+        ui.vsRivalInitial.hidden = false;
+      };
+      ui.vsRivalAvatarImage.hidden = !opponentAvatar;
+      if (opponentAvatar) ui.vsRivalAvatarImage.src = opponentAvatar;
+      else ui.vsRivalAvatarImage.removeAttribute('src');
+      ui.vsRivalInitial.hidden = Boolean(opponentAvatar);
+      ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
+      ui.vsBotIcon.hidden = isPvp;
       sentPicks = '';
       opponentPickSeqs = [];
     },
