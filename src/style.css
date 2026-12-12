@@ -1136,17 +1136,11 @@ dialog .primary {
   opacity: 0.85;
 }
 
-/* The second choice in blue, so the two modes read as a pair. */
-#play-bot {
+/* Play vs AI is the blue square tile alongside the other game modes. */
+.menu-options #play-bot {
   background: var(--blue);
   border-color: var(--blue);
-  box-shadow: 0 var(--edge) 0 var(--blue-edge);
   color: var(--bg);
-}
-
-#play-bot b {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .menu-options [hidden] {
