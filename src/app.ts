@@ -334,7 +334,7 @@ export function startApp(
       else ui.vsRivalAvatarImage.removeAttribute('src');
       ui.vsRivalInitial.hidden = Boolean(opponentAvatar);
       ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
-      ui.vsBotIcon.hidden = isPvp;
+      ui.vsBotIcon.style.display = isPvp ? 'none' : '';
       sentPicks = '';
       opponentPickSeqs = [];
     },
