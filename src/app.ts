@@ -709,7 +709,7 @@ export function startApp(
     updateSoundButton();
     sounds.play('clicked');
   });
-  ui.menuButton.addEventListener('click', pauseRound);
+  ui.menuButton.addEventListener('click', dropRound);
   ui.jokerButton.addEventListener('click', useJoker);
   ui.scannerButton.addEventListener('click', () => {
     const kind = roundController.round?.kind;
