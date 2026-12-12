@@ -1087,8 +1087,8 @@ dialog .primary {
 }
 
 .menu-options #play-online {
-  background: var(--orange);
-  border-color: var(--orange);
+  background: #ff8a24;
+  border-color: #ff8a24;
   color: var(--bg);
 }
 
