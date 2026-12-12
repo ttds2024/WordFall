@@ -1,15 +1,14 @@
 import { t, type Language } from '../i18n';
 import {
-  cleanUrl, enabledProviders, finishLogin, readRedirect, redirectUri, startLogin,
-  type AuthConfig, type Profile, type Provider,
+  cleanUrl, finishLogin, readRedirect, redirectUri,
+  type AuthConfig, type Profile,
 } from './auth';
 import {
-  loadProfile, loadSession, savePending, saveProfile, saveSession, takePending,
+  loadProfile, loadSession, saveProfile, saveSession, takePending,
   type AccountSession, type AuthStorage,
 } from './store';
 import { serverUrl } from '../net/match';
 
-const PROVIDER_NAMES: Record<Provider, string> = { yandex: 'Yandex ID', vk: 'VK ID' };
 const CONFIG: AuthConfig = {
   yandexClientId: import.meta.env.VITE_YANDEX_CLIENT_ID || undefined,
   vkAppId: import.meta.env.VITE_VK_APP_ID || undefined,
@@ -17,12 +16,6 @@ const CONFIG: AuthConfig = {
 
 function storageOf(get: () => Storage): Storage | undefined {
   try { return get(); } catch { return undefined; }
-}
-
-function element<T extends HTMLElement>(selector: string): T {
-  const el = document.querySelector<T>(selector);
-  if (!el) throw new Error(`Missing ${selector}`);
-  return el;
 }
 
 function endpoint(path: string): URL {
@@ -53,7 +46,7 @@ async function postSession(url: URL, body: Record<string, string>): Promise<Acco
   return result;
 }
 
-async function createProviderSession(provider: Provider, accessToken: string): Promise<AccountSession> {
+async function createProviderSession(provider: Profile['provider'], accessToken: string): Promise<AccountSession> {
   return postSession(endpoint(provider === 'vk' ? '/auth/v2/vk' : '/auth/v2/yandex'), { accessToken });
 }
 
@@ -76,59 +69,23 @@ function accessTokenIsFresh(session: AccountSession): boolean {
   return Number.isFinite(expires) && expires > Date.now() + 60_000;
 }
 
-/** Sign-in UI and server-issued JWT lifecycle for online play. */
+/** Maintains provider/guest identity and server-issued JWTs without a separate menu panel. */
 export function setupAuth(
   language: () => Language,
   vkPlayerName: () => string | undefined = () => undefined,
 ): {
-  render(): void;
   name(): string | undefined;
   playerId(): string | undefined;
   sessionToken(): string | undefined;
   accessToken(): string | undefined;
   ready(): Promise<void>;
 } {
-  const providers = enabledProviders(CONFIG);
   const storage: AuthStorage = {
     local: storageOf(() => window.localStorage),
     session: storageOf(() => window.sessionStorage),
   };
-  const ui = {
-    account: element('#account'), signedOut: element('#signed-out'), signedIn: element('#signed-in'),
-    avatar: element<HTMLImageElement>('#profile-avatar'), name: element('#profile-name'),
-    via: element('#profile-via'), signOut: element<HTMLButtonElement>('#sign-out'),
-    error: element('#auth-error'),
-    buttons: {
-      yandex: element<HTMLButtonElement>('#sign-in-yandex'),
-      vk: element<HTMLButtonElement>('#sign-in-vk'),
-    } satisfies Record<Provider, HTMLButtonElement>,
-  };
-
   let profile: Profile | undefined = loadProfile(storage);
   let session: AccountSession | undefined = loadSession(storage);
-  let busy = false;
-  let failed = false;
-  let readyPromise: Promise<void> = Promise.resolve();
-
-  function render(): void {
-    const lang = language();
-    ui.account.hidden = providers.length === 0 && !profile;
-    ui.signedOut.hidden = Boolean(profile);
-    ui.signedIn.hidden = !profile;
-    for (const provider of ['yandex', 'vk'] as const) {
-      ui.buttons[provider].hidden = !providers.includes(provider);
-      ui.buttons[provider].disabled = busy;
-    }
-    ui.error.textContent = busy ? t(lang, 'signingIn') : failed ? t(lang, 'signInFailed') : '';
-    ui.error.hidden = !busy && !failed;
-    if (profile) {
-      ui.name.textContent = profile.name;
-      ui.via.textContent = PROVIDER_NAMES[profile.provider];
-      ui.avatar.hidden = !profile.avatar;
-      if (profile.avatar) ui.avatar.src = profile.avatar;
-      else ui.avatar.removeAttribute('src');
-    }
-  }
 
   async function ensureIdentitySession(): Promise<void> {
     if (!serverUrl()) return;
@@ -167,25 +124,14 @@ export function setupAuth(
     saveSession(storage, session);
   }
 
-  async function signIn(provider: Provider): Promise<void> {
-    busy = true;
-    failed = false;
-    render();
-    const { url, pending } = await startLogin(provider, CONFIG, redirectUri(location));
-    savePending(storage, pending);
-    location.assign(url);
-  }
-
   async function finishRedirect(): Promise<void> {
     const url = new URL(location.href);
     const pending = takePending(storage);
     const result = readRedirect(url, pending);
     if (result.kind === 'none') return;
     history.replaceState(history.state, '', cleanUrl(url));
-    if (result.kind === 'error') { failed = true; render(); return; }
+    if (result.kind === 'error') return;
 
-    busy = true;
-    render();
     try {
       profile = await finishLogin(result, CONFIG, redirectUri(location));
       if (!profile.accessToken) throw new Error('Provider did not return an access token');
@@ -200,26 +146,8 @@ export function setupAuth(
       session = undefined;
       saveProfile(storage, undefined);
       saveSession(storage, undefined);
-      failed = true;
-    } finally {
-      busy = false;
-      render();
     }
   }
-
-  for (const provider of providers) {
-    ui.buttons[provider].addEventListener('click', () => {
-      signIn(provider).catch(() => { busy = false; failed = true; render(); });
-    });
-  }
-  ui.signOut.addEventListener('click', () => {
-    profile = undefined;
-    session = undefined;
-    failed = false;
-    saveProfile(storage, undefined);
-    saveSession(storage, undefined);
-    render();
-  });
 
   const launchParams = new URLSearchParams(location.search);
   const launchPromise = serverUrl() && launchParams.has('vk_user_id') && launchParams.has('sign')
@@ -231,17 +159,14 @@ export function setupAuth(
           saveProfile(storage, profile);
           history.replaceState(history.state, '', cleanUrl(new URL(location.href)));
         })
-        .catch(() => { failed = true; })
+        .catch(() => {})
     : Promise.resolve();
 
-  readyPromise = Promise.all([launchPromise, finishRedirect()])
+  const readyPromise = Promise.all([launchPromise, finishRedirect()])
     .then(() => ensureIdentitySession())
-    .catch(() => { failed = true; render(); })
-    .finally(render);
-  render();
+    .catch(() => {});
 
   return {
-    render,
     name: () => profile?.name ?? session?.name,
     playerId: () => session?.playerId,
     sessionToken: () => session?.accessToken,

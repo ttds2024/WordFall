@@ -667,7 +667,7 @@ export function startApp(
   }
 
   function translate(): void {
-    hud.translate(settings.lang, () => auth.render());
+    hud.translate(settings.lang, () => {});
     leaderboard.render();
   }
 
