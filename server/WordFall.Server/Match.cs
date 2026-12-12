@@ -6,6 +6,7 @@ namespace WordFall.Server;
 public interface IPlayer
 {
     string Name { get; set; }
+    string? Avatar { get; set; }
     string PlayerId { get; }
     string Provider { get; }
     void Send(ServerMessage message);
@@ -47,7 +48,7 @@ public sealed class Match
     {
         for (var seat = 0; seat < 2; seat++)
             players[seat].Send(new StartMessage(state.Seed, state.Lang, durationMs,
-                players[1 - seat].Name, state.Stars[seat]));
+                players[1 - seat].Name, players[1 - seat].Avatar, state.Stars[seat]));
         _ = EndAfter(durationMs);
     }
 

@@ -13,12 +13,14 @@ export type ClientMessage =
       type: 'quick';
       lang: Language;
       name: string;
+      avatar?: string;
     }
   /** Open a private room; the server answers with its code. */
   | {
       type: 'create';
       lang: Language;
       name: string;
+      avatar?: string;
     }
   /** Join a private room by its code. */
   | {
@@ -26,6 +28,7 @@ export type ClientMessage =
       code: string;
       lang: Language;
       name: string;
+      avatar?: string;
     }
   /** The tiles in the word being built, shown to the other player. */
   | { type: 'pick'; tiles: number[] }
@@ -51,6 +54,7 @@ export type ServerMessage =
       lang: Language;
       durationMs: number;
       opponent: string;
+      opponentAvatar?: string;
       stars: number;
     }
   /** The other player's word being built. */
@@ -114,6 +118,16 @@ function isOptionalId(value: unknown): boolean {
   return value === undefined || isInteger(value);
 }
 
+function isSafeAvatarUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 2048) return false;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === 'https:' &&
+      (host.endsWith('.userapi.com') || host.endsWith('.vkuserphoto.ru') || host === 'vk.com' || host.endsWith('.vk.com'));
+  } catch { return false; }
+}
+
 /** Runtime validation for untrusted server frames. */
 export function isServerMessage(value: unknown): value is ServerMessage {
   if (!isRecord(value) || typeof value.type !== 'string') return false;
@@ -130,6 +144,7 @@ export function isServerMessage(value: unknown): value is ServerMessage {
         isInteger(value.durationMs, 1, 3_600_000) &&
         typeof value.opponent === 'string' &&
         value.opponent.length <= 80 &&
+        (value.opponentAvatar === undefined || isSafeAvatarUrl(value.opponentAvatar)) &&
         isInteger(value.stars, 0, 5)
       );
     case 'pick':

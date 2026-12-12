@@ -33,6 +33,10 @@ public sealed class Lobby(
 
     public void Handle(IPlayer player, ClientMessage message)
     {
+        if (message.Type is "quick" or "create" or "join")
+            player.Avatar = string.Equals(player.Provider, "vk", StringComparison.Ordinal)
+                ? CleanVkAvatar(message.Avatar)
+                : null;
         Match? match;
         lock (gate) matches.TryGetValue(player, out match);
         if (match is not null)
@@ -48,6 +52,19 @@ public sealed class Lobby(
             case "join": Join(player, message); break;
             case "leave": Disconnected(player); break;
         }
+    }
+
+    private static string? CleanVkAvatar(string? avatar)
+    {
+        if (string.IsNullOrWhiteSpace(avatar) || avatar.Length > 2048 ||
+            !Uri.TryCreate(avatar, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+            return null;
+        var host = uri.Host;
+        var allowed = host.EndsWith(".userapi.com", StringComparison.OrdinalIgnoreCase) ||
+            host.EndsWith(".vkuserphoto.ru", StringComparison.OrdinalIgnoreCase) ||
+            host.Equals("vk.com", StringComparison.OrdinalIgnoreCase) ||
+            host.EndsWith(".vk.com", StringComparison.OrdinalIgnoreCase);
+        return allowed ? uri.ToString() : null;
     }
 
     private bool CheckLanguage(IPlayer player, string? lang)

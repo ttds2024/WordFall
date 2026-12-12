@@ -16,6 +16,7 @@ export interface OnlineLobbyOptions {
   uiLanguage: () => Language;
   gameLanguage: () => Language;
   playerName: () => string;
+  playerAvatar: () => string | undefined;
   accessToken: () => string | undefined;
   identityReady: () => Promise<void>;
   onMessage: (message: ServerMessage) => void;
@@ -78,6 +79,7 @@ export class OnlineLobbyController {
       type: 'quick',
       lang: this.options.gameLanguage(),
       name: this.options.playerName(),
+      avatar: this.options.playerAvatar(),
     });
   }
 
@@ -88,6 +90,7 @@ export class OnlineLobbyController {
       type: 'create',
       lang: this.options.gameLanguage(),
       name: this.options.playerName(),
+      avatar: this.options.playerAvatar(),
     });
   }
 
@@ -104,6 +107,7 @@ export class OnlineLobbyController {
       code,
       lang: this.options.gameLanguage(),
       name: this.options.playerName(),
+      avatar: this.options.playerAvatar(),
     });
   }
 
