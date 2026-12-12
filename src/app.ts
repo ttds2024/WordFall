@@ -735,10 +735,11 @@ export function startApp(
     }
   });
   ui.menuClose.addEventListener('click', resumeRound);
+  ui.playTimed.addEventListener('click', () => startRound('solo'));
   ui.playDaily.hidden = false;
   ui.playDaily.addEventListener('click', () => void startDailyChallenge());
   ui.playBot.addEventListener('click', () => startRound('bot'));
-  ui.playOnline.hidden = !online.available;
+  ui.playOnline.hidden = false;
   ui.playOnline.addEventListener('click', openOnline);
   async function startOnlineAction(action: () => Promise<void>): Promise<void> {
     const language = settings.gameLanguage ?? 'ru';
