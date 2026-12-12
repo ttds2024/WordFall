@@ -406,10 +406,6 @@ export function startApp(
     hud.renderShields(shields, settings.lang);
   }
 
-  function pauseRound(): void {
-    roundLifecycle.pause();
-  }
-
   function resumeRound(): void {
     roundLifecycle.resume();
   }
