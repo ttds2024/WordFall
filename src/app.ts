@@ -118,6 +118,7 @@ export function startApp(
   // The other side's score: the bot's, or the online opponent's.
   let rivalScore = 0;
   let onlineRivalName = '';
+  let onlineRivalAvatar: string | undefined;
   let dailyChallengeDate = '';
   const roundResultController = new RoundResultController();
   // Online on a shared field: the other player's name and the picks last shown to the other player.
@@ -136,6 +137,7 @@ export function startApp(
     uiLanguage: () => settings.lang,
     gameLanguage: () => settings.gameLanguage ?? 'ru',
     playerName: () => vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player'),
+    playerAvatar: vkPlayerAvatar,
     accessToken: auth.accessToken,
     identityReady: auth.ready,
     onMessage: handleServer,
@@ -157,6 +159,7 @@ export function startApp(
     },
     start: (message) => {
       onlineRivalName = message.opponent || t(settings.lang, 'opponent');
+      onlineRivalAvatar = message.opponentAvatar;
       if (ui.online.open) ui.online.close('started');
       resultDialog.close();
       startRound('pvp', { seed: message.seed, delay: 0, language: message.lang });
@@ -307,7 +310,11 @@ export function startApp(
       document.getElementById('app')!.dataset.mode = kind;
       ui.vsBotLabel.textContent = versusPlayer(kind) ? opponentName : t(settings.lang, 'bot');
       ui.vsRivalInitial.textContent = opponentName.charAt(0).toUpperCase();
-      const avatar = vkPlayerAvatar();
+      const avatar = kind === 'pvp' ? onlineRivalAvatar : undefined;
+      ui.vsAvatarImage.onerror = () => {
+        ui.vsAvatarImage.hidden = true;
+        ui.vsAvatarInitial.hidden = false;
+      };
       ui.vsAvatarImage.hidden = !avatar;
       if (avatar) ui.vsAvatarImage.src = avatar;
       else ui.vsAvatarImage.removeAttribute('src');
