@@ -177,6 +177,14 @@
           </svg>
         </button>
         <h1 id="menu-title" aria-label="WordFall"></h1>
+        <div id="menu-player" class="menu-player" aria-live="polite">
+          <img id="menu-player-avatar" class="menu-player-avatar" alt="" referrerpolicy="no-referrer" hidden />
+          <span id="menu-player-initial" class="menu-player-initial">?</span>
+          <span class="menu-player-details">
+            <b id="menu-player-name">Player</b>
+            <small><span aria-hidden="true">🏆</span> <span data-i18n="rating">Rating</span>: <strong id="menu-player-rating">—</strong></small>
+          </span>
+        </div>
         <div id="account" class="account" hidden>
           <div id="signed-out" class="sign-in">
             <span class="sign-in-label" data-i18n="signInWith"></span>
