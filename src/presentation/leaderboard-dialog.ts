@@ -77,7 +77,7 @@ export function setupLeaderboard(
   }
 
   function render(): void {
-    const label = menuButton.querySelector('b');
+    const label = menuButton?.querySelector('b');
     if (label) label.textContent = t(language(), 'leaderboard');
     heading.textContent = t(language(), 'leaderboard');
     columns.replaceChildren();
