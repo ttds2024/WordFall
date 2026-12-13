@@ -402,7 +402,8 @@ public sealed record VkAuthRequest(string? AccessToken);
 public sealed record VkLaunchAuthRequest(string? LaunchParams);
 public sealed record YandexAuthRequest(string? AccessToken);
 public sealed record RefreshAuthRequest(string? Provider, string? RefreshToken);
-public sealed record SpendItemRequest(string? ItemKey, int Quantity, string? IdempotencyKey);\npublic sealed record VkShopPurchaseRequest(string? ItemKey, string? IdempotencyKey);
+public sealed record SpendItemRequest(string? ItemKey, int Quantity, string? IdempotencyKey);
+public sealed record VkShopPurchaseRequest(string? ItemKey, string? IdempotencyKey);
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>
 public partial class Program;
