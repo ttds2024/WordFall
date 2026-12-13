@@ -194,10 +194,29 @@ public sealed class LegacyVkImportIntegrationTests
             Assert.Equal(PlayerProviders.Vk, provider);
             Assert.Equal(playerId, tokenPlayerId);
 
+            // Simulate a pre-Gems VK session whose starter pack was never backfilled.
+            // Refresh must grant it exactly once and must not overwrite an existing balance.
+            await using (var target = new ProviderDbContext(
+                new DbContextOptionsBuilder<ProviderDbContext>().UseNpgsql(targetBuilder.ConnectionString).Options))
+            {
+                target.GemLedger.RemoveRange(await target.GemLedger
+                    .Where(x => x.PlayerId == playerId && x.IdempotencyKey == "starter:gems").ToListAsync());
+                target.GemWallets.RemoveRange(await target.GemWallets
+                    .Where(x => x.PlayerId == playerId).ToListAsync());
+                await target.SaveChangesAsync();
+            }
+
             var refreshed = await authService.RefreshAsync(
                 PlayerProviders.Vk, authResult.RefreshToken, CancellationToken.None);
             Assert.NotNull(refreshed);
             Assert.Equal(playerId, refreshed.PlayerId);
+            await using (var target = new ProviderDbContext(
+                new DbContextOptionsBuilder<ProviderDbContext>().UseNpgsql(targetBuilder.ConnectionString).Options))
+            {
+                Assert.Equal(500, (await target.GemWallets.SingleAsync(x => x.PlayerId == playerId)).Balance);
+                Assert.Equal(500, await target.GemLedger.Where(
+                    x => x.PlayerId == playerId && x.IdempotencyKey == "starter:gems").SumAsync(x => x.Delta));
+            }
             Assert.NotEqual(authResult.RefreshToken, refreshed.RefreshToken);
             Assert.Null(await authService.RefreshAsync(
                 PlayerProviders.Vk, authResult.RefreshToken, CancellationToken.None));
