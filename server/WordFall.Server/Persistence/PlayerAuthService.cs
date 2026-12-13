@@ -19,7 +19,8 @@ public sealed record PlayerAuthResult(
 /// </summary>
 public sealed class PlayerAuthService(
     ProviderDbContextFactory databases,
-    PlayerTokenService tokens)
+    PlayerTokenService tokens,
+    IConfiguration configuration)
 {
     private static readonly TimeSpan RefreshLifetime = TimeSpan.FromDays(30);
 
@@ -50,6 +51,7 @@ public sealed class PlayerAuthService(
                 UpdatedAtUtc = now
             };
             db.Players.Add(player);
+            if (provider == PlayerProviders.Vk) AddVkStarterPack(db, player, now);
             db.ExternalIdentities.Add(new ExternalIdentityEntity
             {
                 ProviderSubjectHash = subjectHash,
@@ -111,6 +113,45 @@ public sealed class PlayerAuthService(
         var result = await CreateSessionAsync(db, provider, oldSession.Player, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return result;
+    }
+
+    private void AddVkStarterPack(ProviderDbContext db, PlayerEntity player, DateTimeOffset now)
+    {
+        var gems = configuration.GetValue<long?>("Economy:VkStarterPack:Gems")
+            ?? throw new InvalidOperationException("Economy:VkStarterPack:Gems must be configured.");
+        var jokers = configuration.GetValue<int?>("Economy:VkStarterPack:Jokers")
+            ?? throw new InvalidOperationException("Economy:VkStarterPack:Jokers must be configured.");
+        var shields = configuration.GetValue<int?>("Economy:VkStarterPack:Shields")
+            ?? throw new InvalidOperationException("Economy:VkStarterPack:Shields must be configured.");
+        if (gems is < 0 or > 1_000_000 || jokers is < 0 or > 1000 || shields is < 0 or > 1000)
+            throw new InvalidOperationException("VK starter pack values are outside allowed limits.");
+
+        db.GemWallets.Add(new GemWalletEntity { PlayerId = player.PlayerId, Balance = gems, UpdatedAtUtc = now });
+        if (gems > 0)
+            db.GemLedger.Add(new GemLedgerEntity
+            {
+                PlayerId = player.PlayerId, Bucket = "unified", Delta = gems, Reason = "starter_pack",
+                Source = "system", ExternalReference = "vk_starter_pack",
+                IdempotencyKey = "starter:gems", CreatedAtUtc = now
+            });
+
+        AddStarterItem(db, player.PlayerId, "joker", jokers, now);
+        AddStarterItem(db, player.PlayerId, "shield", shields, now);
+    }
+
+    private static void AddStarterItem(
+        ProviderDbContext db, string playerId, string itemKey, int quantity, DateTimeOffset now)
+    {
+        if (quantity <= 0) return;
+        db.PlayerInventory.Add(new PlayerInventoryEntity
+        {
+            PlayerId = playerId, ItemKey = itemKey, Quantity = quantity, UpdatedAtUtc = now
+        });
+        db.InventoryTransactions.Add(new InventoryTransactionEntity
+        {
+            PlayerId = playerId, ItemKey = itemKey, QuantityDelta = quantity, Reason = "starter_pack",
+            IdempotencyKey = $"starter:{itemKey}", CreatedAtUtc = now
+        });
     }
 
     private async Task<PlayerAuthResult> CreateSessionAsync(
