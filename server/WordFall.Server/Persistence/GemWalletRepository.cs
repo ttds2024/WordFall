@@ -116,8 +116,9 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
             x => x.PlayerId == playerId && x.IdempotencyKey == idempotencyKey, cancellationToken);
         if (previous is not null)
         {
+            var expectedMetadata = System.Text.Json.JsonSerializer.Serialize(new { priceGems });
             var same = previous.ItemKey == itemKey && previous.QuantityDelta == quantity &&
-                previous.Reason == "shop_purchase";
+                previous.Reason == "shop_purchase" && previous.Metadata == expectedMetadata;
             await transaction.RollbackAsync(cancellationToken);
             return same;
         }
