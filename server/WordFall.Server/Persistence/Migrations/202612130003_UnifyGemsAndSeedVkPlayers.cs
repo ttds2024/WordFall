@@ -28,6 +28,7 @@ public sealed class UnifyGemsAndSeedVkPlayers : Migration
 
     protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""
         ALTER TABLE gem_ledger DROP CONSTRAINT ck_gem_ledger_bucket;
+        UPDATE gem_ledger SET bucket = 'purchased';
         ALTER TABLE gem_ledger ALTER COLUMN bucket DROP DEFAULT;
         ALTER TABLE gem_ledger ADD CONSTRAINT gem_ledger_bucket_check
             CHECK (bucket IN ('free', 'purchased'));
