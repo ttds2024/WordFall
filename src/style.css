@@ -1824,3 +1824,5 @@ button:active:not(:disabled) {
 
 /* The player's owned stock is separate from the one-item purchase quantity. */
 .shop-owned-count{margin:0 0 5px;color:var(--fg);font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+
+.shop-shield-image{display:block;width:36px;height:36px;object-fit:contain}
