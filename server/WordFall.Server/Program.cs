@@ -251,7 +251,8 @@ app.MapGet("/economy/v3/gems", async (
 // VK-only Gems shop. Prices are server configuration; clients can never submit price or quantity.
 app.MapGet("/economy/v3/shop", async (
     HttpContext context, PlayerTokenService tokens, IConfiguration configuration,
-    GemWalletRepository gems, PlayerAuthService auth, CancellationToken cancellationToken) =>
+    GemWalletRepository gems, ProviderEconomyRepository economy, PlayerAuthService auth,
+    CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var authorization = context.Request.Headers.Authorization.ToString();
@@ -265,13 +266,20 @@ app.MapGet("/economy/v3/shop", async (
     // pack when the Shop is opened, without overwriting any existing balance.
     await auth.EnsureVkStarterPackForPlayerAsync(provider, playerId, cancellationToken);
     var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
+    var inventory = await economy.GetInventoryAsync(provider, playerId, cancellationToken);
     var products = new[]
     {
         new { itemKey = "joker", quantity = 1, priceGems = configuration.GetValue<long?>("Economy:VkShop:JokerPriceGems") },
         new { itemKey = "shield", quantity = 1, priceGems = configuration.GetValue<long?>("Economy:VkShop:ShieldPriceGems") }
     }.Where(x => x.priceGems is > 0 and <= 1_000_000)
-     .Select(x => new { x.itemKey, x.quantity, priceGems = x.priceGems!.Value,
-         canAfford = wallet.Balance >= x.priceGems.Value }).ToArray();
+     .Select(x => new
+     {
+         x.itemKey,
+         x.quantity,
+         ownedQuantity = inventory.FirstOrDefault(item => item.ItemKey == x.itemKey)?.Quantity ?? 0,
+         priceGems = x.priceGems!.Value,
+         canAfford = wallet.Balance >= x.priceGems.Value
+     }).ToArray();
 
     return (IResult)Results.Ok(new
     {
