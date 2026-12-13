@@ -24,10 +24,8 @@ if (migrateProviderDatabases)
 
 if (migrateAccountDatabase)
 {
-    var connection = builder.Configuration.GetConnectionString("WordFallAccounts")
-        ?? throw new InvalidOperationException("ConnectionStrings:WordFallAccounts is required.");
-    await using var db = new AccountDbContext(new DbContextOptionsBuilder<AccountDbContext>()
-        .UseNpgsql(connection).Options);
+    var accountDatabaseFactory = new AccountDbContextFactory(builder.Configuration);
+    await using var db = accountDatabaseFactory.Create();
     await db.Database.MigrateAsync();
     Console.WriteLine("EF Core migrations applied successfully for the central account database.");
     return;
