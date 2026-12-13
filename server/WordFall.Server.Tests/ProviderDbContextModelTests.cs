@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using WordFall.Server.Persistence;
 
@@ -103,7 +104,8 @@ public sealed class ProviderDbContextModelTests
         Assert.Equal(nameof(GemWalletEntity.PlayerId), walletForeignKey.Properties.Single().Name);
         Assert.True(walletForeignKey.IsUnique);
 
-        var ledger = context.Model.FindEntityType(typeof(GemLedgerEntity))!;
+        var model = context.GetService<IDesignTimeModel>().Model;
+        var ledger = model.FindEntityType(typeof(GemLedgerEntity))!;
         var idempotencyIndex = ledger.GetIndexes().Single(x =>
             x.Properties.Select(p => p.Name).SequenceEqual(new[]
             {
@@ -119,8 +121,9 @@ public sealed class ProviderDbContextModelTests
     public void GemsWalletEnforcesSeparateBalancesAndFreeRewardCap()
     {
         using var context = CreateContext();
-        var wallet = context.Model.FindEntityType(typeof(GemWalletEntity))!;
-        var constraints = wallet.GetCheckConstraints().ToDictionary(x => x.Name, x => x.Sql);
+        var model = context.GetService<IDesignTimeModel>().Model;
+        var wallet = model.FindEntityType(typeof(GemWalletEntity))!;
+        var constraints = wallet.GetCheckConstraints().ToDictionary(x => x.Name!, x => x.Sql);
 
         Assert.Equal("purchased_balance >= 0", constraints["ck_gem_wallets_purchased_balance"]);
         Assert.Equal("free_balance >= 0 AND free_balance <= 500", constraints["ck_gem_wallets_free_balance"]);
