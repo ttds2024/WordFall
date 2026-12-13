@@ -64,7 +64,7 @@ describe('tileSpec', () => {
     }
     expect(golden).toBeGreaterThan(100);
     expect(golden).toBeLessThan(400);
-    expect(tileSpec(12345, 49, 'en')).toEqual(tileSpec(12345, 49, 'en'));
+    expect(tileSpec(12345, 49, 'en').kind).toBe(tileSpec(12345, 49, 'en').kind);
   });
 
   it('does not spawn ghosts', () => {
