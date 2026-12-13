@@ -55,6 +55,9 @@ export class UnsupportedPlatformFeatureError extends Error {
  * capabilities only after the platform SDK and server verification flow are integrated.
  */
 export class BasePlatformAdapter implements PlatformAdapter {
+  payments?: PaymentAdapter;
+  rewardedAds?: RewardedAdsAdapter;
+
   constructor(readonly platform: RuntimePlatform) {}
 
   async initialize(): Promise<void> {}
