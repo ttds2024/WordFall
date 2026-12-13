@@ -1,4 +1,5 @@
-import { setupAuth } from './auth/ui';\nimport { setupShop } from './net/shop';
+import { setupAuth } from './auth/ui';
+import { setupShop } from './net/shop';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
 import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
 import { fetchLeaderboard } from './net/leaderboard';
