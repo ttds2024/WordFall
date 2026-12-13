@@ -34,9 +34,10 @@ Set server-side prices:
 - `Economy__VkShop__JokerPriceGems`
 - `Economy__VkShop__ShieldPriceGems`
 
-Joker costs 5 Gems and Shield costs 2 Gems by default (`server/.env.example`). Both prices
-must be integers from 1 through 1,000,000. An unset or invalid price makes that item unavailable.
-The client never supplies price or quantity. Bundle quantity is currently one item per purchase.
+**Joker costs 1 Gem and Shield costs 1 Gem** by default (`server/.env.example`).
+Both prices must be integers from 1 through 1,000,000. An unset or invalid price makes that
+item unavailable. The client never supplies price or quantity. Bundle quantity is currently
+one item per purchase.
 
 ## API
 
