@@ -177,7 +177,9 @@ export function drawTiles(
     }
 
     const vowel = isVowel(tile.letter, lang);
-    const pumpkin = picture(tile.kind === 'golden' || tile.kind === 'double' || !vowel ? pumpkinBigUrl : greenUrl);
+    const pumpkin = picture(
+      tile.kind === 'golden' || tile.kind === 'double' || !vowel ? pumpkinBigUrl : greenUrl,
+    );
     if (tile.selected) drawHalo(ctx, r);
     if (tile.kind === 'golden') {
       ctx.shadowColor = '#ffd700';
