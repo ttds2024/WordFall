@@ -14,7 +14,7 @@ describe('platform adapter contracts', () => {
     }
   });
 
-  it('does not pretend unsupported payment and ad SDKs are available', async () => {
+  it('does not pretend unsupported payment and ad SDKs are available', () => {
     const adapter = new BasePlatformAdapter('web');
     expect(adapter.payments).toBeUndefined();
     expect(adapter.rewardedAds).toBeUndefined();
