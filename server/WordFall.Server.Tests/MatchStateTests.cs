@@ -22,7 +22,10 @@ public class MatchStateTests
     {
         var tiles = TilesOf(Seed, "en", IsLetter).Skip(skip).Take(3).ToList();
         var word = string.Concat(tiles.Select(t => t.Spec.Letter)).ToLowerInvariant();
-        return (tiles.Select(t => t.Seq).ToArray(), word, tiles.Any(t => t.Spec.Kind == TileKind.Golden) ? 2 : 1);
+        return (
+            tiles.Select(t => t.Seq).ToArray(),
+            word,
+            tiles.Any(t => t.Spec.Kind == TileKind.Golden) ? 2 : 1);
     }
 
     private static MatchState NewState(params string[] words) => new(Seed, "en", new WordList(words));
@@ -62,7 +65,8 @@ public class MatchStateTests
         var result = state.ClaimWord(0, claim, first.Word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
         Assert.Equal(0, result.BonusPoints);
-        var secondMultiplier = second.Spec.Kind == TileKind.Golden || third.Spec.Kind == TileKind.Golden ? 2 : 1;
+        var secondMultiplier =
+            second.Spec.Kind == TileKind.Golden || third.Spec.Kind == TileKind.Golden ? 2 : 1;
         Assert.Equal(first.Word.Length * 100 * secondMultiplier, result.Points);
         Assert.Equal(firstResult.Points + first.Word.Length * 100 * secondMultiplier, state.Scores[0]);
     }
