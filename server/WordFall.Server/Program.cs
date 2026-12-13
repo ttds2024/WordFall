@@ -251,7 +251,7 @@ app.MapGet("/economy/v3/gems", async (
 // VK-only Gems shop. Prices are server configuration; clients can never submit price or quantity.
 app.MapGet("/economy/v3/shop", async (
     HttpContext context, PlayerTokenService tokens, IConfiguration configuration,
-    GemWalletRepository gems, CancellationToken cancellationToken) =>
+    GemWalletRepository gems, PlayerAuthService auth, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var authorization = context.Request.Headers.Authorization.ToString();
@@ -261,6 +261,9 @@ app.MapGet("/economy/v3/shop", async (
         return (IResult)Results.Unauthorized();
     if (provider != PlayerProviders.Vk) return (IResult)Results.NotFound();
 
+    // Existing VK sessions may predate the Gems wallet. Backfill their one-time starter
+    // pack when the Shop is opened, without overwriting any existing balance.
+    await auth.EnsureVkStarterPackForPlayerAsync(provider, playerId, cancellationToken);
     var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
     var products = new[]
     {

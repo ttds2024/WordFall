@@ -112,9 +112,34 @@ public sealed class PlayerAuthService(
             return null;
 
         oldSession.RevokedAtUtc = now;
+        if (provider == PlayerProviders.Vk)
+            await EnsureVkStarterPackAsync(db, oldSession.Player, now, cancellationToken);
         var result = await CreateSessionAsync(db, provider, oldSession.Player, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return result;
+    }
+
+    /// <summary>
+    /// Backfills the one-time VK starter pack for an already authenticated player.
+    /// Existing Gems and inventory are preserved; ledger keys make the grant idempotent.
+    /// </summary>
+    public async Task EnsureVkStarterPackForPlayerAsync(
+        string provider, string playerId, CancellationToken cancellationToken = default)
+    {
+        if (provider != PlayerProviders.Vk) return;
+        if (string.IsNullOrWhiteSpace(playerId) || playerId.Length > 32)
+            throw new ArgumentException("A valid player ID is required.", nameof(playerId));
+
+        await using var db = databases.Create(provider);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var player = await db.Players.SingleOrDefaultAsync(
+            x => x.PlayerId == playerId, cancellationToken);
+        if (player is null)
+            throw new InvalidOperationException("The authenticated VK player does not exist.");
+
+        await EnsureVkStarterPackAsync(db, player, DateTimeOffset.UtcNow, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private async Task EnsureVkStarterPackAsync(
