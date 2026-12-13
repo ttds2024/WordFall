@@ -120,10 +120,10 @@ public sealed class MatchState(uint seed, string lang, WordList words)
         }
         if (!words.Contains(normal)) return new(Rejection.Invalid);
 
-        // A golden pumpkin doubles both the base score and the first-word-length bonus.
+        // A golden pumpkin doubles the base word score, but never the first-word-length bonus.
         var multiplier = seqs.Any(seq => Tiles.Spec(seed, seq, lang).Kind == TileKind.Golden) ? 2 : 1;
         var basePoints = normal.Length * PointsPerLetter * multiplier;
-        var bonus = (bonusLengths[seat].Add(normal.Length) ? normal.Length * PointsPerLetter : 0) * multiplier;
+        var bonus = bonusLengths[seat].Add(normal.Length) ? normal.Length * PointsPerLetter : 0;
         var points = basePoints + bonus;
         claimed.UnionWith(seqs);
         Stars[seat] -= stars;
