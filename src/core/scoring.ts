@@ -8,8 +8,7 @@ export function scoreWord(word: string): number {
   return [...normalizeWord(word)].length * POINTS_PER_LETTER;
 }
 
-/** Double-score tiles are temporarily inactive; all words use the standard score. */
+/** A golden pumpkin doubles the complete score of any word that contains it. */
 export function wordMultiplier(tiles: readonly { readonly kind: string }[]): number {
-  void tiles;
-  return 1;
+  return tiles.some((tile) => tile.kind === 'golden') ? 2 : 1;
 }
