@@ -107,7 +107,7 @@ export class WordSubmissionController<
     const multiplier = wordMultiplier(result.items);
     const basePoints = scoreWord(result.word) * multiplier;
     const firstOfLength = !this.bonusLengths.has(result.word.length);
-    const bonusPoints = (firstOfLength ? result.word.length * 100 : 0) * multiplier;
+    const bonusPoints = firstOfLength ? result.word.length * 100 : 0;
     if (firstOfLength) this.bonusLengths.add(result.word.length);
     const points = basePoints + bonusPoints;
     this.totalScore += points;
