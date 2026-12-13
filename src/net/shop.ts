@@ -65,7 +65,15 @@ export function setupShop(options: ShopOptions): void {
       card.className = `shop-product shop-product-${item.itemKey}`;
       const icon = document.createElement('div');
       icon.className = 'shop-product-icon';
-      icon.textContent = isJoker ? '★' : '🛡';
+      if (isJoker) {
+        icon.textContent = '★';
+      } else {
+        const shieldImage = document.createElement('img');
+        shieldImage.src = new URL('../images/shield.png', import.meta.url).href;
+        shieldImage.alt = '';
+        shieldImage.className = 'shop-shield-image';
+        icon.append(shieldImage);
+      }
       icon.setAttribute('aria-hidden', 'true');
       const details = document.createElement('div');
       details.className = 'shop-product-details';
