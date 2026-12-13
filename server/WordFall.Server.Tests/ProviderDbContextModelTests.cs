@@ -116,6 +116,17 @@ public sealed class ProviderDbContextModelTests
     }
 
     [Fact]
+    public void GemsWalletEnforcesSeparateBalancesAndFreeRewardCap()
+    {
+        using var context = CreateContext();
+        var wallet = context.Model.FindEntityType(typeof(GemWalletEntity))!;
+        var constraints = wallet.GetCheckConstraints().ToDictionary(x => x.Name, x => x.Sql);
+
+        Assert.Equal("purchased_balance >= 0", constraints["ck_gem_wallets_purchased_balance"]);
+        Assert.Equal("free_balance >= 0 AND free_balance <= 500", constraints["ck_gem_wallets_free_balance"]);
+    }
+
+    [Fact]
     public void ProviderFactoryRejectsSharedDatabaseTargets()
     {
         var factory = new ProviderDbContextFactory(CreateProviderConfiguration(shared: true));
