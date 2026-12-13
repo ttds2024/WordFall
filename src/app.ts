@@ -27,7 +27,7 @@ import { WordTracker } from './core/word-tracker';
 import { WordSubmissionController } from './application/word-submission-controller';
 import { Game } from './game/game';
 import type { ServerMessage } from './net/protocol';
-import { bumpScore, floatPosition, pointsText, showScoreFloat } from './score-float';
+import { FLOAT_MS, bumpScore, floatPosition, pointsText, showScoreFloat } from './score-float';
 import type { Tile } from './game/physics';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { Sounds } from './sound';
@@ -531,14 +531,17 @@ export function startApp(
     game.removeTiles(tiles);
     showScoreFloat(ui.fieldWrap, at, pointsText(outcome.basePoints), outcome.word);
     if (outcome.bonusPoints > 0) {
-      showScoreFloat(
-        ui.fieldWrap,
-        { x: at.x, y: Math.max(45, at.y - 55) },
-        pointsText(outcome.bonusPoints),
-        settings.lang === 'ru'
-          ? `БОНУС · ПЕРВОЕ СЛОВО ДЛИНЫ ${outcome.word.length}`
-          : `BONUS · FIRST ${outcome.word.length}-LETTER WORD`,
-      );
+      // Show the bonus only after the word/points popup has finished, so the two never overlap.
+      window.setTimeout(() => {
+        showScoreFloat(
+          ui.fieldWrap,
+          at,
+          pointsText(outcome.bonusPoints),
+          settings.lang === 'ru'
+            ? `БОНУС · ПЕРВОЕ СЛОВО ДЛИНЫ ${outcome.word.length}`
+            : `BONUS · FIRST ${outcome.word.length}-LETTER WORD`,
+        );
+      }, FLOAT_MS + 100);
     }
     sounds.play('success');
     bumpScore(ui.vsYouScore);
