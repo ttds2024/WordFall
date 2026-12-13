@@ -388,7 +388,7 @@ button:disabled {
 .vs-seconds b {
   color: var(--ring);
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1802,4 +1802,12 @@ button:active:not(:disabled) {
 
 .menu-slot {
   margin-left: 8px;
+}
+
+
+/* The bottom sound control is an unframed icon, not a raised button. */
+.sound-button {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
 }
