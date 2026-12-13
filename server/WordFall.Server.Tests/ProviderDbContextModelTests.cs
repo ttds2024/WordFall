@@ -95,6 +95,27 @@ public sealed class ProviderDbContextModelTests
     }
 
     [Fact]
+    public void GemsWalletAndLedgerAreProviderLocalAndIdempotent()
+    {
+        using var context = CreateContext();
+        var wallet = context.Model.FindEntityType(typeof(GemWalletEntity))!;
+        var walletForeignKey = wallet.GetForeignKeys().Single();
+        Assert.Equal(nameof(GemWalletEntity.PlayerId), walletForeignKey.Properties.Single().Name);
+        Assert.True(walletForeignKey.IsUnique);
+
+        var ledger = context.Model.FindEntityType(typeof(GemLedgerEntity))!;
+        var idempotencyIndex = ledger.GetIndexes().Single(x =>
+            x.Properties.Select(p => p.Name).SequenceEqual(new[]
+            {
+                nameof(GemLedgerEntity.PlayerId),
+                nameof(GemLedgerEntity.IdempotencyKey)
+            }));
+        Assert.True(idempotencyIndex.IsUnique);
+        Assert.Contains(ledger.GetCheckConstraints(), x =>
+            x.Name == "ck_gem_ledger_delta" && x.Sql == "delta <> 0");
+    }
+
+    [Fact]
     public void ProviderFactoryRejectsSharedDatabaseTargets()
     {
         var factory = new ProviderDbContextFactory(CreateProviderConfiguration(shared: true));
