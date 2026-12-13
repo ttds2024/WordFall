@@ -78,6 +78,7 @@ builder.Services.AddSingleton<IProviderRatingRepository>(services =>
     services.GetRequiredService<ProviderRatingRepository>());
 builder.Services.AddSingleton<ProviderDailyChallengeRepository>();
 builder.Services.AddSingleton<ProviderEconomyRepository>();
+builder.Services.AddSingleton<GemWalletRepository>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
 builder.Services.AddSingleton(services => new Lobby(
     services.GetRequiredService<Dictionaries>(),
@@ -226,6 +227,27 @@ app.MapGet("/economy/v2/rewards", async (
 
     var rewards = await economy.GetRewardCatalogAsync(provider, cancellationToken);
     return (IResult)Results.Ok(rewards);
+});
+
+app.MapGet("/economy/v3/gems", async (
+    HttpContext context, PlayerTokenService tokens, GemWalletRepository gems,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+
+    var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
+    return (IResult)Results.Ok(new
+    {
+        currency = "GEM",
+        purchasedBalance = wallet.PurchasedBalance,
+        freeBalance = wallet.FreeBalance,
+        totalBalance = wallet.TotalBalance
+    });
 });
 
 app.MapGet("/economy/v2/wallet", async (
