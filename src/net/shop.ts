@@ -1,0 +1,163 @@
+import { serverUrl } from './match';
+
+type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; priceGems: number; canAfford: boolean };
+type ShopResponse = { currency: 'GEM'; balance: number; items: ShopItem[] };
+type PurchaseResponse = { success: boolean; itemKey: string; quantity: number; balance: number };
+
+function apiUrl(path: string): string {
+  const ws = serverUrl();
+  if (!ws) throw new Error('Shop server is not configured');
+  const url = new URL(ws);
+  url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
+  url.pathname = url.pathname.replace(/\\/ws\\/?$/, path);
+  url.search = '';
+  return url.toString();
+}
+
+async function request<T>(path: string, token: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(apiUrl(path), {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init?.headers,
+    },
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    if (response.status === 401) throw new Error('SESSION');
+    if (response.status === 404) throw new Error('UNAVAILABLE');
+    if (response.status === 409) throw new Error('INSUFFICIENT');
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return (await response.json()) as T;
+}
+
+export interface ShopOptions {
+  button: HTMLButtonElement;
+  dialog: HTMLDialogElement;
+  token: () => string | undefined;
+  ready: () => Promise<void>;
+  language: () => string;
+}
+
+/** VK Games-only shop UI backed by the authoritative Gems shop API. */
+export function setupShop(options: ShopOptions): void {
+  const balance = options.dialog.querySelector<HTMLElement>('#shop-balance')!;
+  const status = options.dialog.querySelector<HTMLElement>('#shop-status')!;
+  const products = options.dialog.querySelector<HTMLElement>('#shop-products')!;
+  const close = options.dialog.querySelector<HTMLButtonElement>('#shop-close')!;
+  const ru = () => options.language() === 'ru';
+  const text = (en: string, russian: string) => ru() ? russian : en;
+  let busy = false;
+
+  function setStatus(message: string, kind: 'error' | 'success' | 'muted' = 'muted'): void {
+    status.textContent = message;
+    status.dataset.kind = kind;
+  }
+
+  function render(data: ShopResponse): void {
+    balance.textContent = data.balance.toLocaleString();
+    products.replaceChildren();
+    for (const item of data.items) {
+      const isJoker = item.itemKey === 'joker';
+      const card = document.createElement('article');
+      card.className = `shop-product shop-product-${item.itemKey}`;
+      const icon = document.createElement('div');
+      icon.className = 'shop-product-icon';
+      icon.textContent = isJoker ? '★' : '🛡';
+      icon.setAttribute('aria-hidden', 'true');
+      const details = document.createElement('div');
+      details.className = 'shop-product-details';
+      const title = document.createElement('h3');
+      title.textContent = isJoker ? text('Joker', 'Джокер') : text('Shield', 'Щит');
+      const description = document.createElement('p');
+      description.textContent = isJoker
+        ? text('Use a wildcard to complete a word.', 'Заменяет недостающую букву при составлении слова.')
+        : text('Protects your selected letters from a bomb blast.', 'Защищает выбранные буквы от взрыва тыквы.');
+      const price = document.createElement('b');
+      price.className = 'shop-product-price';
+      price.textContent = `◆ ${item.priceGems} ${text('Gem', 'Gem')}`;
+      const buy = document.createElement('button');
+      buy.type = 'button';
+      buy.className = 'primary shop-buy';
+      buy.textContent = text('Buy · 1', 'Купить · 1');
+      buy.disabled = busy || !item.canAfford;
+      buy.addEventListener('click', () => void purchase(item.itemKey));
+      details.append(title, description, price);
+      card.append(icon, details, buy);
+      products.append(card);
+    }
+    if (data.items.length === 0) {
+      setStatus(text('The shop is temporarily unavailable.', 'Магазин временно недоступен.'), 'error');
+    }
+  }
+
+  async function load(): Promise<void> {
+    await options.ready();
+    const token = options.token();
+    if (!token) throw new Error('SESSION');
+    const data = await request<ShopResponse>('/economy/v3/shop', token);
+    render(data);
+  }
+
+  async function purchase(itemKey: 'joker' | 'shield'): Promise<void> {
+    if (busy) return;
+    busy = true;
+    setStatus(text('Processing purchase…', 'Обрабатываем покупку…'));
+    products.querySelectorAll<HTMLButtonElement>('button').forEach((button) => { button.disabled = true; });
+    try {
+      await options.ready();
+      const token = options.token();
+      if (!token) throw new Error('SESSION');
+      const result = await request<PurchaseResponse>('/economy/v3/shop/purchase', token, {
+        method: 'POST',
+        body: JSON.stringify({ itemKey, idempotencyKey: crypto.randomUUID() }),
+      });
+      balance.textContent = result.balance.toLocaleString();
+      setStatus(text('Purchase completed!', 'Покупка выполнена!'), 'success');
+      await load();
+      setStatus(text('Purchase completed!', 'Покупка выполнена!'), 'success');
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : '';
+      setStatus(
+        reason === 'INSUFFICIENT'
+          ? text('Not enough Gems. Earn or buy more Gems to continue.', 'Недостаточно Gems. Получите или купите ещё Gems.')
+          : reason === 'SESSION'
+            ? text('Please reopen the game and sign in again.', 'Перезапустите игру и войдите снова.')
+            : reason === 'UNAVAILABLE'
+              ? text('Shop is available only in VK Games.', 'Магазин доступен только в VK Games.')
+              : text('Could not complete the purchase. Please try again.', 'Не удалось выполнить покупку. Попробуйте ещё раз.'),
+        'error',
+      );
+      try { await load(); } catch { /* Keep the actionable error visible. */ }
+    } finally {
+      busy = false;
+      products.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
+        button.disabled = false;
+      });
+      products.querySelectorAll<HTMLButtonElement>('.shop-buy').forEach((button, index) => {
+        const item = (products.children[index] as HTMLElement | undefined);
+        const price = item?.querySelector('.shop-product-price')?.textContent ?? '';
+        const amount = Number(price.match(/\\d+/)?.[0] ?? 0);
+        button.disabled = Number(balance.textContent?.replace(/\\D/g, '') ?? 0) < amount;
+      });
+    }
+  }
+
+  options.button.hidden = document.documentElement.dataset.runtimePlatform !== 'vk_games';
+  options.button.addEventListener('click', () => {
+    setStatus(text('Loading shop…', 'Загружаем магазин…'));
+    options.dialog.showModal();
+    void load().catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message : '';
+      setStatus(
+        reason === 'UNAVAILABLE'
+          ? text('Shop is available only in VK Games.', 'Магазин доступен только в VK Games.')
+          : text('Could not load the shop. Check your connection and try again.', 'Не удалось загрузить магазин. Проверьте соединение и попробуйте снова.'),
+        'error',
+      );
+    });
+  });
+  close.addEventListener('click', () => options.dialog.close());
+}
