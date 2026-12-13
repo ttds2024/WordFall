@@ -222,6 +222,7 @@
           </button>
         </div>
         <div class="menu-links">
+          <button id="open-shop" type="button" hidden>◆ <span>Магазин / Shop</span></button>
           <!-- Shown when the game has a backend to keep scores in. -->
           <button id="menu-settings" type="button" data-i18n="settings"></button>
         </div>
@@ -253,7 +254,20 @@
           <button class="primary" value="done" data-i18n="done"></button>
         </form>
       </dialog>
-      <!-- Online play: a quick match with anyone, or a private room shared by its code. -->
+            <dialog id="shop-dialog" class="shop-dialog" aria-labelledby="shop-title">
+        <div class="shop-header">
+          <div><p class="shop-eyebrow">WORDFALL · VK GAMES</p><h2 id="shop-title">Магазин</h2></div>
+          <button id="shop-close" class="icon-button shop-close" type="button" aria-label="Закрыть магазин">×</button>
+        </div>
+        <div class="shop-wallet">
+          <span class="shop-gem-icon" aria-hidden="true">◆</span>
+          <span><small>ВАШ БАЛАНС</small><b id="shop-balance">—</b></span><strong>GEMS</strong>
+        </div>
+        <p id="shop-status" class="shop-status" role="status" aria-live="polite"></p>
+        <div id="shop-products" class="shop-products"></div>
+        <p class="shop-footnote">Покупки за Gems · безопасное списание на сервере</p>
+      </dialog>
+            <!-- Online play: a quick match with anyone, or a private room shared by its code. -->
       <dialog id="online" class="online">
         <form method="dialog">
           <h2 data-i18n="playOnline"></h2>
