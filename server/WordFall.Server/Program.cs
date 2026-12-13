@@ -268,7 +268,7 @@ app.MapGet("/economy/v3/shop", async (
         new { itemKey = "shield", quantity = 1, priceGems = configuration.GetValue<long?>("Economy:VkShop:ShieldPriceGems") }
     }.Where(x => x.priceGems is > 0 and <= 1_000_000)
      .Select(x => new { x.itemKey, x.quantity, priceGems = x.priceGems!.Value,
-         canAfford = wallet.TotalBalance >= x.priceGems.Value }).ToArray();
+         canAfford = wallet.Balance >= x.priceGems.Value }).ToArray();
 
     return (IResult)Results.Ok(new
     {
