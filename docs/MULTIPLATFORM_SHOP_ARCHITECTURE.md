@@ -185,3 +185,25 @@ Keep platform identifiers distinct from database-provider identifiers. Add a pla
 - Log payment lifecycle states without logging raw access tokens, receipts, signatures or secrets.
 - Provide an operator reconciliation path for a verified payment whose fulfillment was interrupted.
 - Do not delete the existing provider-local economy tables until central migration is verified and rollback is no longer required.
+
+
+## First implementation increment
+
+The account registry is a separate PostgreSQL database configured as
+`ConnectionStrings:WordFallAccounts`. It must be distinct from all three gameplay databases.
+Apply its schema independently with:
+
+```bash
+dotnet run --project server/WordFall.Server -- --migrate-account-database
+```
+
+When this connection string is configured, successful VK, Yandex and Guest authentication
+creates or resolves a stable `account_id` and returns it as `accountId`. Existing
+provider-local `PlayerId` values remain unchanged. Without this connection string,
+authentication retains its existing behavior and does not create cross-platform mappings.
+
+A player can explicitly link a separately authenticated VK or Yandex identity through
+`POST /accounts/link` using the current WordFall bearer token and the second provider's
+access token. The primary account ID is retained. This initial registry has no central
+wallet or inventory tables yet; add their transactional merge before enabling account
+linking for players who already hold central economy assets.
