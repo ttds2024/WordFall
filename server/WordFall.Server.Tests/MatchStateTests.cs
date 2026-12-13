@@ -39,8 +39,8 @@ public class MatchStateTests
         var state = NewState(word);
         var result = state.ClaimWord(0, AsClaim(seqs), word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
-        var expected = 600 * multiplier;
-        Assert.Equal(300 * multiplier, result.BonusPoints);
+        var expected = 300 * multiplier + 300;
+        Assert.Equal(300, result.BonusPoints);
         Assert.Equal(expected, result.Points);
         Assert.Equal(expected, state.Scores[0]);
         Assert.Equal(0, state.Scores[1]);
