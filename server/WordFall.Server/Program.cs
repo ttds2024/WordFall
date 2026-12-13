@@ -244,9 +244,7 @@ app.MapGet("/economy/v3/gems", async (
     return (IResult)Results.Ok(new
     {
         currency = "GEM",
-        purchasedBalance = wallet.PurchasedBalance,
-        freeBalance = wallet.FreeBalance,
-        totalBalance = wallet.TotalBalance
+        balance = wallet.Balance
     });
 });
 
@@ -275,7 +273,7 @@ app.MapGet("/economy/v3/shop", async (
     return (IResult)Results.Ok(new
     {
         currency = "GEM",
-        balance = new { purchased = wallet.PurchasedBalance, free = wallet.FreeBalance, total = wallet.TotalBalance },
+        balance = wallet.Balance,
         items = products
     });
 });
@@ -311,7 +309,7 @@ app.MapPost("/economy/v3/shop/purchase", async (
     return (IResult)Results.Ok(new
     {
         success = true, itemKey = request.ItemKey, quantity = item.Quantity,
-        balance = new { purchased = wallet.PurchasedBalance, free = wallet.FreeBalance, total = wallet.TotalBalance }
+        balance = wallet.Balance
     });
 });
 
