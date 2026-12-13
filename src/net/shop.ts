@@ -133,9 +133,6 @@ export function setupShop(options: ShopOptions): void {
       try { await load(); } catch { /* Keep the actionable error visible. */ }
     } finally {
       busy = false;
-      products.querySelectorAll<HTMLButtonElement>('button').forEach((button) => {
-        button.disabled = false;
-      });
       products.querySelectorAll<HTMLButtonElement>('.shop-buy').forEach((button, index) => {
         const item = (products.children[index] as HTMLElement | undefined);
         const price = item?.querySelector('.shop-product-price')?.textContent ?? '';
