@@ -54,7 +54,17 @@ describe('tileSpec', () => {
         .filter((tile) => !['ghost', 'hat', 'joker'].includes(tile.kind))
         .map((tile) => tile.kind),
     );
-    expect([...kinds].sort()).toEqual(['bomb', 'double', 'green', 'pumpkin']);
+    expect([...kinds].sort()).toEqual(['bomb', 'double', 'golden', 'green', 'pumpkin']);
+  });
+
+  it('spawns golden pumpkins occasionally and deterministically', () => {
+    let golden = 0;
+    for (let index = 0; index < 12000; index++) {
+      if (tileSpec(12345, index, 'en').kind === 'golden') golden++;
+    }
+    expect(golden).toBeGreaterThan(100);
+    expect(golden).toBeLessThan(400);
+    expect(tileSpec(12345, 49, 'en')).toEqual(tileSpec(12345, 49, 'en'));
   });
 
   it('does not spawn ghosts', () => {
