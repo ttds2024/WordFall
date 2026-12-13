@@ -1,4 +1,4 @@
-import { setupAuth } from './auth/ui';
+import { setupAuth } from './auth/ui';\nimport { setupShop } from './net/shop';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
 import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
 import { fetchLeaderboard } from './net/leaderboard';
@@ -100,6 +100,13 @@ export function startApp(
   sounds.enabled = settings.sound;
   updateSoundButton();
   const auth = setupAuth(() => settings.lang, vkPlayerName);
+  setupShop({
+    button: document.querySelector<HTMLButtonElement>('#open-shop')!,
+    dialog: document.querySelector<HTMLDialogElement>('#shop-dialog')!,
+    token: auth.accessToken,
+    ready: auth.ready,
+    language: () => settings.lang,
+  });
   const menuPlayerAvatar = document.querySelector<HTMLImageElement>('#menu-player-avatar')!;
   const menuPlayerInitial = document.querySelector<HTMLElement>('#menu-player-initial')!;
   const menuPlayerName = document.querySelector<HTMLElement>('#menu-player-name')!;
