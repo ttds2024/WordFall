@@ -119,15 +119,15 @@ public sealed class ProviderDbContextModelTests
     }
 
     [Fact]
-    public void GemsWalletEnforcesSeparateBalancesAndFreeRewardCap()
+    public void GemsWalletEnforcesSingleNonNegativeBalance()
     {
         using var context = CreateContext();
         var model = context.GetService<IDesignTimeModel>().Model;
         var wallet = model.FindEntityType(typeof(GemWalletEntity))!;
         var constraints = wallet.GetCheckConstraints().ToDictionary(x => x.Name!, x => x.Sql);
 
-        Assert.Equal("purchased_balance >= 0", constraints["ck_gem_wallets_purchased_balance"]);
-        Assert.Equal("free_balance >= 0 AND free_balance <= 500", constraints["ck_gem_wallets_free_balance"]);
+        Assert.Equal("balance >= 0", constraints["ck_gem_wallets_balance"]);
+        Assert.Single(constraints);
     }
 
     [Fact]
