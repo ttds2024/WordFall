@@ -132,7 +132,11 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
 
         m.Entity<GemLedgerEntity>(e =>
         {
-            e.ToTable("gem_ledger", table => table.HasCheckConstraint("ck_gem_ledger_delta", "delta <> 0"));
+            e.ToTable("gem_ledger", table =>
+            {
+                table.HasCheckConstraint("ck_gem_ledger_delta", "delta <> 0");
+                table.HasCheckConstraint("ck_gem_ledger_bucket", "bucket = 'unified'");
+            });
             e.HasKey(x => x.Id).HasName("gem_ledger_pkey");
             e.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
             e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32).IsRequired();
