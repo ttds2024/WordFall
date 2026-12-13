@@ -56,6 +56,17 @@ The approved economy constraints remain:
 - Existing tentative item prices (Joker x5 = 100 Gems, Shield x3 = 120 Gems) are not approved product decisions and must remain configurable.
 - Ranked PvP uses equal server-defined starting loadouts and server-enforced item caps; purchased inventory must not create a ranked advantage.
 
+## Gems persistence currently implemented
+
+Each provider database now has its own `gem_wallets` and `gem_ledger` tables:
+- `purchased_balance` and `free_balance` are separate buckets;
+- the database enforces non-negative balances and a maximum free balance of 500;
+- each ledger row records its source, reason, external event reference and player-scoped idempotency key;
+- payment/ad credit operations are backend repository methods and are not exposed as client minting endpoints;
+- `GET /economy/v3/gems` returns the authenticated player's balances from the database selected by the verified JWT provider.
+
+Migration: `202612130002_AddProviderGemWallet`. Apply provider migrations independently to VK, Yandex and Guest databases. This schema does not activate any platform payment or rewarded-ad integration. Those integrations must verify the provider's server-side event before calling the corresponding credit operation.
+
 ## Platform integration sequence
 
 1. Keep runtime detection and platform-neutral adapters independent of identity storage.
