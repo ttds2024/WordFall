@@ -1,6 +1,6 @@
 import { serverUrl } from './match';
 
-type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; priceGems: number; canAfford: boolean };
+type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; ownedQuantity: number; priceGems: number; canAfford: boolean };
 type ShopResponse = { currency: 'GEM'; balance: number; items: ShopItem[] };
 type PurchaseResponse = { success: boolean; itemKey: string; quantity: number; balance: number };
 
@@ -75,6 +75,9 @@ export function setupShop(options: ShopOptions): void {
       description.textContent = isJoker
         ? text('Use a wildcard to complete a word.', 'Заменяет недостающую букву при составлении слова.')
         : text('Protects your selected letters from a bomb blast.', 'Защищает выбранные буквы от взрыва тыквы.');
+      const owned = document.createElement('p');
+      owned.className = 'shop-owned-count';
+      owned.textContent = text(`Owned: ${item.ownedQuantity}`, `В наличии: ${item.ownedQuantity}`);
       const price = document.createElement('b');
       price.className = 'shop-product-price';
       price.textContent = `◆ ${item.priceGems} ${text('Gem', 'Gem')}`;
@@ -84,7 +87,7 @@ export function setupShop(options: ShopOptions): void {
       buy.textContent = text('Buy · 1', 'Купить · 1');
       buy.disabled = busy || !item.canAfford;
       buy.addEventListener('click', () => void purchase(item.itemKey));
-      details.append(title, description, price);
+      details.append(title, description, owned, price);
       card.append(icon, details, buy);
       products.append(card);
     }
