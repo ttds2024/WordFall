@@ -137,8 +137,8 @@ public static class LegacyVkEconomyImporter
                 });
                 inventoryCount++;
             }
-            else if (existing.Quantity != row.Quantity)
-                throw new InvalidOperationException($"Inventory conflict for VK PlayerId '{row.PlayerId}', item '{row.ItemKey}'.");
+            else if (existing.Quantity < row.Quantity)
+                throw new InvalidOperationException($"Inventory conflict for VK PlayerId '{row.PlayerId}', item '{row.ItemKey}': destination quantity is lower than the legacy snapshot.");
         }
 
         foreach (var row in adEvents.Where(x => vkPlayerIds.Contains(x.PlayerId)))
