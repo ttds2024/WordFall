@@ -15,14 +15,14 @@ public class MatchStateTests
             .Where(t => keep(t.Item2))
             .ToList();
 
-    internal static bool IsLetter(TileSpec spec) => spec.Kind is TileKind.Pumpkin or TileKind.Double or TileKind.Ghost;
+    internal static bool IsLetter(TileSpec spec) => spec.Kind is TileKind.Pumpkin or TileKind.Double or TileKind.Golden or TileKind.Ghost;
 
     /// <summary>Three letter tiles and the "word" they spell, which the test word list accepts.</summary>
-    private static (int[] Seqs, string Word, int Doubles) ThreeLetters(int skip = 0)
+    private static (int[] Seqs, string Word, int Multiplier) ThreeLetters(int skip = 0)
     {
         var tiles = TilesOf(Seed, "en", IsLetter).Skip(skip).Take(3).ToList();
         var word = string.Concat(tiles.Select(t => t.Spec.Letter)).ToLowerInvariant();
-        return (tiles.Select(t => t.Seq).ToArray(), word, tiles.Count(t => t.Spec.Kind == TileKind.Double));
+        return (tiles.Select(t => t.Seq).ToArray(), word, tiles.Any(t => t.Spec.Kind == TileKind.Golden) ? 2 : 1);
     }
 
     private static MatchState NewState(params string[] words) => new(Seed, "en", new WordList(words));
@@ -32,12 +32,12 @@ public class MatchStateTests
     [Fact]
     public void ScoresFirstWordOfLengthWithBonusAndTakesItsTiles()
     {
-        var (seqs, word, doubles) = ThreeLetters();
+        var (seqs, word, multiplier) = ThreeLetters();
         var state = NewState(word);
         var result = state.ClaimWord(0, AsClaim(seqs), word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
-        var expected = 300 * (doubles == 0 ? 1 : doubles * 2) + 300;
-        Assert.Equal(300, result.BonusPoints);
+        var expected = 600 * multiplier;
+        Assert.Equal(300 * multiplier, result.BonusPoints);
         Assert.Equal(expected, result.Points);
         Assert.Equal(expected, state.Scores[0]);
         Assert.Equal(0, state.Scores[1]);
@@ -62,8 +62,9 @@ public class MatchStateTests
         var result = state.ClaimWord(0, claim, first.Word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
         Assert.Equal(0, result.BonusPoints);
-        Assert.Equal(first.Word.Length * 100, result.Points);
-        Assert.Equal(firstResult.Points + first.Word.Length * 100, state.Scores[0]);
+        var secondMultiplier = others.Take(3).Any(t => t.Spec.Kind == TileKind.Golden) ? 2 : 1;
+        Assert.Equal(first.Word.Length * 100 * secondMultiplier, result.Points);
+        Assert.Equal(firstResult.Points + first.Word.Length * 100 * secondMultiplier, state.Scores[0]);
     }
 
     [Fact]
