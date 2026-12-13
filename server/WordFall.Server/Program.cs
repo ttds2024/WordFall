@@ -244,9 +244,72 @@ app.MapGet("/economy/v3/gems", async (
     return (IResult)Results.Ok(new
     {
         currency = "GEM",
-        purchasedBalance = wallet.PurchasedBalance,
-        freeBalance = wallet.FreeBalance,
-        totalBalance = wallet.TotalBalance
+        balance = wallet.Balance
+    });
+});
+
+// VK-only Gems shop. Prices are server configuration; clients can never submit price or quantity.
+app.MapGet("/economy/v3/shop", async (
+    HttpContext context, PlayerTokenService tokens, IConfiguration configuration,
+    GemWalletRepository gems, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+    if (provider != PlayerProviders.Vk) return (IResult)Results.NotFound();
+
+    var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
+    var products = new[]
+    {
+        new { itemKey = "joker", quantity = 1, priceGems = configuration.GetValue<long?>("Economy:VkShop:JokerPriceGems") },
+        new { itemKey = "shield", quantity = 1, priceGems = configuration.GetValue<long?>("Economy:VkShop:ShieldPriceGems") }
+    }.Where(x => x.priceGems is > 0 and <= 1_000_000)
+     .Select(x => new { x.itemKey, x.quantity, priceGems = x.priceGems!.Value,
+         canAfford = wallet.Balance >= x.priceGems.Value }).ToArray();
+
+    return (IResult)Results.Ok(new
+    {
+        currency = "GEM",
+        balance = wallet.Balance,
+        items = products
+    });
+});
+
+app.MapPost("/economy/v3/shop/purchase", async (
+    HttpContext context, VkShopPurchaseRequest request, PlayerTokenService tokens,
+    IConfiguration configuration, GemWalletRepository gems, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+    if (provider != PlayerProviders.Vk) return (IResult)Results.NotFound();
+
+    var item = request.ItemKey switch
+    {
+        "joker" => (Quantity: 1, Price: configuration.GetValue<long?>("Economy:VkShop:JokerPriceGems")),
+        "shield" => (Quantity: 1, Price: configuration.GetValue<long?>("Economy:VkShop:ShieldPriceGems")),
+        _ => (Quantity: 0, Price: (long?)null)
+    };
+    if (item.Quantity == 0 || item.Price is not (> 0 and <= 1_000_000) ||
+        string.IsNullOrWhiteSpace(request.IdempotencyKey) || request.IdempotencyKey.Length > 110)
+        return (IResult)Results.BadRequest(new { error = "Invalid or unavailable shop item." });
+
+    var purchased = await gems.PurchaseAsync(provider, playerId, request.ItemKey!,
+        item.Quantity, item.Price.Value, request.IdempotencyKey, cancellationToken);
+    if (!purchased)
+        return (IResult)Results.Conflict(new { error = "Insufficient Gems or conflicting purchase request." });
+
+    var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
+    return (IResult)Results.Ok(new
+    {
+        success = true, itemKey = request.ItemKey, quantity = item.Quantity,
+        balance = wallet.Balance
     });
 });
 
@@ -340,6 +403,7 @@ public sealed record VkLaunchAuthRequest(string? LaunchParams);
 public sealed record YandexAuthRequest(string? AccessToken);
 public sealed record RefreshAuthRequest(string? Provider, string? RefreshToken);
 public sealed record SpendItemRequest(string? ItemKey, int Quantity, string? IdempotencyKey);
+public sealed record VkShopPurchaseRequest(string? ItemKey, string? IdempotencyKey);
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>
 public partial class Program;

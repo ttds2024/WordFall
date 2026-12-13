@@ -121,14 +121,10 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
         m.Entity<GemWalletEntity>(e =>
         {
             e.ToTable("gem_wallets", table =>
-            {
-                table.HasCheckConstraint("ck_gem_wallets_purchased_balance", "purchased_balance >= 0");
-                table.HasCheckConstraint("ck_gem_wallets_free_balance", "free_balance >= 0 AND free_balance <= 500");
-            });
+                table.HasCheckConstraint("ck_gem_wallets_balance", "balance >= 0"));
             e.HasKey(x => x.PlayerId).HasName("gem_wallets_pkey");
             e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32).IsRequired();
-            e.Property(x => x.PurchasedBalance).HasColumnName("purchased_balance").HasDefaultValue(0L);
-            e.Property(x => x.FreeBalance).HasColumnName("free_balance").HasDefaultValue(0L);
+            e.Property(x => x.Balance).HasColumnName("balance").HasDefaultValue(0L);
             e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
             e.HasOne(x => x.Player).WithOne().HasForeignKey<GemWalletEntity>(x => x.PlayerId)
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("gem_wallets_player_id_fkey");
@@ -136,11 +132,15 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
 
         m.Entity<GemLedgerEntity>(e =>
         {
-            e.ToTable("gem_ledger", table => table.HasCheckConstraint("ck_gem_ledger_delta", "delta <> 0"));
+            e.ToTable("gem_ledger", table =>
+            {
+                table.HasCheckConstraint("ck_gem_ledger_delta", "delta <> 0");
+                table.HasCheckConstraint("ck_gem_ledger_bucket", "bucket = 'unified'");
+            });
             e.HasKey(x => x.Id).HasName("gem_ledger_pkey");
             e.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
             e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32).IsRequired();
-            e.Property(x => x.Bucket).HasColumnName("bucket").HasMaxLength(16).IsRequired();
+            e.Property(x => x.Bucket).HasColumnName("bucket").HasMaxLength(16).IsRequired().HasDefaultValue("unified");
             e.Property(x => x.Delta).HasColumnName("delta");
             e.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(32).IsRequired();
             e.Property(x => x.Source).HasColumnName("source").HasMaxLength(32).IsRequired();
@@ -342,8 +342,7 @@ public sealed class DailyChallengeScoreEntity
 public sealed class GemWalletEntity
 {
     public string PlayerId { get; set; } = "";
-    public long PurchasedBalance { get; set; }
-    public long FreeBalance { get; set; }
+    public long Balance { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
     public PlayerEntity Player { get; set; } = null!;
 }

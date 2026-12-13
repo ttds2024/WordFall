@@ -149,10 +149,13 @@ public sealed class LegacyVkImportIntegrationTests
                 ["Authentication:Jwt:Issuer"] = "wordfall-tests",
                 ["Authentication:Jwt:Audience"] = "wordfall-tests-client",
                 ["Authentication:Jwt:SigningKey"] = "a-test-signing-key-with-at-least-32-bytes",
-                ["Authentication:Jwt:AccessTokenMinutes"] = "15"
+                ["Authentication:Jwt:AccessTokenMinutes"] = "15",
+                ["Economy:VkStarterPack:Gems"] = "500",
+                ["Economy:VkStarterPack:Jokers"] = "100",
+                ["Economy:VkStarterPack:Shields"] = "100"
             }).Build();
             var tokenService = new PlayerTokenService(configuration);
-            var authService = new PlayerAuthService(new ProviderDbContextFactory(configuration), tokenService);
+            var authService = new PlayerAuthService(new ProviderDbContextFactory(configuration), tokenService, configuration);
 
             await using (var yandex = new ProviderDbContext(
                 new DbContextOptionsBuilder<ProviderDbContext>().UseNpgsql(yandexBuilder.ConnectionString).Options))
