@@ -21,9 +21,11 @@ Configure these values on the VK server before enabling new VK registrations:
 - `Economy__VkStarterPack__Jokers`
 - `Economy__VkStarterPack__Shields`
 
-The values are applied once, only when a new VK player is created. Existing VK players are not
-granted another starter pack on login. Values are required; Gems must be 0..1,000,000 and item
-quantities 0..1,000.
+The configured pack is granted exactly once to every VK player. New players receive it on first
+VK authentication; existing VK players receive it on their next VK authentication if they have
+not already received the starter-pack ledger entries. Repeated logins do not grant it again.
+Defaults in `server/.env.example`: 500 Gems, 100 Jokers and 100 Shields. Gems must be
+0..1,000,000 and item quantities 0..1,000.
 
 ## Shop configuration
 
@@ -32,9 +34,9 @@ Set server-side prices:
 - `Economy__VkShop__JokerPriceGems`
 - `Economy__VkShop__ShieldPriceGems`
 
-Both must be integers from 1 through 1,000,000. An unset or invalid price makes that item
-unavailable. The client never supplies price or quantity. Bundle quantity is currently one
-item per purchase.
+Joker costs 5 Gems and Shield costs 2 Gems by default (`server/.env.example`). Both prices
+must be integers from 1 through 1,000,000. An unset or invalid price makes that item unavailable.
+The client never supplies price or quantity. Bundle quantity is currently one item per purchase.
 
 ## API
 
