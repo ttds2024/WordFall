@@ -51,7 +51,6 @@ public sealed class PlayerAuthService(
                 UpdatedAtUtc = now
             };
             db.Players.Add(player);
-            if (provider == PlayerProviders.Vk) AddVkStarterPack(db, player, now);
             db.ExternalIdentities.Add(new ExternalIdentityEntity
             {
                 ProviderSubjectHash = subjectHash,
@@ -66,6 +65,9 @@ public sealed class PlayerAuthService(
             player.DisplayName = CleanDisplayName(displayName, player.DisplayName);
             player.UpdatedAtUtc = now;
         }
+
+        if (provider == PlayerProviders.Vk)
+            await EnsureVkStarterPackAsync(db, player, now, cancellationToken);
 
         var result = await CreateSessionAsync(db, provider, player, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -115,7 +117,8 @@ public sealed class PlayerAuthService(
         return result;
     }
 
-    private void AddVkStarterPack(ProviderDbContext db, PlayerEntity player, DateTimeOffset now)
+    private async Task EnsureVkStarterPackAsync(
+        ProviderDbContext db, PlayerEntity player, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var gems = configuration.GetValue<long?>("Economy:VkStarterPack:Gems")
             ?? throw new InvalidOperationException("Economy:VkStarterPack:Gems must be configured.");
@@ -126,27 +129,54 @@ public sealed class PlayerAuthService(
         if (gems is < 0 or > 1_000_000 || jokers is < 0 or > 1000 || shields is < 0 or > 1000)
             throw new InvalidOperationException("VK starter pack values are outside allowed limits.");
 
-        db.GemWallets.Add(new GemWalletEntity { PlayerId = player.PlayerId, Balance = gems, UpdatedAtUtc = now });
-        if (gems > 0)
+        var hasStarterGems = await db.GemLedger.AnyAsync(
+            x => x.PlayerId == player.PlayerId && x.IdempotencyKey == "starter:gems", cancellationToken);
+        if (!hasStarterGems && gems > 0)
+        {
+            var wallet = await db.GemWallets.SingleOrDefaultAsync(
+                x => x.PlayerId == player.PlayerId, cancellationToken);
+            if (wallet is null)
+            {
+                wallet = new GemWalletEntity { PlayerId = player.PlayerId, UpdatedAtUtc = now };
+                db.GemWallets.Add(wallet);
+            }
+            wallet.Balance = checked(wallet.Balance + gems);
+            wallet.UpdatedAtUtc = now;
             db.GemLedger.Add(new GemLedgerEntity
             {
                 PlayerId = player.PlayerId, Bucket = "unified", Delta = gems, Reason = "starter_pack",
                 Source = "system", ExternalReference = "vk_starter_pack",
                 IdempotencyKey = "starter:gems", CreatedAtUtc = now
             });
+        }
 
-        AddStarterItem(db, player.PlayerId, "joker", jokers, now);
-        AddStarterItem(db, player.PlayerId, "shield", shields, now);
+        await AddStarterItemAsync(db, player.PlayerId, "joker", jokers, now, cancellationToken);
+        await AddStarterItemAsync(db, player.PlayerId, "shield", shields, now, cancellationToken);
     }
 
-    private static void AddStarterItem(
-        ProviderDbContext db, string playerId, string itemKey, int quantity, DateTimeOffset now)
+    private static async Task AddStarterItemAsync(
+        ProviderDbContext db, string playerId, string itemKey, int quantity,
+        DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (quantity <= 0) return;
-        db.PlayerInventory.Add(new PlayerInventoryEntity
+        if (quantity <= 0 || await db.InventoryTransactions.AnyAsync(
+            x => x.PlayerId == playerId && x.IdempotencyKey == $"starter:{itemKey}", cancellationToken))
+            return;
+
+        var item = await db.PlayerInventory.SingleOrDefaultAsync(
+            x => x.PlayerId == playerId && x.ItemKey == itemKey, cancellationToken);
+        if (item is null)
         {
-            PlayerId = playerId, ItemKey = itemKey, Quantity = quantity, UpdatedAtUtc = now
-        });
+            item = new PlayerInventoryEntity
+            {
+                PlayerId = playerId, ItemKey = itemKey, Quantity = quantity, UpdatedAtUtc = now
+            };
+            db.PlayerInventory.Add(item);
+        }
+        else
+        {
+            item.Quantity = checked(item.Quantity + quantity);
+            item.UpdatedAtUtc = now;
+        }
         db.InventoryTransactions.Add(new InventoryTransactionEntity
         {
             PlayerId = playerId, ItemKey = itemKey, QuantityDelta = quantity, Reason = "starter_pack",
