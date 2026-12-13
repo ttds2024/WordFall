@@ -11,7 +11,15 @@ import { JOKER } from './word';
  * word); a hat (a magic hat) has no letter and, when it touches a tile, gives the letters around
  * it new ones; a joker (a star, letter JOKER) stands for any one letter.
  */
-export type TileKind = 'pumpkin' | 'double' | 'golden' | 'bomb' | 'green' | 'ghost' | 'hat' | 'joker';
+export type TileKind =
+  | 'pumpkin'
+  | 'double'
+  | 'golden'
+  | 'bomb'
+  | 'green'
+  | 'ghost'
+  | 'hat'
+  | 'joker';
 
 /** Jokers are supplied from the player's starting stock, never spawned on the field. */
 export const JOKER_CHANCE = 0;
