@@ -62,7 +62,7 @@ public class MatchStateTests
         var result = state.ClaimWord(0, claim, first.Word, Late);
         Assert.Equal(Rejection.None, result.Rejection);
         Assert.Equal(0, result.BonusPoints);
-        var secondMultiplier = others.Take(3).Any(t => t.Spec.Kind == TileKind.Golden) ? 2 : 1;
+        var secondMultiplier = second.Spec.Kind == TileKind.Golden || third.Spec.Kind == TileKind.Golden ? 2 : 1;
         Assert.Equal(first.Word.Length * 100 * secondMultiplier, result.Points);
         Assert.Equal(firstResult.Points + first.Word.Length * 100 * secondMultiplier, state.Scores[0]);
     }
