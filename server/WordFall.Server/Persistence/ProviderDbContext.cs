@@ -12,6 +12,8 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
     public DbSet<CompletedMatchEntity> CompletedMatches => Set<CompletedMatchEntity>();
     public DbSet<DailyChallengeScoreEntity> DailyChallengeScores => Set<DailyChallengeScoreEntity>();
     public DbSet<PlayerWalletEntity> PlayerWallets => Set<PlayerWalletEntity>();
+    public DbSet<GemWalletEntity> GemWallets => Set<GemWalletEntity>();
+    public DbSet<GemLedgerEntity> GemLedger => Set<GemLedgerEntity>();
     public DbSet<PlayerInventoryEntity> PlayerInventory => Set<PlayerInventoryEntity>();
     public DbSet<RewardCatalogEntity> RewardCatalog => Set<RewardCatalogEntity>();
     public DbSet<AdRewardEventEntity> AdRewardEvents => Set<AdRewardEventEntity>();
@@ -114,6 +116,43 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
             e.HasIndex(x => x.PlayerId).HasDatabaseName("IX_daily_challenge_scores_player_id");
             e.HasOne(x => x.Player).WithMany().HasForeignKey(x => x.PlayerId)
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("daily_challenge_scores_player_id_fkey");
+        });
+
+        m.Entity<GemWalletEntity>(e =>
+        {
+            e.ToTable("gem_wallets", table =>
+            {
+                table.HasCheckConstraint("ck_gem_wallets_purchased_balance", "purchased_balance >= 0");
+                table.HasCheckConstraint("ck_gem_wallets_free_balance", "free_balance >= 0 AND free_balance <= 500");
+            });
+            e.HasKey(x => x.PlayerId).HasName("gem_wallets_pkey");
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32).IsRequired();
+            e.Property(x => x.PurchasedBalance).HasColumnName("purchased_balance").HasDefaultValue(0L);
+            e.Property(x => x.FreeBalance).HasColumnName("free_balance").HasDefaultValue(0L);
+            e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            e.HasOne(x => x.Player).WithOne().HasForeignKey<GemWalletEntity>(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("gem_wallets_player_id_fkey");
+        });
+
+        m.Entity<GemLedgerEntity>(e =>
+        {
+            e.ToTable("gem_ledger", table => table.HasCheckConstraint("ck_gem_ledger_delta", "delta <> 0"));
+            e.HasKey(x => x.Id).HasName("gem_ledger_pkey");
+            e.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32).IsRequired();
+            e.Property(x => x.Bucket).HasColumnName("bucket").HasMaxLength(16).IsRequired();
+            e.Property(x => x.Delta).HasColumnName("delta");
+            e.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(32).IsRequired();
+            e.Property(x => x.Source).HasColumnName("source").HasMaxLength(32).IsRequired();
+            e.Property(x => x.ExternalReference).HasColumnName("external_reference").HasMaxLength(128);
+            e.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128).IsRequired();
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            e.HasIndex(x => new { x.PlayerId, x.IdempotencyKey }).IsUnique()
+                .HasDatabaseName("ix_gem_ledger_player_idempotency");
+            e.HasIndex(x => new { x.PlayerId, x.CreatedAtUtc })
+                .HasDatabaseName("ix_gem_ledger_player_created");
+            e.HasOne(x => x.Player).WithMany().HasForeignKey(x => x.PlayerId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("gem_ledger_player_id_fkey");
         });
 
         m.Entity<PlayerWalletEntity>(e =>
@@ -297,6 +336,29 @@ public sealed class DailyChallengeScoreEntity
     public string DisplayName { get; set; } = "Player";
     public int Score { get; set; }
     public DateTimeOffset SubmittedAtUtc { get; set; }
+    public PlayerEntity Player { get; set; } = null!;
+}
+
+public sealed class GemWalletEntity
+{
+    public string PlayerId { get; set; } = "";
+    public long PurchasedBalance { get; set; }
+    public long FreeBalance { get; set; }
+    public DateTimeOffset UpdatedAtUtc { get; set; }
+    public PlayerEntity Player { get; set; } = null!;
+}
+
+public sealed class GemLedgerEntity
+{
+    public long Id { get; set; }
+    public string PlayerId { get; set; } = "";
+    public string Bucket { get; set; } = "";
+    public long Delta { get; set; }
+    public string Reason { get; set; } = "";
+    public string Source { get; set; } = "";
+    public string? ExternalReference { get; set; }
+    public string IdempotencyKey { get; set; } = "";
+    public DateTimeOffset CreatedAtUtc { get; set; }
     public PlayerEntity Player { get; set; } = null!;
 }
 
