@@ -75,7 +75,7 @@ export function loadSession(storage: AuthStorage): AccountSession | undefined {
       typeof value.refreshToken !== 'string' || typeof value.accessTokenExpiresAtUtc !== 'string' ||
       typeof value.name !== 'string') return undefined;
   return {
-    accountId: typeof value.accountId === 'string' ? value.accountId : undefined,
+    ...(typeof value.accountId === 'string' ? { accountId: value.accountId } : {}),
     provider: value.provider, playerId: value.playerId, accessToken: value.accessToken,
     refreshToken: value.refreshToken, accessTokenExpiresAtUtc: value.accessTokenExpiresAtUtc,
     name: value.name,
