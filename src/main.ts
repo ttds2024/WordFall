@@ -2,11 +2,15 @@ import './style.css';
 import './online-language.css';
 import { startApp } from './app';
 import { detectLanguage } from './i18n';
-import { detectPlatform, isMobile } from './platform';
+import { detectPlatform, detectRuntimePlatform, isMobile } from './platform';
+import { createPlatformAdapter } from './platform-adapters';
 import { initializeVkBridge } from './vk-bridge';
 
 const platform = detectPlatform();
+const runtimePlatform = detectRuntimePlatform();
+const platformAdapter = createPlatformAdapter(runtimePlatform);
 document.documentElement.dataset.platform = platform;
+document.documentElement.dataset.runtimePlatform = runtimePlatform;
 // Chooses the background picture: tall for phones and tablets, wide for computers.
 document.documentElement.dataset.device = isMobile(
   platform,
@@ -18,7 +22,12 @@ document.documentElement.dataset.device = isMobile(
 
 // VK Bridge is available in VK Games on desktop, Android and iOS. Outside VK it
 // fails quickly and the game continues with the normal browser sign-in flow.
-void initializeVkBridge().then((profile) => {
+void Promise.all([
+  platformAdapter.initialize(),
+  runtimePlatform === 'vk_games' || runtimePlatform === 'vk_mini_apps'
+    ? initializeVkBridge()
+    : Promise.resolve(undefined),
+]).then(([, profile]) => {
   startApp(
     detectLanguage(navigator.languages),
     () => profile?.name,

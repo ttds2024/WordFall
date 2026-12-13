@@ -4,9 +4,10 @@ using WordFall.Server.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 var migrateProviderDatabases = args.Contains("--migrate-provider-databases", StringComparer.Ordinal);
+var migrateAccountDatabase = args.Contains("--migrate-account-database", StringComparer.Ordinal);
 var importLegacyVk = args.Contains("--import-legacy-vk", StringComparer.Ordinal);
 var importLegacyDailyVk = args.Contains("--import-legacy-daily-vk", StringComparer.Ordinal);
-var importCommands = new[] { "--migrate-provider-databases", "--import-legacy-vk", "--import-legacy-daily-vk" };
+var importCommands = new[] { "--migrate-provider-databases", "--migrate-account-database", "--import-legacy-vk", "--import-legacy-daily-vk" };
 var builder = WebApplication.CreateBuilder(args.Where(argument => !importCommands.Contains(argument, StringComparer.Ordinal)).ToArray());
 
 if (migrateProviderDatabases)
@@ -18,6 +19,15 @@ if (migrateProviderDatabases)
         await db.Database.MigrateAsync();
         Console.WriteLine($"EF Core migrations applied successfully for provider '{provider}'.");
     }
+    return;
+}
+
+if (migrateAccountDatabase)
+{
+    var accountDatabaseFactory = new AccountDbContextFactory(builder.Configuration);
+    await using var db = accountDatabaseFactory.Create();
+    await db.Database.MigrateAsync();
+    Console.WriteLine("EF Core migrations applied successfully for the central account database.");
     return;
 }
 
@@ -71,6 +81,8 @@ builder.Services.AddHttpClient<YandexIdentityService>();
 builder.Services.AddSingleton<VkLaunchParamsService>();
 builder.Services.AddSingleton<PlayerTokenService>();
 builder.Services.AddSingleton<ProviderDbContextFactory>();
+builder.Services.AddSingleton<AccountDbContextFactory>();
+builder.Services.AddSingleton<AccountPlayerLinkService>();
 builder.Services.AddSingleton<PlayerAuthService>();
 builder.Services.AddSingleton<ProviderRatingRepository>();
 builder.Services.AddSingleton<IProviderRatingRepository>(services =>
@@ -100,56 +112,138 @@ app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches 
 
 // Provider-isolated authentication API. All player sessions are JWT-backed and provider-scoped.
 app.MapPost("/auth/v2/guest", async (
-    HttpContext context, GuestAuthRequest request, PlayerAuthService auth, CancellationToken cancellationToken) =>
+    HttpContext context, GuestAuthRequest request, PlayerAuthService auth, AccountPlayerLinkService accounts, IConfiguration configuration, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var result = await auth.CreateGuestAsync(request.Name, cancellationToken);
-    return (IResult)Results.Ok(result);
+    var accountId = configuration.GetConnectionString("WordFallAccounts") is null
+        ? (Guid?)null
+        : await accounts.EnsureAccountAsync("guest", result.PlayerId, cancellationToken);
+    return (IResult)Results.Ok(new
+    {
+        result.Provider, result.PlayerId, result.Name, result.AccessToken,
+        result.AccessTokenExpiresAtUtc, result.RefreshToken, AccountId = accountId
+    });
 });
 
 app.MapPost("/auth/v2/vk/launch", async (
     HttpContext context, VkLaunchAuthRequest request, VkLaunchParamsService vk,
-    PlayerAuthService auth, CancellationToken cancellationToken) =>
+    PlayerAuthService auth, AccountPlayerLinkService accounts, IConfiguration configuration, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var identity = await vk.VerifyAsync(request.LaunchParams ?? "", cancellationToken);
     if (identity is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, identity.UserId,
         "VK Player", cancellationToken);
-    return (IResult)Results.Ok(result);
+    var accountId = configuration.GetConnectionString("WordFallAccounts") is null
+        ? (Guid?)null
+        : await accounts.EnsureAccountAsync(PlayerProviders.Vk, result.PlayerId, cancellationToken);
+    return (IResult)Results.Ok(new
+    {
+        result.Provider, result.PlayerId, result.Name, result.AccessToken,
+        result.AccessTokenExpiresAtUtc, result.RefreshToken, AccountId = accountId
+    });
 });
 
 app.MapPost("/auth/v2/vk", async (
     HttpContext context, VkAuthRequest request, VkIdentityService vk,
-    PlayerAuthService auth, CancellationToken cancellationToken) =>
+    PlayerAuthService auth, AccountPlayerLinkService accounts, IConfiguration configuration, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var profile = await vk.VerifyAsync(request.AccessToken ?? "", cancellationToken);
     if (profile is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, profile.UserId,
         profile.Name, cancellationToken);
-    return (IResult)Results.Ok(result);
+    var accountId = configuration.GetConnectionString("WordFallAccounts") is null
+        ? (Guid?)null
+        : await accounts.EnsureAccountAsync(PlayerProviders.Vk, result.PlayerId, cancellationToken);
+    return (IResult)Results.Ok(new
+    {
+        result.Provider, result.PlayerId, result.Name, result.AccessToken,
+        result.AccessTokenExpiresAtUtc, result.RefreshToken, AccountId = accountId
+    });
 });
 
 app.MapPost("/auth/v2/yandex", async (
     HttpContext context, YandexAuthRequest request, YandexIdentityService yandex,
-    PlayerAuthService auth, CancellationToken cancellationToken) =>
+    PlayerAuthService auth, AccountPlayerLinkService accounts, IConfiguration configuration, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var profile = await yandex.VerifyAsync(request.AccessToken ?? "", cancellationToken);
     if (profile is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Yandex, profile.UserId,
         profile.Name, cancellationToken);
-    return (IResult)Results.Ok(result);
+    var accountId = configuration.GetConnectionString("WordFallAccounts") is null
+        ? (Guid?)null
+        : await accounts.EnsureAccountAsync(PlayerProviders.Yandex, result.PlayerId, cancellationToken);
+    return (IResult)Results.Ok(new
+    {
+        result.Provider, result.PlayerId, result.Name, result.AccessToken,
+        result.AccessTokenExpiresAtUtc, result.RefreshToken, AccountId = accountId
+    });
 });
 
 app.MapPost("/auth/v2/refresh", async (
     HttpContext context, RefreshAuthRequest request, PlayerAuthService auth,
-    CancellationToken cancellationToken) =>
+    AccountPlayerLinkService accounts, IConfiguration configuration, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
     var result = await auth.RefreshAsync(request.Provider ?? "", request.RefreshToken ?? "", cancellationToken);
-    return result is null ? (IResult)Results.Unauthorized() : (IResult)Results.Ok(result);
+    if (result is null) return (IResult)Results.Unauthorized();
+    var accountId = configuration.GetConnectionString("WordFallAccounts") is null
+        ? (Guid?)null
+        : await accounts.EnsureAccountAsync(result.Provider, result.PlayerId, cancellationToken);
+    return (IResult)Results.Ok(new
+    {
+        result.Provider, result.PlayerId, result.Name, result.AccessToken,
+        result.AccessTokenExpiresAtUtc, result.RefreshToken, AccountId = accountId
+    });
+});
+
+// Explicit account linking requires the current session and a separately verified second identity.
+app.MapPost("/accounts/link", async (
+    HttpContext context, LinkAccountRequest request, PlayerTokenService tokens,
+    VkIdentityService vk, YandexIdentityService yandex, PlayerAuthService auth,
+    AccountPlayerLinkService accounts, IConfiguration configuration, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var currentProvider, out var currentPlayerId))
+        return (IResult)Results.Unauthorized();
+    if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("WordFallAccounts")))
+        return (IResult)Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
+    var provider = request.Provider ?? "";
+    if (provider == currentProvider)
+        return (IResult)Results.BadRequest(new { error = "Choose a different identity provider to link." });
+
+    string subject;
+    string name;
+    if (provider == PlayerProviders.Vk)
+    {
+        var profile = await vk.VerifyAsync(request.AccessToken ?? "", cancellationToken);
+        if (profile is null) return (IResult)Results.Unauthorized();
+        subject = profile.UserId;
+        name = profile.Name;
+    }
+    else if (provider == PlayerProviders.Yandex)
+    {
+        var profile = await yandex.VerifyAsync(request.AccessToken ?? "", cancellationToken);
+        if (profile is null) return (IResult)Results.Unauthorized();
+        subject = profile.UserId;
+        name = profile.Name;
+    }
+    else
+    {
+        return (IResult)Results.BadRequest(new { error = "Only verified VK and Yandex identities can be linked." });
+    }
+
+    var linkedPlayer = await auth.AuthenticateExternalAsync(provider, subject, name, cancellationToken);
+    var accountId = await accounts.LinkPlayersAsync(
+        currentProvider, currentPlayerId, provider, linkedPlayer.PlayerId, cancellationToken);
+    return (IResult)Results.Ok(new { accountId, linkedProvider = provider });
 });
 
 app.MapGet("/daily-challenge/today", (HttpRequest request) =>
@@ -317,6 +411,7 @@ public sealed record VkLaunchAuthRequest(string? LaunchParams);
 public sealed record YandexAuthRequest(string? AccessToken);
 public sealed record RefreshAuthRequest(string? Provider, string? RefreshToken);
 public sealed record SpendItemRequest(string? ItemKey, int Quantity, string? IdempotencyKey);
+public sealed record LinkAccountRequest(string? Provider, string? AccessToken);
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>
 public partial class Program;
