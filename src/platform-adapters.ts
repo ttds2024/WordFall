@@ -64,8 +64,30 @@ export class BasePlatformAdapter implements PlatformAdapter {
   }
 }
 
+export class VkGamesPlatformAdapter extends BasePlatformAdapter {
+  constructor() { super('vk_games'); }
+}
+export class VkMiniAppsPlatformAdapter extends BasePlatformAdapter {
+  constructor() { super('vk_mini_apps'); }
+}
+export class YandexGamesPlatformAdapter extends BasePlatformAdapter {
+  constructor() { super('yandex_games'); }
+}
+export class OkLegacyPlatformAdapter extends BasePlatformAdapter {
+  constructor() { super('ok_legacy'); }
+}
+export class WebPlatformAdapter extends BasePlatformAdapter {
+  constructor(platform: 'web' | 'android' | 'ios') { super(platform); }
+}
+
 export function createPlatformAdapter(platform: RuntimePlatform): PlatformAdapter {
-  // The host-specific implementations are intentionally injected in later integration steps.
-  // This factory gives the game a stable contract and a safe web-compatible fallback today.
-  return new BasePlatformAdapter(platform);
+  switch (platform) {
+    case 'vk_games': return new VkGamesPlatformAdapter();
+    case 'vk_mini_apps': return new VkMiniAppsPlatformAdapter();
+    case 'yandex_games': return new YandexGamesPlatformAdapter();
+    case 'ok_legacy': return new OkLegacyPlatformAdapter();
+    case 'web':
+    case 'android':
+    case 'ios': return new WebPlatformAdapter(platform);
+  }
 }
