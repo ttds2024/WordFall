@@ -9,7 +9,7 @@ function apiUrl(path: string): string {
   if (!ws) throw new Error('Shop server is not configured');
   const url = new URL(ws);
   url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
-  url.pathname = url.pathname.replace(/\\/ws\\/?$/, path);
+  url.pathname = url.pathname.replace(/\/ws\/?$/, path);
   url.search = '';
   return url.toString();
 }
@@ -136,8 +136,8 @@ export function setupShop(options: ShopOptions): void {
       products.querySelectorAll<HTMLButtonElement>('.shop-buy').forEach((button, index) => {
         const item = (products.children[index] as HTMLElement | undefined);
         const price = item?.querySelector('.shop-product-price')?.textContent ?? '';
-        const amount = Number(price.match(/\\d+/)?.[0] ?? 0);
-        button.disabled = Number(balance.textContent?.replace(/\\D/g, '') ?? 0) < amount;
+        const amount = Number(price.match(/\d+/)?.[0] ?? 0);
+        button.disabled = Number(balance.textContent?.replace(/\D/g, '') ?? 0) < amount;
       });
     }
   }
