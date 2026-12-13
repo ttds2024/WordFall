@@ -5,6 +5,7 @@ public enum TileKind
 {
     Pumpkin,
     Double,
+    Golden,
     Bomb,
     Green,
     Ghost,
@@ -28,6 +29,7 @@ public static class Tiles
     public const double JokerChance = 0;
     public const double BombChance = 0.1;
     public const double DoubleChance = 0.08;
+    public const double GoldenChance = 0.02;
     public const double GreenChance = 0.05;
     public const double GhostChance = 0;
     // Magic-hat spawning is temporarily disabled.
@@ -70,6 +72,8 @@ public static class Tiles
             return new(TileKind.Ghost, PickLetter(lang, random), x);
         if (roll < JokerChance + BombChance + DoubleChance + GreenChance + GhostChance + HatChance)
             return new(TileKind.Hat, "", x);
+        if (roll >= 1 - GoldenChance)
+            return new(TileKind.Golden, PickLetter(lang, random), x);
         return new(TileKind.Pumpkin, PickLetter(lang, random), x);
     }
 
