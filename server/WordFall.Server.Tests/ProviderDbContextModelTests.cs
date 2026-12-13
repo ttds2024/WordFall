@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Configuration;
 using WordFall.Server.Persistence;
 
@@ -92,6 +94,40 @@ public sealed class ProviderDbContextModelTests
             }));
 
         Assert.True(index.IsUnique);
+    }
+
+    [Fact]
+    public void GemsWalletAndLedgerAreProviderLocalAndIdempotent()
+    {
+        using var context = CreateContext();
+        var wallet = context.Model.FindEntityType(typeof(GemWalletEntity))!;
+        var walletForeignKey = wallet.GetForeignKeys().Single();
+        Assert.Equal(nameof(GemWalletEntity.PlayerId), walletForeignKey.Properties.Single().Name);
+        Assert.True(walletForeignKey.IsUnique);
+
+        var model = context.GetService<IDesignTimeModel>().Model;
+        var ledger = model.FindEntityType(typeof(GemLedgerEntity))!;
+        var idempotencyIndex = ledger.GetIndexes().Single(x =>
+            x.Properties.Select(p => p.Name).SequenceEqual(new[]
+            {
+                nameof(GemLedgerEntity.PlayerId),
+                nameof(GemLedgerEntity.IdempotencyKey)
+            }));
+        Assert.True(idempotencyIndex.IsUnique);
+        Assert.Contains(ledger.GetCheckConstraints(), x =>
+            x.Name == "ck_gem_ledger_delta" && x.Sql == "delta <> 0");
+    }
+
+    [Fact]
+    public void GemsWalletEnforcesSeparateBalancesAndFreeRewardCap()
+    {
+        using var context = CreateContext();
+        var model = context.GetService<IDesignTimeModel>().Model;
+        var wallet = model.FindEntityType(typeof(GemWalletEntity))!;
+        var constraints = wallet.GetCheckConstraints().ToDictionary(x => x.Name!, x => x.Sql);
+
+        Assert.Equal("purchased_balance >= 0", constraints["ck_gem_wallets_purchased_balance"]);
+        Assert.Equal("free_balance >= 0 AND free_balance <= 500", constraints["ck_gem_wallets_free_balance"]);
     }
 
     [Fact]
