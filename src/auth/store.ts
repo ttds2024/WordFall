@@ -8,6 +8,8 @@ const PROVIDERS: readonly Provider[] = ['yandex', 'vk'];
 export type SessionProvider = Provider | 'guest';
 
 export interface AccountSession {
+  /** Stable WordFall account shared by explicitly linked platform identities. */
+  accountId?: string;
   provider: SessionProvider;
   playerId: string;
   accessToken: string;
@@ -73,6 +75,7 @@ export function loadSession(storage: AuthStorage): AccountSession | undefined {
       typeof value.refreshToken !== 'string' || typeof value.accessTokenExpiresAtUtc !== 'string' ||
       typeof value.name !== 'string') return undefined;
   return {
+    accountId: typeof value.accountId === 'string' ? value.accountId : undefined,
     provider: value.provider, playerId: value.playerId, accessToken: value.accessToken,
     refreshToken: value.refreshToken, accessTokenExpiresAtUtc: value.accessTokenExpiresAtUtc,
     name: value.name,
