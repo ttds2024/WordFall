@@ -52,6 +52,12 @@ export function setupLeaderboard(
   dialog.append(form);
   const firstSecondaryTile = menuOptions.querySelector('#play-online, #play-daily');
   menuOptions.insertBefore(button, firstSecondaryTile);
+  // Swap the leaderboard with the Play vs AI tile while keeping any online/daily tiles in between.
+  const playBotTile = menuOptions.querySelector('#play-bot');
+  if (playBotTile) {
+    menuOptions.insertBefore(playBotTile, button);
+    menuOptions.append(button);
+  }
   document.querySelector('.menu-links')?.append(dialog);
 
   let selectedLanguage = language();
