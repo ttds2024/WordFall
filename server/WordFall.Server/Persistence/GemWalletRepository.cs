@@ -134,6 +134,17 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
             Source = "shop", ExternalReference = itemKey, IdempotencyKey = idempotencyKey,
             CreatedAtUtc = now
         });
+
+        var item = await db.PlayerInventory.SingleOrDefaultAsync(
+            x => x.PlayerId == playerId && x.ItemKey == itemKey, cancellationToken);
+        if (item is null)
+        {
+            item = new PlayerInventoryEntity
+            {
+                PlayerId = playerId, ItemKey = itemKey, Quantity = quantity, UpdatedAtUtc = now
+            };
+            db.PlayerInventory.Add(item);
+        }
         else
         {
             item.Quantity = checked(item.Quantity + quantity);
