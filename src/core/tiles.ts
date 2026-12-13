@@ -11,7 +11,15 @@ import { JOKER } from './word';
  * word); a hat (a magic hat) has no letter and, when it touches a tile, gives the letters around
  * it new ones; a joker (a star, letter JOKER) stands for any one letter.
  */
-export type TileKind = 'pumpkin' | 'double' | 'bomb' | 'green' | 'ghost' | 'hat' | 'joker';
+export type TileKind =
+  | 'pumpkin'
+  | 'double'
+  | 'golden'
+  | 'bomb'
+  | 'green'
+  | 'ghost'
+  | 'hat'
+  | 'joker';
 
 /** Jokers are supplied from the player's starting stock, never spawned on the field. */
 export const JOKER_CHANCE = 0;
@@ -19,6 +27,8 @@ export const JOKER_CHANCE = 0;
 export const BOMB_CHANCE = 0.1;
 /** Share of falling tiles that are ×2 letters. */
 export const DOUBLE_CHANCE = 0.08;
+/** Share of falling tiles that double all points for a word containing them. */
+export const GOLDEN_CHANCE = 0.02;
 /** Share of falling tiles that are green pumpkins (ordinary selectable letters). */
 export const GREEN_CHANCE = 0.05;
 /** Share of falling tiles that are ghost pumpkins (a letter; they pass through everything). */
@@ -113,6 +123,9 @@ export function tileSpec(
     JOKER_CHANCE + BOMB_CHANCE + DOUBLE_CHANCE + GREEN_CHANCE + GHOST_CHANCE + HAT_CHANCE
   ) {
     return { kind: 'hat', letter: '', x };
+  }
+  if (roll >= 1 - GOLDEN_CHANCE) {
+    return { kind: 'golden', letter: pickLetterForDifficulty(lang, difficulty, random), x };
   }
   return { kind: 'pumpkin', letter: pickLetterForDifficulty(lang, difficulty, random), x };
 }

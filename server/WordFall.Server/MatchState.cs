@@ -107,8 +107,8 @@ public sealed class MatchState(uint seed, string lang, WordList words)
         {
             if (seq < 0 || seq > last) return new(Rejection.Invalid);
             var spec = Tiles.Spec(seed, seq, lang);
-            // Only plain, ×2 and ghost letters go into words.
-            if (spec.Kind is not (TileKind.Pumpkin or TileKind.Double or TileKind.Ghost)) return new(Rejection.Invalid);
+            // Plain, ×2, golden and ghost letters go into words.
+            if (spec.Kind is not (TileKind.Pumpkin or TileKind.Double or TileKind.Golden or TileKind.Ghost)) return new(Rejection.Invalid);
         }
         if (seqs.Any(claimed.Contains)) return new(Rejection.Taken);
 
@@ -120,8 +120,9 @@ public sealed class MatchState(uint seed, string lang, WordList words)
         }
         if (!words.Contains(normal)) return new(Rejection.Invalid);
 
-        // Double-score tiles are temporarily inactive; every letter is worth 100 points.
-        var basePoints = normal.Length * PointsPerLetter;
+        // A golden pumpkin doubles the base word score, but never the first-word-length bonus.
+        var multiplier = seqs.Any(seq => Tiles.Spec(seed, seq, lang).Kind == TileKind.Golden) ? 2 : 1;
+        var basePoints = normal.Length * PointsPerLetter * multiplier;
         var bonus = bonusLengths[seat].Add(normal.Length) ? normal.Length * PointsPerLetter : 0;
         var points = basePoints + bonus;
         claimed.UnionWith(seqs);

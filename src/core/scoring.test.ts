@@ -17,13 +17,19 @@ describe('scoreWord', () => {
 describe('wordMultiplier', () => {
   const pumpkin = { kind: 'pumpkin' };
   const double = { kind: 'double' };
+  const golden = { kind: 'golden' };
 
   it('is 1 for ordinary letters', () => {
     expect(wordMultiplier([pumpkin, pumpkin, pumpkin])).toBe(1);
     expect(wordMultiplier([])).toBe(1);
   });
 
-  it('temporarily ignores ×2 tiles', () => {
+  it('doubles the complete word score when a golden pumpkin is used', () => {
+    expect(wordMultiplier([pumpkin, golden, pumpkin])).toBe(2);
+    expect(wordMultiplier([golden])).toBe(2);
+  });
+
+  it('does not treat ordinary ×2 tiles as golden pumpkins', () => {
     expect(wordMultiplier([pumpkin, double, pumpkin])).toBe(1);
     expect(wordMultiplier([double, pumpkin, double])).toBe(1);
     expect(wordMultiplier([double, double, double])).toBe(1);

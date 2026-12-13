@@ -26,9 +26,28 @@ jobs:
           VITE_MULTIPLAYER_URL: ${{ vars.MULTIPLAYER_URL }}
       - name: Generate the Android project
         run: npx cap add android
+      - name: Configure Maven Central mirror
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/gradle-mirror.init.gradle" <<'EOF'
+          gradle.beforeProject { project ->
+              project.buildscript.repositories {
+                  maven {
+                      name = "GoogleMavenCentralMirror"
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2")
+                  }
+              }
+              project.repositories {
+                  maven {
+                      name = "GoogleMavenCentralMirror"
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2")
+                  }
+              }
+          }
+          EOF
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew --init-script "$RUNNER_TEMP/gradle-mirror.init.gradle" assembleDebug --no-daemon
       - uses: actions/upload-artifact@v6
         with:
           name: wordfall-android-debug

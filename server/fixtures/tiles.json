@@ -660,7 +660,7 @@
     "lang": "en",
     "seed": 1,
     "index": 33,
-    "kind": "pumpkin",
+    "kind": "golden",
     "letter": "L",
     "x": 0.711628784891218,
     "changed": ["I", "N", "F"]
@@ -1326,7 +1326,7 @@
     "lang": "en",
     "seed": 4294967295,
     "index": 27,
-    "kind": "pumpkin",
+    "kind": "golden",
     "letter": "E",
     "x": 0.05888894572854042,
     "changed": ["T", "P", "I"]
@@ -2460,7 +2460,7 @@
     "lang": "ru",
     "seed": 1,
     "index": 33,
-    "kind": "pumpkin",
+    "kind": "golden",
     "letter": "Д",
     "x": 0.711628784891218,
     "changed": ["Н", "С", "З"]
@@ -3126,7 +3126,7 @@
     "lang": "ru",
     "seed": 4294967295,
     "index": 27,
-    "kind": "pumpkin",
+    "kind": "golden",
     "letter": "О",
     "x": 0.05888894572854042,
     "changed": ["Е", "Х", "Т"]

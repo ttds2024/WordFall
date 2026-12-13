@@ -177,10 +177,24 @@ export function drawTiles(
     }
 
     const vowel = isVowel(tile.letter, lang);
-    const pumpkin = picture(tile.kind === 'double' || !vowel ? pumpkinBigUrl : greenUrl);
+    const pumpkin = picture(
+      tile.kind === 'golden' || tile.kind === 'double' || !vowel ? pumpkinBigUrl : greenUrl,
+    );
     if (tile.selected) drawHalo(ctx, r);
-    if (pumpkin) {
-      drawCentred(ctx, pumpkin, r * 2.3, 1);
+    if (tile.kind === 'golden') {
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = r * 0.65;
+      ctx.filter = 'sepia(1) saturate(4) hue-rotate(350deg) brightness(1.2)';
+    }
+    if (pumpkin) drawCentred(ctx, pumpkin, r * 2.3, 1);
+    if (tile.kind === 'golden') {
+      ctx.filter = 'none';
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = Math.max(2, r * 0.12);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     ctx.rotate(-tile.body.angle);
