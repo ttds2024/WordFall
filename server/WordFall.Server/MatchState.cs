@@ -107,7 +107,7 @@ public sealed class MatchState(uint seed, string lang, WordList words)
         {
             if (seq < 0 || seq > last) return new(Rejection.Invalid);
             var spec = Tiles.Spec(seed, seq, lang);
-            // Only plain, ×2 and ghost letters go into words.
+            // Plain, ×2, golden and ghost letters go into words.
             if (spec.Kind is not (TileKind.Pumpkin or TileKind.Double or TileKind.Golden or TileKind.Ghost)) return new(Rejection.Invalid);
         }
         if (seqs.Any(claimed.Contains)) return new(Rejection.Taken);
