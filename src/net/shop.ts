@@ -1,8 +1,10 @@
+import bridge from '@vkontakte/vk-bridge';
 import { serverUrl } from './match';
 
 type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; ownedQuantity: number; priceGems: number; canAfford: boolean };
 type ShopResponse = { currency: 'GEM'; balance: number; items: ShopItem[] };
 type PurchaseResponse = { success: boolean; itemKey: string; quantity: number; balance: number };
+type GemProduct = { itemKey: string; gems: number; votes: number };
 
 function apiUrl(path: string): string {
   const ws = serverUrl();
@@ -46,6 +48,7 @@ export function setupShop(options: ShopOptions): void {
   const balance = options.dialog.querySelector<HTMLElement>('#shop-balance')!;
   const status = options.dialog.querySelector<HTMLElement>('#shop-status')!;
   const products = options.dialog.querySelector<HTMLElement>('#shop-products')!;
+  const gemProducts = options.dialog.querySelector<HTMLElement>('#shop-gem-products')!;
   const close = options.dialog.querySelector<HTMLButtonElement>('#shop-close')!;
   const ru = () => options.language() === 'ru';
   const text = (en: string, russian: string) => ru() ? russian : en;
@@ -54,6 +57,63 @@ export function setupShop(options: ShopOptions): void {
   function setStatus(message: string, kind: 'error' | 'success' | 'muted' = 'muted'): void {
     status.textContent = message;
     status.dataset.kind = kind;
+  }
+
+  function renderGemProducts(items: GemProduct[]): void {
+    gemProducts.replaceChildren();
+    for (const item of items) {
+      const card = document.createElement('article');
+      card.className = 'shop-product shop-gem-product';
+      const icon = document.createElement('div');
+      icon.className = 'shop-product-icon';
+      icon.textContent = '◆';
+      const details = document.createElement('div');
+      details.className = 'shop-product-details';
+      const title = document.createElement('h3');
+      title.textContent = `${item.gems.toLocaleString()} Gems`;
+      const description = document.createElement('p');
+      description.textContent = text('Virtual currency for the Shop.', 'Виртуальная валюта для покупок в магазине.');
+      const price = document.createElement('b');
+      price.className = 'shop-product-price';
+      price.textContent = `${item.votes} VK ${text('votes', 'голосов')}`;
+      const buy = document.createElement('button');
+      buy.type = 'button';
+      buy.className = 'primary shop-buy';
+      buy.textContent = text('Buy', 'Купить');
+      buy.disabled = busy;
+      buy.addEventListener('click', () => void buyGems(item));
+      details.append(title, description, price);
+      card.append(icon, details, buy);
+      gemProducts.append(card);
+    }
+    if (items.length === 0) {
+      gemProducts.textContent = text('Gems purchases are not configured.', 'Покупка Gems пока не настроена.');
+    }
+  }
+
+  async function loadGemProducts(token: string): Promise<void> {
+    const items = await request<GemProduct[]>('/economy/v3/gem-products', token);
+    renderGemProducts(items);
+  }
+
+  async function buyGems(item: GemProduct): Promise<void> {
+    if (busy) return;
+    busy = true;
+    setStatus(text('Opening VK payment…', 'Открываем оплату VK…'));
+    gemProducts.querySelectorAll<HTMLButtonElement>('button').forEach((button) => { button.disabled = true; });
+    try {
+      await bridge.send('VKWebAppShowOrderBox', { type: 'item', item: item.itemKey });
+      setStatus(text(
+        'VK returned from the payment window. Gems are credited after the server verifies VK payment notification.',
+        'Окно оплаты VK закрыто. Gems будут начислены после проверки серверного уведомления VK.',
+      ), 'success');
+      await load();
+    } catch {
+      setStatus(text('Payment was cancelled or VK Payments is unavailable.', 'Оплата отменена или VK Payments недоступен.'), 'error');
+    } finally {
+      busy = false;
+      gemProducts.querySelectorAll<HTMLButtonElement>('button').forEach((button) => { button.disabled = false; });
+    }
   }
 
   function render(data: ShopResponse): void {
