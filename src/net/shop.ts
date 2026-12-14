@@ -1,6 +1,6 @@
 import bridge from '@vkontakte/vk-bridge';
 import { serverUrl } from './match';
-import { clearPendingShopPurchaseKey, getPendingShopPurchaseKey } from './shop-idempotency';
+import { clearPendingShopPurchaseKey, endShopPurchase, getPendingShopPurchaseKey, tryBeginShopPurchase } from './shop-idempotency';
 
 type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; ownedQuantity: number; priceGems: number; canAfford: boolean };
 type ShopResponse = { currency: 'GEM'; balance: number; items: ShopItem[] };
@@ -175,7 +175,7 @@ export function setupShop(options: ShopOptions): void {
   }
 
   async function purchase(itemKey: 'joker' | 'shield'): Promise<void> {
-    if (busy) return;
+    if (busy || !tryBeginShopPurchase(itemKey)) return;
     busy = true;
     setStatus(text('Processing purchase…', 'Обрабатываем покупку…'));
     products.querySelectorAll<HTMLButtonElement>('button').forEach((button) => { button.disabled = true; });
@@ -219,6 +219,7 @@ export function setupShop(options: ShopOptions): void {
       try { await load(); } catch { /* Keep the actionable error visible. */ }
     } finally {
       busy = false;
+      endShopPurchase(itemKey);
       products.querySelectorAll<HTMLButtonElement>('.shop-buy').forEach((button, index) => {
         const item = (products.children[index] as HTMLElement | undefined);
         const price = item?.querySelector('.shop-product-price')?.textContent ?? '';
