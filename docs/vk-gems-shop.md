@@ -55,3 +55,39 @@ it for another item, quantity, or price is rejected. Insufficient balance return
 This change does not add real-money VK payments, rewarded-ad verification, client UI, or PvP
 loadout enforcement. Those integrations must only credit Gems after a verified platform event.
 Competitive PvP should enforce server-authoritative item limits independently of shop ownership.
+
+
+## VK Payments API (real-money top-ups)
+
+The Shop uses `VKWebAppShowOrderBox` with `type: "item"` and one of these server-owned item keys:
+`gems_100`, `gems_500`, `gems_1500`. The client does not send the Gems amount or vote price.
+VK calls `POST /payments/vk/callback` for `get_item` and `order_status_change` notifications.
+The callback verifies the VK MD5 signature against `VK:PaymentsSecret`, checks the configured app ID,
+maps the signed VK user ID to the existing VK identity, and credits the Gems wallet only on
+`chargeable`. Repeated order notifications are idempotent. A `refunded` notification removes
+up to the remaining Gems from the refunded package and marks the payment refunded.
+
+Configure the callback URL in VK as:
+
+`https://YOUR_DOMAIN/payments/vk/callback`
+
+Set these values in `server/.env` and recreate the server container:
+
+- `VK_PAYMENTS_SECRET` — the Payments API secret key (not the VK ID app secret).
+- `VK_GEMS_100_AMOUNT` / `VK_GEMS_100_VOTES`
+- `VK_GEMS_500_AMOUNT` / `VK_GEMS_500_VOTES`
+- `VK_GEMS_1500_AMOUNT` / `VK_GEMS_1500_VOTES`
+
+The default example values are proposals; create matching VK catalog items/prices and adjust
+the environment values to the exact approved VK configuration before enabling purchases.
+The callback's `get_item` response is the authoritative price shown by VK.
+
+A successful return from `VKWebAppShowOrderBox` only closes/resolves the client dialog. It does
+not credit Gems. The wallet changes only after the signed server-to-server notification.
+
+## Rewarded ads
+
+Rewarded video is intentionally not enabled in this change. A client-side Bridge completion
+signal alone is not independent proof of a completed view. Add it only after the exact VK Games
+ad callback contract and platform availability have been verified; the server must enforce the
+daily reward cap and unique event IDs.
