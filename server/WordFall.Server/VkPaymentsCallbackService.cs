@@ -101,8 +101,14 @@ public sealed class VkPaymentsCallbackService(
         {
             if (payment is not null)
             {
+                var sameOrder = payment.ProductKey == purchasedProduct.Key &&
+                    await db.ExternalIdentities.AnyAsync(
+                        x => x.ProviderSubjectHash == vkSubjectHash && x.PlayerId == payment.PlayerId,
+                        cancellationToken);
                 await transaction.RollbackAsync(cancellationToken);
-                return Results.Json(new { response = new { order_id = orderId } });
+                return sameOrder
+                    ? Results.Json(new { response = new { order_id = orderId } })
+                    : Error(11, "Order identity or product does not match the original payment.", true);
             }
 
             var identity = await db.ExternalIdentities
@@ -151,6 +157,11 @@ public sealed class VkPaymentsCallbackService(
         {
             await transaction.RollbackAsync(cancellationToken);
             return Error(100, "Refund references an unknown order.", true);
+        }
+        if (payment.ProductKey != purchasedProduct.Key)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Error(11, "Refund product does not match the original order.", true);
         }
         if (payment.Status == "refunded")
         {
