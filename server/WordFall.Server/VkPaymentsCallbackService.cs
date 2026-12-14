@@ -177,12 +177,15 @@ public sealed class VkPaymentsCallbackService(
         refundWallet.Balance -= refundAmount;
         refundWallet.UpdatedAtUtc = DateTimeOffset.UtcNow;
         payment.Status = "refunded";
-        db.GemLedger.Add(new GemLedgerEntity
+        if (refundAmount > 0)
         {
-            PlayerId = payment.PlayerId, Bucket = "unified", Delta = -refundAmount,
-            Reason = "refund", Source = "payment", ExternalReference = providerPaymentId,
-            IdempotencyKey = $"vk-refund:{providerPaymentId}", CreatedAtUtc = DateTimeOffset.UtcNow
-        });
+            db.GemLedger.Add(new GemLedgerEntity
+            {
+                PlayerId = payment.PlayerId, Bucket = "unified", Delta = -refundAmount,
+                Reason = "refund", Source = "payment", ExternalReference = providerPaymentId,
+                IdempotencyKey = $"vk-refund:{providerPaymentId}", CreatedAtUtc = DateTimeOffset.UtcNow
+            });
+        }
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Results.Json(new { response = new { order_id = orderId } });
