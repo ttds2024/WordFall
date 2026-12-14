@@ -59,7 +59,10 @@ describe('shop purchase idempotency keys', () => {
     expect(tryBeginShopPurchase('joker')).toBe(false);
 
     endShopPurchase('joker');
-    expect(tryBeginShopPurchase('joker')).toBe(true);
+    // Even if the first request completed quickly, a second tap inside the
+    // debounce window must not create a fresh idempotency key/purchase.
+    expect(tryBeginShopPurchase('joker', 500)).toBe(false);
+    expect(tryBeginShopPurchase('joker', 801)).toBe(true);
     endShopPurchase('joker');
   });
 
