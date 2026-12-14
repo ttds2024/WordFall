@@ -79,6 +79,7 @@ builder.Services.AddSingleton<IProviderRatingRepository>(services =>
 builder.Services.AddSingleton<ProviderDailyChallengeRepository>();
 builder.Services.AddSingleton<ProviderEconomyRepository>();
 builder.Services.AddSingleton<GemWalletRepository>();
+builder.Services.AddScoped<VkPaymentsCallbackService>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
 builder.Services.AddSingleton(services => new Lobby(
     services.GetRequiredService<Dictionaries>(),
@@ -99,6 +100,10 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 
 app.MapGet("/", () => "WordFall multiplayer server. Connect a WebSocket to /ws.");
 app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches = lobby.MatchCount }));
+
+// VK server-to-server payment notifications; never trust the client-side order dialog result.
+app.MapPost("/payments/vk/callback", (HttpRequest request, VkPaymentsCallbackService payments, CancellationToken cancellationToken) =>
+    payments.HandleAsync(request, cancellationToken));
 
 // Provider-isolated authentication API. All player sessions are JWT-backed and provider-scoped.
 app.MapPost("/auth/v2/guest", async (
@@ -227,6 +232,26 @@ app.MapGet("/economy/v2/rewards", async (
 
     var rewards = await economy.GetRewardCatalogAsync(provider, cancellationToken);
     return (IResult)Results.Ok(rewards);
+});
+
+// Server-owned VK payment catalog. The client can select an item but cannot set its value.
+app.MapGet("/economy/v3/gem-products", (HttpContext context, PlayerTokenService tokens, IConfiguration configuration) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out _) || provider != PlayerProviders.Vk)
+        return (IResult)Results.NotFound();
+
+    var products = new[]
+    {
+        new { itemKey = "gems_100", gems = configuration.GetValue<long?>("Economy:VkPayments:Gems100"), votes = configuration.GetValue<int?>("Economy:VkPayments:Votes100") },
+        new { itemKey = "gems_500", gems = configuration.GetValue<long?>("Economy:VkPayments:Gems500"), votes = configuration.GetValue<int?>("Economy:VkPayments:Votes500") },
+        new { itemKey = "gems_1500", gems = configuration.GetValue<long?>("Economy:VkPayments:Gems1500"), votes = configuration.GetValue<int?>("Economy:VkPayments:Votes1500") }
+    }.Where(x => x.gems is > 0 and <= 1_000_000 && x.votes is > 0 and <= 100_000)
+     .Select(x => new { x.itemKey, gems = x.gems!.Value, votes = x.votes!.Value });
+    return (IResult)Results.Ok(products);
 });
 
 app.MapGet("/economy/v3/gems", async (

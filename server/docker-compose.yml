@@ -24,6 +24,13 @@ services:
       Authentication__Jwt__AccessTokenMinutes: ${JWT_ACCESS_TOKEN_MINUTES:-15}
       VK__AppId: ${VK_APP_ID:-}
       VK__AppSecret: ${VK_APP_SECRET:-}
+      VK__PaymentsSecret: ${VK_PAYMENTS_SECRET:-}
+      Economy__VkPayments__Gems100: ${VK_GEMS_100_AMOUNT:-100}
+      Economy__VkPayments__Votes100: ${VK_GEMS_100_VOTES:-5}
+      Economy__VkPayments__Gems500: ${VK_GEMS_500_AMOUNT:-500}
+      Economy__VkPayments__Votes500: ${VK_GEMS_500_VOTES:-20}
+      Economy__VkPayments__Gems1500: ${VK_GEMS_1500_AMOUNT:-1500}
+      Economy__VkPayments__Votes1500: ${VK_GEMS_1500_VOTES:-50}
     expose:
       - "8080"
     networks:
