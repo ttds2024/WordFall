@@ -85,6 +85,21 @@ The callback's `get_item` response is the authoritative price shown by VK.
 A successful return from `VKWebAppShowOrderBox` only closes/resolves the client dialog. It does
 not credit Gems. The wallet changes only after the signed server-to-server notification.
 
+### Test payments
+
+VK adds the `_test` suffix to test notification names. The callback accepts
+`get_item_test` and `order_status_change_test` and uses the same signature verification and
+product configuration as production. Test and production order IDs are namespaced separately
+because VK may reuse the same numeric `order_id` in both modes.
+
+**Test purchases never credit or debit the production Gems wallet.** The server records the
+test payment with status `test_verified` and stores its callback event so that delivery,
+signature validation and idempotent retries can be checked safely. A test refund only changes
+the recorded test payment status. Therefore, a successful VK test purchase confirms callback
+processing, but it does not increase the player's playable Gems balance.
+
+Database/provider failures return VK error code `2` with `critical: false`, allowing VK to retry.
+
 ## Rewarded ads
 
 Rewarded video is intentionally not enabled in this change. A client-side Bridge completion
