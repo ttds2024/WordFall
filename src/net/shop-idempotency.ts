@@ -2,6 +2,20 @@ const STORAGE_PREFIX = 'wordfall.shop.pending-purchase.v1.';
 
 type ShopItemKey = 'joker' | 'shield';
 
+// Shared by every setupShop instance in this page. A per-instance busy flag is
+// insufficient if the UI is initialized more than once.
+const activePurchases = new Set<ShopItemKey>();
+
+export function tryBeginShopPurchase(itemKey: ShopItemKey): boolean {
+  if (activePurchases.has(itemKey)) return false;
+  activePurchases.add(itemKey);
+  return true;
+}
+
+export function endShopPurchase(itemKey: ShopItemKey): void {
+  activePurchases.delete(itemKey);
+}
+
 /**
  * Returns the same key until the server confirms a purchase.
  * sessionStorage survives reloads in the same tab, so an uncertain network
