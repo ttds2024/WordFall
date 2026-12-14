@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -88,6 +89,8 @@ public sealed class VkPaymentsCallbackService(
         if (status is not ("chargeable" or "refunded"))
             return Error(100, "Unsupported order status.", true);
 
+        try
+        {
         var vkSubjectHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(vkUserId.ToString(CultureInfo.InvariantCulture))));
         await using var db = databases.Create(PlayerProviders.Vk);
         await using var transaction = await db.Database.BeginTransactionAsync(
@@ -118,27 +121,37 @@ public sealed class VkPaymentsCallbackService(
                 return Error(22, "VK player is not registered in WordFall.", true);
 
             var now = DateTimeOffset.UtcNow;
+            var isTestPayment = type.EndsWith("_test", StringComparison.Ordinal);
             payment = new PaymentTransactionEntity
             {
                 PlayerId = identity.PlayerId, Provider = "vk", ProviderPaymentId = providerPaymentId,
-                ProductKey = purchasedProduct.Key, Status = "verified", CreatedAtUtc = now, VerifiedAtUtc = now
+                ProductKey = purchasedProduct.Key, Status = isTestPayment ? "test_verified" : "verified",
+                CreatedAtUtc = now, VerifiedAtUtc = now
             };
             db.PaymentTransactions.Add(payment);
-            var wallet = await db.GemWallets.SingleOrDefaultAsync(
-                x => x.PlayerId == identity.PlayerId, cancellationToken);
-            if (wallet is null)
+
+            // VK test payments must never credit the production Gems wallet.
+            // We still persist the test order and event so callback delivery,
+            // signature validation and idempotency can be verified end-to-end.
+            if (!isTestPayment)
             {
-                wallet = new GemWalletEntity { PlayerId = identity.PlayerId, UpdatedAtUtc = now };
-                db.GemWallets.Add(wallet);
+                var wallet = await db.GemWallets.SingleOrDefaultAsync(
+                    x => x.PlayerId == identity.PlayerId, cancellationToken);
+                if (wallet is null)
+                {
+                    wallet = new GemWalletEntity { PlayerId = identity.PlayerId, UpdatedAtUtc = now };
+                    db.GemWallets.Add(wallet);
+                }
+                wallet.Balance = checked(wallet.Balance + purchasedProduct.Gems);
+                wallet.UpdatedAtUtc = now;
+                db.GemLedger.Add(new GemLedgerEntity
+                {
+                    PlayerId = identity.PlayerId, Bucket = "unified", Delta = purchasedProduct.Gems,
+                    Reason = "payment", Source = "payment", ExternalReference = providerPaymentId,
+                    IdempotencyKey = $"vk-payment:{providerPaymentId}", CreatedAtUtc = now
+                });
             }
-            wallet.Balance = checked(wallet.Balance + purchasedProduct.Gems);
-            wallet.UpdatedAtUtc = now;
-            db.GemLedger.Add(new GemLedgerEntity
-            {
-                PlayerId = identity.PlayerId, Bucket = "unified", Delta = purchasedProduct.Gems,
-                Reason = "payment", Source = "payment", ExternalReference = providerPaymentId,
-                IdempotencyKey = $"vk-payment:{providerPaymentId}", CreatedAtUtc = now
-            });
+
             await db.SaveChangesAsync(cancellationToken);
             db.PlatformPaymentEvents.Add(new PlatformPaymentEventEntity
             {
@@ -169,6 +182,16 @@ public sealed class VkPaymentsCallbackService(
             return Results.Json(new { response = new { order_id = orderId } });
         }
 
+        // Test orders never touched the production wallet, so refunds only
+        // transition their recorded status.
+        if (payment.Status == "test_verified")
+        {
+            payment.Status = "refunded";
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Results.Json(new { response = new { order_id = orderId } });
+        }
+
         var refundWallet = await db.GemWallets.SingleOrDefaultAsync(
             x => x.PlayerId == payment.PlayerId, cancellationToken);
         if (refundWallet is null)
@@ -189,6 +212,12 @@ public sealed class VkPaymentsCallbackService(
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Results.Json(new { response = new { order_id = orderId } });
+        }
+        catch (Exception exception) when (exception is DbException or DbUpdateException or TimeoutException)
+        {
+            logger.LogError(exception, "Temporary database failure while processing VK payment notification {NotificationType}.", type);
+            return Error(2, "Temporary payment processing error. VK may retry this notification.", false);
+        }
     }
 
     private static bool VerifySignature(
