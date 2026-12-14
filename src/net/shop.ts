@@ -1,5 +1,6 @@
 import bridge from '@vkontakte/vk-bridge';
 import { serverUrl } from './match';
+import { clearPendingShopPurchaseKey, getPendingShopPurchaseKey } from './shop-idempotency';
 
 type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; ownedQuantity: number; priceGems: number; canAfford: boolean };
 type ShopResponse = { currency: 'GEM'; balance: number; items: ShopItem[] };
@@ -182,14 +183,27 @@ export function setupShop(options: ShopOptions): void {
       await options.ready();
       const token = options.token();
       if (!token) throw new Error('SESSION');
+      const idempotencyKey = getPendingShopPurchaseKey(itemKey, sessionStorage);
       const result = await request<PurchaseResponse>('/economy/v3/shop/purchase', token, {
         method: 'POST',
-        body: JSON.stringify({ itemKey, idempotencyKey: crypto.randomUUID() }),
+        body: JSON.stringify({ itemKey, idempotencyKey }),
       });
+      // Clear only after the server confirms the transaction. If the response is
+      // lost, a retry (including after a page reload) reuses the same key.
+      clearPendingShopPurchaseKey(itemKey, sessionStorage);
       balance.textContent = result.balance.toLocaleString();
       setStatus(text('Purchase completed!', 'Покупка выполнена!'), 'success');
-      await load();
-      setStatus(text('Purchase completed!', 'Покупка выполнена!'), 'success');
+      try {
+        await load();
+        setStatus(text('Purchase completed!', 'Покупка выполнена!'), 'success');
+      } catch {
+        // The purchase is already committed. Do not report it as failed just
+        // because refreshing the shop UI failed.
+        setStatus(
+          text('Purchase completed. Reopen the Shop to refresh your inventory.', 'Покупка выполнена. Откройте магазин повторно, чтобы обновить инвентарь.'),
+          'success',
+        );
+      }
     } catch (error) {
       const reason = error instanceof Error ? error.message : '';
       setStatus(
