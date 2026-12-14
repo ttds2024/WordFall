@@ -235,8 +235,15 @@ app.MapGet("/economy/v2/rewards", async (
 });
 
 // Server-owned VK payment catalog. The client can select an item but cannot set its value.
-app.MapGet("/economy/v3/gem-products", (IConfiguration configuration) =>
+app.MapGet("/economy/v3/gem-products", (HttpContext context, PlayerTokenService tokens, IConfiguration configuration) =>
 {
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out _) || provider != PlayerProviders.Vk)
+        return (IResult)Results.NotFound();
+
     var products = new[]
     {
         new { itemKey = "gems_100", gems = configuration.GetValue<long?>("Economy:VkPayments:Gems100"), votes = configuration.GetValue<int?>("Economy:VkPayments:Votes100") },
@@ -244,7 +251,7 @@ app.MapGet("/economy/v3/gem-products", (IConfiguration configuration) =>
         new { itemKey = "gems_1500", gems = configuration.GetValue<long?>("Economy:VkPayments:Gems1500"), votes = configuration.GetValue<int?>("Economy:VkPayments:Votes1500") }
     }.Where(x => x.gems is > 0 and <= 1_000_000 && x.votes is > 0 and <= 100_000)
      .Select(x => new { x.itemKey, gems = x.gems!.Value, votes = x.votes!.Value });
-    return Results.Ok(products);
+    return (IResult)Results.Ok(products);
 });
 
 app.MapGet("/economy/v3/gems", async (
