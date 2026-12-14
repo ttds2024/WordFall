@@ -5,10 +5,15 @@ type ShopItemKey = 'joker' | 'shield';
 // Shared by every setupShop instance in this page. A per-instance busy flag is
 // insufficient if the UI is initialized more than once.
 const activePurchases = new Set<ShopItemKey>();
+const lastPurchaseStartedAt = new Map<ShopItemKey, number>();
+const DOUBLE_CLICK_GUARD_MS = 800;
 
-export function tryBeginShopPurchase(itemKey: ShopItemKey): boolean {
+export function tryBeginShopPurchase(itemKey: ShopItemKey, now = Date.now()): boolean {
   if (activePurchases.has(itemKey)) return false;
+  const lastStartedAt = lastPurchaseStartedAt.get(itemKey);
+  if (lastStartedAt !== undefined && now - lastStartedAt < DOUBLE_CLICK_GUARD_MS) return false;
   activePurchases.add(itemKey);
+  lastPurchaseStartedAt.set(itemKey, now);
   return true;
 }
 
