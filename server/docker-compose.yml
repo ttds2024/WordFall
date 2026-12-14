@@ -25,6 +25,11 @@ services:
       VK__AppId: ${VK_APP_ID:-}
       VK__AppSecret: ${VK_APP_SECRET:-}
       VK__PaymentsSecret: ${VK_PAYMENTS_SECRET:-}
+      Economy__VkStarterPack__Gems: ${ECONOMY__VKSTARTERPACK__GEMS:-500}
+      Economy__VkStarterPack__Jokers: ${ECONOMY__VKSTARTERPACK__JOKERS:-100}
+      Economy__VkStarterPack__Shields: ${ECONOMY__VKSTARTERPACK__SHIELDS:-100}
+      Economy__VkShop__JokerPriceGems: ${ECONOMY__VKSHOP__JOKERPRICEGEMS:-1}
+      Economy__VkShop__ShieldPriceGems: ${ECONOMY__VKSHOP__SHIELDPRICEGEMS:-1}
       Economy__VkPayments__Gems100: ${VK_GEMS_100_AMOUNT:-100}
       Economy__VkPayments__Votes100: ${VK_GEMS_100_VOTES:-5}
       Economy__VkPayments__Gems500: ${VK_GEMS_500_AMOUNT:-500}
