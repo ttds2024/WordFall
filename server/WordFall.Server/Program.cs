@@ -79,6 +79,7 @@ builder.Services.AddSingleton<IProviderRatingRepository>(services =>
 builder.Services.AddSingleton<ProviderDailyChallengeRepository>();
 builder.Services.AddSingleton<ProviderEconomyRepository>();
 builder.Services.AddSingleton<GemWalletRepository>();
+builder.Services.AddScoped<VkPaymentsCallbackService>();
 builder.Services.AddSingleton(_ => Dictionaries.Load(options["DataPath"]));
 builder.Services.AddSingleton(services => new Lobby(
     services.GetRequiredService<Dictionaries>(),
@@ -99,6 +100,10 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 
 app.MapGet("/", () => "WordFall multiplayer server. Connect a WebSocket to /ws.");
 app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches = lobby.MatchCount }));
+
+// VK server-to-server payment notifications; never trust the client-side order dialog result.
+app.MapPost("/payments/vk/callback", (HttpRequest request, VkPaymentsCallbackService payments, CancellationToken cancellationToken) =>
+    payments.HandleAsync(request, cancellationToken));
 
 // Provider-isolated authentication API. All player sessions are JWT-backed and provider-scoped.
 app.MapPost("/auth/v2/guest", async (
