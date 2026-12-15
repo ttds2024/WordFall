@@ -419,6 +419,31 @@ button:disabled {
   animation: score-float 1.2s linear forwards;
 }
 
+.shield-float {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  font-size: 38px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+  animation: shield-float 1.2s ease-out forwards;
+}
+
+@keyframes shield-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.65);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -70%) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -190%) scale(0.9);
+  }
+}
+
 .score-float-points {
   font-size: 36px;
   font-weight: 900;
@@ -458,6 +483,11 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   .score-float {
     animation-name: score-fade;
+  }
+
+  .shield-float {
+    animation: none;
+    opacity: 0;
   }
 
   .vs-score.bump,

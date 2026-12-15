@@ -64,3 +64,21 @@ export function bumpScore(score: HTMLElement): void {
   void score.offsetWidth; // restart the animation if it is already running
   score.classList.add('bump');
 }
+
+/** Shows only a shield icon above protected letters; it rises and fades away. */
+export function showShieldFloat(
+  container: HTMLElement,
+  at: { x: number; y: number },
+): void {
+  const shield = document.createElement('div');
+  shield.className = 'shield-float';
+  shield.textContent = '🛡️';
+  shield.style.left = `${at.x}px`;
+  shield.style.top = `${at.y}px`;
+  shield.setAttribute('aria-hidden', 'true');
+  container.append(shield);
+
+  const remove = (): void => shield.remove();
+  shield.addEventListener('animationend', remove);
+  window.setTimeout(remove, FLOAT_MS + 200);
+}
