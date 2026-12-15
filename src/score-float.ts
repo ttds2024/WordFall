@@ -72,7 +72,11 @@ export function showShieldFloat(
 ): void {
   const shield = document.createElement('div');
   shield.className = 'shield-float';
-  shield.textContent = '🛡️';
+  const icon = document.createElement('img');
+  icon.src = shieldUrl;
+  icon.alt = '';
+  icon.draggable = false;
+  shield.append(icon);
   shield.style.left = `${at.x}px`;
   shield.style.top = `${at.y}px`;
   shield.setAttribute('aria-hidden', 'true');
