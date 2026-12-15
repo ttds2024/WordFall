@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using WordFall.Server.Auth;
 
 namespace WordFall.Server.Persistence;
@@ -61,12 +62,11 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
             db.GemWallets.Add(wallet);
         }
 
-        var granted = gems;
-        wallet.Balance = checked(wallet.Balance + granted);
+        wallet.Balance = checked(wallet.Balance + gems);
         wallet.UpdatedAtUtc = now;
         db.GemLedger.Add(new GemLedgerEntity
         {
-            PlayerId = playerId, Bucket = "unified", Delta = granted, Reason = "rewarded_ad",
+            PlayerId = playerId, Bucket = "unified", Delta = gems, Reason = "rewarded_ad",
             Source = "ad", ExternalReference = adEventReference, IdempotencyKey = idempotencyKey,
             CreatedAtUtc = now
         });
@@ -87,6 +87,8 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
     /// <summary>
     /// Purchases a VK-only shop bundle using the unified Gems balance.
     /// The debit, inventory grant and both ledgers commit atomically.
+    /// Serialization failures are retried so a concurrent duplicate request can observe
+    /// the first request's committed idempotency records and return its result.
     /// </summary>
     public async Task<bool> PurchaseAsync(
         string provider, string playerId, string itemKey, int quantity, long priceGems,
@@ -97,17 +99,47 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
             priceGems is <= 0 or > 1_000_000 || string.IsNullOrWhiteSpace(idempotencyKey) ||
             idempotencyKey.Length > 110) return false;
 
+        const int maxAttempts = 3;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
+            {
+                return await PurchaseOnceAsync(playerId, itemKey, quantity, priceGems,
+                    idempotencyKey, cancellationToken);
+            }
+            catch (Exception exception) when (IsSerializationFailure(exception) && attempt < maxAttempts)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(25 * attempt), cancellationToken);
+            }
+        }
+
+        // A persistent serialization failure is not a successful purchase. The client can retry
+        // with the same idempotency key and will receive the committed result if one exists.
+        return false;
+    }
+
+    private async Task<bool> PurchaseOnceAsync(
+        string playerId, string itemKey, int quantity, long priceGems,
+        string idempotencyKey, CancellationToken cancellationToken)
+    {
         await using var db = databases.Create(PlayerProviders.Vk);
         await using var transaction = await db.Database.BeginTransactionAsync(
             IsolationLevel.Serializable, cancellationToken);
 
-        var previous = await db.InventoryTransactions.SingleOrDefaultAsync(
+        var previousInventory = await db.InventoryTransactions.SingleOrDefaultAsync(
             x => x.PlayerId == playerId && x.IdempotencyKey == idempotencyKey, cancellationToken);
-        if (previous is not null)
+        var previousLedger = await db.GemLedger.SingleOrDefaultAsync(
+            x => x.PlayerId == playerId && x.IdempotencyKey == idempotencyKey, cancellationToken);
+
+        if (previousInventory is not null || previousLedger is not null)
         {
             var expectedMetadata = System.Text.Json.JsonSerializer.Serialize(new { priceGems });
-            var same = previous.ItemKey == itemKey && previous.QuantityDelta == quantity &&
-                previous.Reason == "shop_purchase" && previous.Metadata == expectedMetadata;
+            var same = previousInventory is not null && previousLedger is not null &&
+                previousInventory.ItemKey == itemKey && previousInventory.QuantityDelta == quantity &&
+                previousInventory.Reason == "shop_purchase" && previousInventory.Metadata == expectedMetadata &&
+                previousLedger.Bucket == "unified" && previousLedger.Delta == -priceGems &&
+                previousLedger.Reason == "shop_purchase" && previousLedger.Source == "shop" &&
+                previousLedger.ExternalReference == itemKey;
             await transaction.RollbackAsync(cancellationToken);
             return same;
         }
@@ -158,17 +190,21 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
             CreatedAtUtc = now
         });
 
-        try
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    private static bool IsSerializationFailure(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
         {
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return true;
+            if (current is PostgresException postgres &&
+                postgres.SqlState == PostgresErrorCodes.SerializationFailure)
+                return true;
         }
-        catch (DbUpdateException)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return false;
-        }
+
+        return false;
     }
 
     private async Task<bool> CreditAsync(
