@@ -1,4 +1,4 @@
-import type { RoundKind } from '../core/round';
+import { ROUND_MS, type RoundKind } from '../core/round';
 import type { Language } from '../i18n';
 import type { Difficulty } from '../settings';
 import type { RoundController, RoundState } from './round-controller';
@@ -22,6 +22,8 @@ export interface RoundLifecycleOptions {
   language(): Language;
   /** Optional for older callers; online rounds always use Medium to keep both fields in sync. */
   difficulty?(): Difficulty;
+  /** Selected PvAI duration; ignored by all other round kinds. */
+  botDurationMs?(): number;
   opponentName(kind: RoundKind): string;
   setMode(kind: RoundKind, opponentName: string): void;
   leaveServer(): void;
@@ -59,7 +61,12 @@ export class RoundLifecycleController {
       kind === 'daily',
     );
     o.setMenu(false, false);
-    o.rounds.start(kind, start, () => o.game.start());
+    o.rounds.start(
+      kind,
+      start,
+      () => o.game.start(),
+      kind === 'bot' ? (o.botDurationMs?.() ?? ROUND_MS) : ROUND_MS,
+    );
   }
 
   pause(): void {
