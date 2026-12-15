@@ -55,20 +55,20 @@ describe('shop purchase idempotency keys', () => {
 
   it('blocks a second handler from starting the same item purchase', () => {
     // Simulates two setupShop instances responding to rapid clicks.
-    expect(tryBeginShopPurchase('joker')).toBe(true);
-    expect(tryBeginShopPurchase('joker')).toBe(false);
+    expect(tryBeginShopPurchase('joker', 1000)).toBe(true);
+    expect(tryBeginShopPurchase('joker', 1001)).toBe(false);
 
     endShopPurchase('joker');
     // Even if the first request completed quickly, a second tap inside the
     // debounce window must not create a fresh idempotency key/purchase.
-    expect(tryBeginShopPurchase('joker', 500)).toBe(false);
-    expect(tryBeginShopPurchase('joker', 801)).toBe(true);
+    expect(tryBeginShopPurchase('joker', 1500)).toBe(false);
+    expect(tryBeginShopPurchase('joker', 1801)).toBe(true);
     endShopPurchase('joker');
   });
 
   it('allows independent item operations without sharing their lock', () => {
-    expect(tryBeginShopPurchase('joker')).toBe(true);
-    expect(tryBeginShopPurchase('shield')).toBe(true);
+    expect(tryBeginShopPurchase('joker', 3000)).toBe(true);
+    expect(tryBeginShopPurchase('shield', 3000)).toBe(true);
 
     endShopPurchase('joker');
     endShopPurchase('shield');
