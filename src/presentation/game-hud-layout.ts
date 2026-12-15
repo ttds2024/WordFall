@@ -691,6 +691,38 @@ export function setupGameHudLayout(): void {
 
     :root[data-device='mobile'] .powerup-slot .joker-star { inset: 8px auto 8px 8px; width: 24px; height: 24px; }
 
+    /* Bot matches have unlimited Joker and Shield: hide stock badges and enlarge both icons. */
+    #app[data-mode='bot'] .powerup-slot .joker-button,
+    #app[data-mode='bot'] .powerup-slot .shield-counter {
+      width: 76px;
+      min-width: 76px;
+      height: 62px;
+    }
+    #app[data-mode='bot'] .powerup-slot .joker-star,
+    #app[data-mode='bot'] .powerup-slot .shield-icon {
+      left: 50%;
+      width: 42px;
+      height: 42px;
+      transform: translate(-50%, -50%);
+    }
+    #app[data-mode='bot'] .powerup-slot .joker-count[hidden],
+    #app[data-mode='bot'] .powerup-slot .shield-counter b[hidden] {
+      display: none !important;
+    }
+    @media (max-width: 599px) {
+      #app[data-mode='bot'] .powerup-slot .joker-button,
+      #app[data-mode='bot'] .powerup-slot .shield-counter {
+        width: 64px;
+        min-width: 64px;
+        height: 54px;
+      }
+      #app[data-mode='bot'] .powerup-slot .joker-star,
+      #app[data-mode='bot'] .powerup-slot .shield-icon {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
     /* Keep each power-up icon and its stock badge in separate visual zones. */
     .powerup-slot .joker-button,
     .powerup-slot .shield-counter {

@@ -83,22 +83,28 @@ export class GameHud {
     this.elements.status.dataset.status = dictionaryState === 'ready' ? status : 'empty';
   }
 
-  renderJokers(stock: number, inWord: boolean, lang: Language): void {
+  renderJokers(stock: number, inWord: boolean, lang: Language, unlimited = false): void {
     const left = stock - (inWord ? 1 : 0);
+    this.elements.jokerCount.hidden = unlimited;
     this.elements.jokerCount.textContent = String(left);
-    this.elements.jokerButton.classList.toggle('empty', left === 0);
+    this.elements.jokerButton.classList.toggle('unlimited', unlimited);
+    this.elements.jokerButton.classList.toggle('empty', !unlimited && left === 0);
     this.elements.jokerButton.setAttribute('aria-pressed', String(inWord));
     this.elements.jokerButton.setAttribute('aria-label', `${t(lang, 'useJoker')}: ${left}`);
   }
 
-  renderShields(count: number, lang: Language): void {
+  renderShields(count: number, lang: Language, unlimited = false): void {
+    this.elements.shieldCount.hidden = unlimited;
     this.elements.shieldCount.textContent = String(count);
-    this.elements.shieldCounter.classList.toggle('empty', count === 0);
+    this.elements.shieldCounter.classList.toggle('unlimited', unlimited);
+    this.elements.shieldCounter.classList.toggle('empty', !unlimited && count === 0);
     this.elements.shieldCounter.setAttribute(
       'aria-label',
-      lang === 'ru'
-        ? `Щит: ${count}; защищает выбранные буквы от взрыва`
-        : `Shield: ${count}; protects selected letters from a bomb blast`,
+      unlimited
+        ? (lang === 'ru' ? 'Щит: бесконечный; защищает выбранные буквы от взрыва' : 'Shield: unlimited; protects selected letters from a bomb blast')
+        : lang === 'ru'
+          ? `Щит: ${count}; защищает выбранные буквы от взрыва`
+          : `Shield: ${count}; protects selected letters from a bomb blast`,
     );
   }
 
