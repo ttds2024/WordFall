@@ -1,5 +1,5 @@
 import { setupAuth } from './auth/ui';
-import { setupShop } from './net/shop';
+import { setupShop, spendShopInventoryItem } from './net/shop';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
 import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
 import { fetchLeaderboard } from './net/leaderboard';
@@ -108,6 +108,30 @@ export function startApp(
     ready: auth.ready,
     language: () => settings.lang,
   });
+
+  /** Persists a successfully consumed PvP item in the authenticated VK player's Shop inventory. */
+  async function spendPvpInventoryItem(itemKey: 'joker' | 'shield'): Promise<void> {
+    try {
+      await auth.ready();
+      if (auth.provider() !== 'vk') return;
+      const token = auth.accessToken();
+      if (!token) throw new Error('Missing VK session token');
+
+      // Reuse the same key for a retry: the server ledger makes an uncertain response safe.
+      const idempotencyKey = `pvp:${crypto.randomUUID()}`;
+      try {
+        await spendShopInventoryItem(token, itemKey, idempotencyKey);
+      } catch (error) {
+        if (error instanceof Error &&
+            ['INSUFFICIENT', 'SESSION', 'UNAVAILABLE'].includes(error.message)) throw error;
+        await spendShopInventoryItem(token, itemKey, idempotencyKey);
+      }
+    } catch (error) {
+      console.error(`Could not persist PvP ${itemKey} consumption`, error);
+      showToast(t(settings.lang, 'inventorySyncFailed'), 'bad');
+    }
+  }
+
   const menuPlayerAvatar = document.querySelector<HTMLImageElement>('#menu-player-avatar')!;
   const menuPlayerInitial = document.querySelector<HTMLElement>('#menu-player-initial')!;
   const menuPlayerName = document.querySelector<HTMLElement>('#menu-player-name')!;
@@ -281,7 +305,10 @@ export function startApp(
       const selected = tiles.filter((tile) => tracker.includes(tile));
       const unlimitedShields = roundController.round?.kind === 'bot';
       if (selected.length === 0 || (!unlimitedShields && shields <= 0)) return [];
-      if (!unlimitedShields) shields--;
+      if (!unlimitedShields) {
+        shields--;
+        if (roundController.round?.kind === 'pvp') void spendPvpInventoryItem('shield');
+      }
       hud.renderShields(shields, settings.lang, unlimitedShields);
       const at = floatPosition(
         selected.map((tile) => tile.body.position),
@@ -597,6 +624,7 @@ export function startApp(
     jokers = message.stars;
     const word = message.word.toUpperCase();
     if (message.by === 'you') {
+      if (resolution.items.includes(HAND_JOKER)) void spendPvpInventoryItem('joker');
       for (const item of resolution.items) {
         if (isTile(item)) item.selected = false;
       }
