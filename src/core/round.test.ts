@@ -22,6 +22,15 @@ describe('RoundTimer', () => {
     }
   });
 
+  it('uses the selected duration for bot rounds without changing PvP or Daily Challenge', () => {
+    const bot = new RoundTimer('bot', undefined, 0, 5 * 60 * 1000);
+    const pvp = new RoundTimer('pvp', undefined, 0, 5 * 60 * 1000);
+    const daily = new RoundTimer('daily', undefined, 0, 5 * 60 * 1000);
+    expect(bot.durationMs).toBe(5 * 60 * 1000);
+    expect(pvp.durationMs).toBe(ROUND_MS);
+    expect(daily.durationMs).toBe(60 * 1000);
+  });
+
   it('follows its clock when given one, starting after the delay', () => {
     let now = 5000;
     const timer = new RoundTimer('pvp', () => now, 1000);

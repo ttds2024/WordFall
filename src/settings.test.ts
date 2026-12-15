@@ -15,28 +15,37 @@ const defaults: Settings = {
   lang: 'en',
   gameLanguage: 'ru',
   sound: true,
+  botDurationMinutes: 3,
   theme: 'halloween',
 };
 
 describe('settings', () => {
   it('round-trips through storage', () => {
     const storage = new MemoryStorage() as unknown as Storage;
-    saveSettings({ lang: 'ru', sound: false, theme: '8bit' }, storage);
+    saveSettings(
+      { lang: 'ru', sound: false, botDurationMinutes: 5, theme: '8bit' },
+      storage,
+    );
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
       gameLanguage: 'ru',
       sound: false,
+      botDurationMinutes: 5,
       theme: '8bit',
     });
   });
 
   it('persists the online game language independently from the interface language', () => {
     const storage = new MemoryStorage() as unknown as Storage;
-    saveSettings({ lang: 'ru', gameLanguage: 'en', sound: true, theme: 'halloween' }, storage);
+    saveSettings(
+      { lang: 'ru', gameLanguage: 'en', sound: true, botDurationMinutes: 2, theme: 'halloween' },
+      storage,
+    );
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
       gameLanguage: 'en',
       sound: true,
+      botDurationMinutes: 2,
       theme: 'halloween',
     });
   });
@@ -51,6 +60,7 @@ describe('settings', () => {
       lang: 'ru',
       gameLanguage: 'ru',
       sound: true,
+      botDurationMinutes: 3,
       theme: 'halloween',
     });
   });
@@ -61,6 +71,14 @@ describe('settings', () => {
     expect(loadSettings(defaults, storage).theme).toBe('halloween');
     storage.setItem('wordfall.settings', '{"theme":"christmas"}');
     expect(loadSettings(defaults, storage).theme).toBe('christmas');
+  });
+
+  it('falls back to the default bot duration for values outside 1–5', () => {
+    const storage = new MemoryStorage() as unknown as Storage;
+    storage.setItem('wordfall.settings', '{"botDurationMinutes":6}');
+    expect(loadSettings(defaults, storage).botDurationMinutes).toBe(3);
+    storage.setItem('wordfall.settings', '{"botDurationMinutes":"2"}');
+    expect(loadSettings(defaults, storage).botDurationMinutes).toBe(3);
   });
 
   it('falls back to defaults for missing, invalid or unreadable data', () => {
