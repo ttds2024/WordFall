@@ -1,3 +1,5 @@
+import shieldUrl from './images/shield.png';
+
 /** How long the floating word and points stay on screen; matches the CSS animation. */
 export const FLOAT_MS = 1200;
 /** Keeps the label this far from the field's sides so it is never cut off. */
@@ -72,7 +74,11 @@ export function showShieldFloat(
 ): void {
   const shield = document.createElement('div');
   shield.className = 'shield-float';
-  shield.textContent = '🛡️';
+  const icon = document.createElement('img');
+  icon.src = shieldUrl;
+  icon.alt = '';
+  icon.draggable = false;
+  shield.append(icon);
   shield.style.left = `${at.x}px`;
   shield.style.top = `${at.y}px`;
   shield.setAttribute('aria-hidden', 'true');
