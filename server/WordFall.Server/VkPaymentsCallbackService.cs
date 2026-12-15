@@ -171,6 +171,17 @@ public sealed class VkPaymentsCallbackService(
             await transaction.RollbackAsync(cancellationToken);
             return Error(100, "Refund references an unknown order.", true);
         }
+        // Bind every refund notification to the VK identity that owns the
+        // original payment. This must run before the already-refunded
+        // idempotency path so a different VK user cannot receive success.
+        var refundBelongsToUser = await db.ExternalIdentities.AnyAsync(
+            x => x.ProviderSubjectHash == vkSubjectHash && x.PlayerId == payment.PlayerId,
+            cancellationToken);
+        if (!refundBelongsToUser)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Error(11, "Order identity or product does not match the original payment.", true);
+        }
         if (payment.ProductKey != purchasedProduct.Key)
         {
             await transaction.RollbackAsync(cancellationToken);
