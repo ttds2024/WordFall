@@ -1,4 +1,4 @@
-import { RoundTimer, type RoundKind } from '../core/round';
+import { ROUND_MS, RoundTimer, type RoundKind } from '../core/round';
 
 export interface RoundStart {
   seed: number;
@@ -44,7 +44,7 @@ export class RoundController {
     kind: RoundKind,
     start: RoundStart | undefined,
     onStart: () => void,
-    durationMs = 3 * 60 * 1000,
+    durationMs = ROUND_MS,
   ): void {
     this.clearScheduledStart();
     this._lastKind = kind;
