@@ -36,6 +36,18 @@ async function request<T>(path: string, token: string, init?: RequestInit): Prom
   return (await response.json()) as T;
 }
 
+/** Spend one owned PvP item through the authenticated, idempotent inventory endpoint. */
+export async function spendShopInventoryItem(
+  token: string,
+  itemKey: 'joker' | 'shield',
+  idempotencyKey: string,
+): Promise<void> {
+  await request<{ success: boolean }>('/economy/v2/items/spend', token, {
+    method: 'POST',
+    body: JSON.stringify({ itemKey, quantity: 1, idempotencyKey }),
+  });
+}
+
 export interface ShopOptions {
   button: HTMLButtonElement;
   dialog: HTMLDialogElement;
