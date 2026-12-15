@@ -7,16 +7,21 @@ namespace WordFall.Server.Persistence;
 [Migration("202612150001_AllowTestVerifiedPaymentStatus")]
 public sealed class AllowTestVerifiedPaymentStatus : Migration
 {
-    protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""
-          ALTER TABLE payment_transactions
-DROP CONSTRAINT ck_payment_transactions_status;
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql("""
+            ALTER TABLE payment_transactions
+        DROP CONSTRAINT ck_payment_transactions_status;
 
-ALTER TABLE payment_transactions
-ADD CONSTRAINT ck_payment_transactions_status
-CHECK (status IN ('pending', 'verified', 'test_verified', 'rejected', 'refunded'));
-          """);
+        ALTER TABLE payment_transactions
+        ADD CONSTRAINT ck_payment_transactions_status
+        CHECK (status IN ('pending', 'verified', 'test_verified', 'rejected', 'refunded'));
+     """);
+    }
 
-    protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql("""
         ALTER TABLE payment_transactions
         DROP CONSTRAINT ck_payment_transactions_status;
 
@@ -24,4 +29,5 @@ CHECK (status IN ('pending', 'verified', 'test_verified', 'rejected', 'refunded'
         ADD CONSTRAINT ck_payment_transactions_status
         CHECK (status IN ('pending', 'verified', 'rejected', 'refunded'));
         """);
+    }
 }
