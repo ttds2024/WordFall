@@ -40,10 +40,17 @@ export class RoundController {
     return this.isActive(this.state) ? this.state.timer : undefined;
   }
 
-  start(kind: RoundKind, start: RoundStart | undefined, onStart: () => void): void {
+  start(
+    kind: RoundKind,
+    start: RoundStart | undefined,
+    onStart: () => void,
+    durationMs = 3 * 60 * 1000,
+  ): void {
     this.clearScheduledStart();
     this._lastKind = kind;
-    const timer = start ? new RoundTimer(kind, Date.now, start.delay) : new RoundTimer(kind);
+    const timer = start
+      ? new RoundTimer(kind, Date.now, start.delay, durationMs)
+      : new RoundTimer(kind, undefined, 0, durationMs);
 
     if (start && start.delay > 0) {
       this.state = { phase: 'scheduled', kind, timer };
