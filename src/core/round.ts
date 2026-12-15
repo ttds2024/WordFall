@@ -21,13 +21,15 @@ export class RoundTimer {
     readonly kind: RoundKind,
     private readonly clock?: () => number,
     delay = 0,
+    private readonly botDurationMs = ROUND_MS,
   ) {
     this.startAt = clock ? clock() + delay : 0;
   }
 
   /** Milliseconds left; undefined means an unlimited solo round. */
   get durationMs(): number {
-    return this.kind === 'daily' ? DAILY_ROUND_MS : ROUND_MS;
+    if (this.kind === 'daily') return DAILY_ROUND_MS;
+    return this.kind === 'bot' ? this.botDurationMs : ROUND_MS;
   }
 
   get remaining(): number | undefined {
