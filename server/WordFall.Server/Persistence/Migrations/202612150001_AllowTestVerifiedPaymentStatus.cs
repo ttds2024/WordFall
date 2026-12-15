@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace WordFall.Server.Persistence;
 
 [DbContext(typeof(ProviderDbContext))]
-[Migration("202612110001_InitialProviderSchema")]
+[Migration("202612150001_AllowTestVerifiedPaymentStatus")]
 public sealed class AllowTestVerifiedPaymentStatus : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""
