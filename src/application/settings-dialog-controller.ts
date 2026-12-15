@@ -18,6 +18,9 @@ export class SettingsDialogController {
     dialog.returnValue = '';
     const form = dialog.querySelector('form')!;
     (form.elements.namedItem('lang') as HTMLSelectElement).value = settings.lang;
+    (form.elements.namedItem('botDurationMinutes') as HTMLSelectElement).value = String(
+      settings.botDurationMinutes,
+    );
     (form.elements.namedItem('theme') as RadioNodeList).value = settings.theme;
     dialog.showModal();
   };
@@ -27,7 +30,13 @@ export class SettingsDialogController {
     if (dialog.returnValue === 'cancel') return;
     const form = dialog.querySelector('form')!;
     const lang = (form.elements.namedItem('lang') as HTMLSelectElement).value as Language;
+    const botDurationMinutes = Number(
+      (form.elements.namedItem('botDurationMinutes') as HTMLSelectElement).value,
+    );
     const selectedTheme = (form.elements.namedItem('theme') as RadioNodeList).value;
+    if ([1, 2, 3, 4, 5].includes(botDurationMinutes)) {
+      settings.botDurationMinutes = botDurationMinutes;
+    }
     if (selectedTheme) settings.theme = selectedTheme as Theme;
     applyTheme();
 
