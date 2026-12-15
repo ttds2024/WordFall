@@ -28,7 +28,7 @@ import { WordTracker } from './core/word-tracker';
 import { WordSubmissionController } from './application/word-submission-controller';
 import { Game } from './game/game';
 import type { ServerMessage } from './net/protocol';
-import { FLOAT_MS, bumpScore, floatPosition, pointsText, showScoreFloat } from './score-float';
+import { FLOAT_MS, bumpScore, floatPosition, pointsText, showScoreFloat, showShieldFloat } from './score-float';
 import type { Tile } from './game/physics';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { Sounds } from './sound';
@@ -283,11 +283,12 @@ export function startApp(
       if (selected.length === 0 || (!unlimitedShields && shields <= 0)) return [];
       if (!unlimitedShields) shields--;
       hud.renderShields(shields, settings.lang, unlimitedShields);
-      bumpScore(ui.shieldCounter);
-      showToast(
-        settings.lang === 'ru' ? 'Щит защитил выбранные буквы' : 'Shield protected your selected letters',
-        'good',
+      const at = floatPosition(
+        selected.map((tile) => tile.body.position),
+        ui.fieldWrap.clientWidth,
+        ui.fieldWrap.clientHeight,
       );
+      showShieldFloat(ui.fieldWrap, at);
       return selected;
     },
     removeFromField: (tile) => game.removeTiles([tile]),
