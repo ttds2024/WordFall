@@ -1,3 +1,5 @@
+import shieldUrl from './images/shield.png';
+
 /** How long the floating word and points stay on screen; matches the CSS animation. */
 export const FLOAT_MS = 1200;
 /** Keeps the label this far from the field's sides so it is never cut off. */
