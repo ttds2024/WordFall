@@ -78,6 +78,7 @@ export function setupAuth(
   playerId(): string | undefined;
   sessionToken(): string | undefined;
   accessToken(): string | undefined;
+  provider(): AccountSession['provider'] | undefined;
   ready(): Promise<void>;
 } {
   const storage: AuthStorage = {
@@ -171,6 +172,7 @@ export function setupAuth(
     playerId: () => session?.playerId,
     sessionToken: () => session?.accessToken,
     accessToken: () => session?.accessToken,
+    provider: () => session?.provider,
     ready: async () => { await readyPromise; await ensureIdentitySession(); },
   };
 }
