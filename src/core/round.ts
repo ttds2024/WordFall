@@ -3,7 +3,7 @@
  */
 export type RoundKind = 'solo' | 'bot' | 'pvp' | 'daily';
 
-/** Length of a competitive round: 3 minutes. Solo play has no time limit. */
+/** PvP round length; bot rounds can override it in Settings. Solo play has no time limit. */
 export const ROUND_MS = 3 * 60 * 1000;
 export const DAILY_ROUND_MS = 60 * 1000;
 
