@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 
 namespace WordFall.Server.Tests;
@@ -51,7 +50,7 @@ public sealed class VkPaymentsCallbackValidationTests : IClassFixture<VkPayments
     public async Task RejectsNonFormEncodedBody()
     {
         using var client = factory.CreateClient();
-        using var body = new StringContent("{\\"notification_type\\":\\"get_item_test\\"}", Encoding.UTF8, "application/json");
+        using var body = new StringContent("""{"notification_type":"get_item_test"}""", Encoding.UTF8, "application/json");
         var response = await client.PostAsync("/payments/vk/callback", body);
         await AssertError(response, 11);
     }
