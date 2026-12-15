@@ -279,9 +279,10 @@ export function startApp(
     removeFromWord: (tiles) => tracker.remove(tiles),
     protectFromExplosion: (tiles) => {
       const selected = tiles.filter((tile) => tracker.includes(tile));
-      if (selected.length === 0 || shields <= 0) return [];
-      shields--;
-      hud.renderShields(shields, settings.lang);
+      const unlimitedShields = roundController.round?.kind === 'bot';
+      if (selected.length === 0 || (!unlimitedShields && shields <= 0)) return [];
+      if (!unlimitedShields) shields--;
+      hud.renderShields(shields, settings.lang, unlimitedShields);
       bumpScore(ui.shieldCounter);
       showToast(
         settings.lang === 'ru' ? 'Щит защитил выбранные буквы' : 'Shield protected your selected letters',
@@ -471,7 +472,8 @@ export function startApp(
 
   /** A tapped star leaves the field and joins the player's stock; with a full stock it stays. */
   function collectJoker(tile: Tile): void {
-    if (jokers >= MAX_JOKERS) {
+    const unlimitedJokers = roundController.round?.kind === 'bot';
+    if (!unlimitedJokers && jokers >= MAX_JOKERS) {
       showToast(t(settings.lang, 'jokersFull'), 'bad');
       return;
     }
@@ -481,7 +483,7 @@ export function startApp(
       return;
     }
     game.removeTiles([tile]);
-    jokers++;
+    if (!unlimitedJokers) jokers++;
     sounds.play('clicked');
     bumpScore(ui.jokerButton);
     render();
@@ -506,7 +508,7 @@ export function startApp(
       showToast(t(settings.lang, 'oneJoker'), 'bad');
       return;
     }
-    if (jokers === 0) {
+    if (jokers === 0 && roundController.round.kind !== 'bot') {
       showToast(t(settings.lang, 'noJokers'), 'bad');
       return;
     }
@@ -529,7 +531,7 @@ export function startApp(
       return;
     }
 
-    if (outcome.items.includes(HAND_JOKER)) jokers--;
+    if (outcome.items.includes(HAND_JOKER) && roundController.round?.kind !== 'bot') jokers--;
     const tiles = outcome.items.filter(isTile);
     const at = floatPosition(
       tiles.map((tile) => tile.body.position),
@@ -667,10 +669,11 @@ export function startApp(
         activeRound.durationMs,
       );
     }
-    hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
-    hud.renderScanner(activeRound?.kind === 'bot' || activeRound?.kind === 'pvp', settings.lang);
+    const botMode = activeRound?.kind === 'bot';
+    hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang, botMode);
+    hud.renderScanner(botMode || activeRound?.kind === 'pvp', settings.lang);
     hud.renderBombDefusers(bombDefusers);
-    hud.renderShields(shields, settings.lang);
+    hud.renderShields(shields, settings.lang, botMode);
     sendPicks();
   }
 
