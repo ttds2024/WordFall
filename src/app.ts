@@ -34,6 +34,7 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 import { Sounds } from './sound';
 import { t, type Language } from './i18n';
 import badUrl from './images/bad.png';
+import shieldUrl from './images/shield.png';
 
 const TOAST_MS = 1400;
 /** A joker from the player's stock in the word being built; it is not a tile on the field. */
