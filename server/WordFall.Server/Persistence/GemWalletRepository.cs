@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using WordFall.Server.Auth;
@@ -138,10 +139,10 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
 
         if (previousInventory is not null || previousLedger is not null)
         {
-            var expectedMetadata = System.Text.Json.JsonSerializer.Serialize(new { priceGems });
             var same = previousInventory is not null && previousLedger is not null &&
                 previousInventory.ItemKey == itemKey && previousInventory.QuantityDelta == quantity &&
-                previousInventory.Reason == "shop_purchase" && previousInventory.Metadata == expectedMetadata &&
+                previousInventory.Reason == "shop_purchase" &&
+                HasExpectedPriceMetadata(previousInventory.Metadata, priceGems) &&
                 previousLedger.Bucket == "unified" && previousLedger.Delta == -priceGems &&
                 previousLedger.Reason == "shop_purchase" && previousLedger.Source == "shop" &&
                 previousLedger.ExternalReference == itemKey;
@@ -198,6 +199,23 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
+    }
+
+    private static bool HasExpectedPriceMetadata(string metadata, long priceGems)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(metadata);
+            return document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("priceGems", out var value) &&
+                value.ValueKind == JsonValueKind.Number &&
+                value.TryGetInt64(out var storedPrice) &&
+                storedPrice == priceGems;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private static bool IsSerializationFailure(Exception exception)
