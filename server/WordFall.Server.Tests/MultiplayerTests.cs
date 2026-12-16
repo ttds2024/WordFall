@@ -146,18 +146,21 @@ public sealed class MultiplayerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task QuickMatchRejectsTwoSessionsOfTheSamePlayer()
+    public async Task QuickMatchKeepsSearchingWhenTwoSessionsBelongToSamePlayer()
     {
         const string playerId = "11111111111141118111111111111111";
         using var firstSession = await Connect("guest", "Player", playerId);
         using var secondSession = await Connect("guest", "Player", playerId);
+        using var opponent = await Connect("guest", "Opponent");
 
         await Send(firstSession, new { type = "quick", lang = "en" });
         await Expect(firstSession, "waiting");
         await Send(secondSession, new { type = "quick", lang = "en" });
+        await Expect(secondSession, "waiting");
 
-        Assert.Equal("selfMatch", (await Expect(firstSession, "error")).GetProperty("reason").GetString());
-        Assert.Equal("selfMatch", (await Expect(secondSession, "error")).GetProperty("reason").GetString());
+        await Send(opponent, new { type = "quick", lang = "en" });
+        Assert.Equal("Opponent", (await Expect(secondSession, "start")).GetProperty("opponent").GetString());
+        Assert.Equal("Player", (await Expect(opponent, "start")).GetProperty("opponent").GetString());
     }
 
     [Fact]
