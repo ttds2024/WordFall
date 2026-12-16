@@ -82,10 +82,16 @@ public sealed class Lobby(
         lock (gate)
         {
             Forget(player);
-            if (!queue.Remove(key, out opponent) || opponent == player)
+            if (!queue.Remove(key, out opponent))
             {
                 queue[key] = player;
                 opponent = null;
+            }
+            else if (string.Equals(opponent.PlayerId, player.PlayerId, StringComparison.Ordinal))
+            {
+                opponent.Send(new ErrorMessage("selfMatch"));
+                player.Send(new ErrorMessage("selfMatch"));
+                return;
             }
         }
         if (opponent is null) player.Send(new WaitingMessage());
@@ -111,9 +117,14 @@ public sealed class Lobby(
         (IPlayer Host, string Lang, string Provider) room;
         lock (gate)
         {
-            if (!rooms.TryGetValue(code, out room) || room.Host == player)
+            if (!rooms.TryGetValue(code, out room))
             {
                 player.Send(new ErrorMessage("noRoom"));
+                return;
+            }
+            if (string.Equals(room.Host.PlayerId, player.PlayerId, StringComparison.Ordinal))
+            {
+                player.Send(new ErrorMessage("selfMatch"));
                 return;
             }
             if (!string.Equals(player.Provider, room.Provider, StringComparison.Ordinal))
@@ -136,6 +147,8 @@ public sealed class Lobby(
     {
         if (!string.Equals(first.Provider, second.Provider, StringComparison.Ordinal))
             throw new InvalidOperationException("Cross-provider matches are forbidden.");
+        if (string.Equals(first.PlayerId, second.PlayerId, StringComparison.Ordinal))
+            throw new InvalidOperationException("A player cannot match against another session of the same account.");
 
         var seed = fixedSeed ?? BitConverter.ToUInt32(RandomNumberGenerator.GetBytes(4));
         var state = new MatchState(seed, lang, dictionaries.For(lang)!);
