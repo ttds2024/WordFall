@@ -123,8 +123,13 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
         string idempotencyKey, CancellationToken cancellationToken)
     {
         await using var db = databases.Create(PlayerProviders.Vk);
+        // Serialize all Shop mutations for this player. ReadCommitted gives each statement a
+        // fresh snapshot after the advisory lock is acquired, so a duplicate request sees the
+        // first request's committed idempotency records instead of acting on a stale snapshot.
         await using var transaction = await db.Database.BeginTransactionAsync(
-            IsolationLevel.Serializable, cancellationToken);
+            IsolationLevel.ReadCommitted, cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({playerId}, 0))", cancellationToken);
 
         var previousInventory = await db.InventoryTransactions.SingleOrDefaultAsync(
             x => x.PlayerId == playerId && x.IdempotencyKey == idempotencyKey, cancellationToken);
