@@ -219,7 +219,9 @@ export function startApp(
     error: (reason) => {
       leaveServer();
       const errorKey =
-        reason === 'noRoom' ? 'noRoom' : reason === 'language' ? 'roomLanguage' : 'offline';
+        reason === 'noRoom' ? 'noRoom' :
+        reason === 'language' ? 'roomLanguage' :
+        reason === 'selfMatch' ? 'selfMatch' : 'offline';
       online.showLobby(t(settings.lang, errorKey));
     },
     start: (message) => {
