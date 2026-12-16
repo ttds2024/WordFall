@@ -89,9 +89,10 @@ public sealed class Lobby(
             }
             else if (string.Equals(opponent.PlayerId, player.PlayerId, StringComparison.Ordinal))
             {
-                opponent.Send(new ErrorMessage("selfMatch"));
-                player.Send(new ErrorMessage("selfMatch"));
-                return;
+                // A second browser/session for the same account is not a valid opponent.
+                // Keep the newest search active instead of ending matchmaking with an error.
+                queue[key] = player;
+                opponent = null;
             }
         }
         if (opponent is null) player.Send(new WaitingMessage());
