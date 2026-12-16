@@ -146,6 +146,39 @@ public sealed class MultiplayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task QuickMatchRejectsTwoSessionsOfTheSamePlayer()
+    {
+        const string playerId = "11111111111141118111111111111111";
+        using var firstSession = await Connect("guest", "Player", playerId);
+        using var secondSession = await Connect("guest", "Player", playerId);
+
+        await Send(firstSession, new { type = "quick", lang = "en" });
+        await Expect(firstSession, "waiting");
+        await Send(secondSession, new { type = "quick", lang = "en" });
+
+        Assert.Equal("selfMatch", (await Expect(firstSession, "error")).GetProperty("reason").GetString());
+        Assert.Equal("selfMatch", (await Expect(secondSession, "error")).GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task PrivateRoomRejectsAnotherSessionOfTheSamePlayer()
+    {
+        const string playerId = "11111111111141118111111111111111";
+        using var host = await Connect("guest", "Host", playerId);
+        using var samePlayer = await Connect("guest", "Host", playerId);
+        using var friend = await Connect("guest", "Friend");
+
+        await Send(host, new { type = "create", lang = "en" });
+        var code = (await Expect(host, "room")).GetProperty("code").GetString()!;
+        await Send(samePlayer, new { type = "join", code, lang = "en" });
+        Assert.Equal("selfMatch", (await Expect(samePlayer, "error")).GetProperty("reason").GetString());
+
+        await Send(friend, new { type = "join", code, lang = "en" });
+        Assert.Equal("Friend", (await Expect(host, "start")).GetProperty("opponent").GetString());
+        Assert.Equal("Host", (await Expect(friend, "start")).GetProperty("opponent").GetString());
+    }
+
+    [Fact]
     public async Task QuickMatchQueuesAreSeparatedByProviderAndLanguage()
     {
         using var guestOne = await Connect("guest", "Guest one");
