@@ -58,7 +58,6 @@ describe('settings', () => {
       gameLanguage: 'ru',
       sound: true,
       botDurationMinutes: 3,
-      theme: 'halloween',
     });
   });
 
