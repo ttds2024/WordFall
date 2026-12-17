@@ -147,6 +147,11 @@ export function setupShop(options: ShopOptions): void {
         shieldImage.className = 'shop-shield-image';
         icon.append(shieldImage);
       }
+      const owned = document.createElement('span');
+      owned.className = 'shop-owned-count';
+      owned.textContent = String(item.ownedQuantity);
+      owned.setAttribute('aria-label', text(`Owned: ${item.ownedQuantity}`, `В наличии: ${item.ownedQuantity}`));
+      icon.append(owned);
       icon.setAttribute('aria-hidden', 'true');
       const details = document.createElement('div');
       details.className = 'shop-product-details';
@@ -156,9 +161,6 @@ export function setupShop(options: ShopOptions): void {
       description.textContent = isJoker
         ? text('Use a wildcard to complete a word.', 'Заменяет недостающую букву при составлении слова.')
         : text('Protects your selected letters from a bomb blast.', 'Защищает выбранные буквы от взрыва тыквы.');
-      const owned = document.createElement('p');
-      owned.className = 'shop-owned-count';
-      owned.textContent = text(`Owned: ${item.ownedQuantity}`, `В наличии: ${item.ownedQuantity}`);
       const price = document.createElement('b');
       price.className = 'shop-product-price';
       price.textContent = `◆ ${item.priceGems} ${text('Gem', 'Gem')}`;
@@ -170,7 +172,7 @@ export function setupShop(options: ShopOptions): void {
       buy.addEventListener('click', () => void purchase(item.itemKey));
       const meta = document.createElement('div');
       meta.className = 'shop-product-meta';
-      meta.append(owned, price);
+      meta.append(price);
       details.append(title, description);
       card.append(icon, details, meta, buy);
       products.append(card);
