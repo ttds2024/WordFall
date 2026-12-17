@@ -1,15 +1,15 @@
 import type { Language } from './i18n';
 
-/** The game's look: Halloween pumpkins (the original), pixel art, or Christmas baubles. */
-export type Theme = 'halloween' | '8bit' | 'christmas';
+/** The game's available looks. */
+export type Theme = 'halloween' | '8bit';
 /** How challenging a round should be. */
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
-const THEMES: readonly Theme[] = ['halloween', '8bit', 'christmas'];
+const THEMES: readonly Theme[] = ['halloween', '8bit'];
 
 /** A saved look, if it is one; 'classic' is what Halloween was called before. */
 function readTheme(value: unknown): Theme | undefined {
-  if (value === 'classic') return 'halloween';
+  if (value === 'classic' || value === 'christmas') return 'halloween';
   return THEMES.find((theme) => theme === value);
 }
 

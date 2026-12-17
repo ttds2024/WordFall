@@ -65,12 +65,12 @@ describe('settings', () => {
     });
   });
 
-  it('reads the old name of the Halloween style', () => {
+  it('migrates the old style names to Halloween', () => {
     const storage = new MemoryStorage() as unknown as Storage;
     storage.setItem('wordfall.settings', '{"theme":"classic"}');
     expect(loadSettings(defaults, storage).theme).toBe('halloween');
     storage.setItem('wordfall.settings', '{"theme":"christmas"}');
-    expect(loadSettings(defaults, storage).theme).toBe('christmas');
+    expect(loadSettings(defaults, storage).theme).toBe('halloween');
   });
 
   it('falls back to the default bot duration for values outside 1–5', () => {
