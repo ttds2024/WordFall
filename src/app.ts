@@ -283,6 +283,9 @@ export function startApp(
               ? 'opponentWins'
               : 'draw';
       leaveServer();
+      // The server sends each player their own post-match rating. Update the profile
+      // immediately so the menu does not show the pre-match value until a page reload.
+      menuPlayerRating.textContent = String(message.rating);
       const change =
         message.ratingChange > 0 ? `+${message.ratingChange}` : String(message.ratingChange);
       endRound(
