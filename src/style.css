@@ -1867,14 +1867,18 @@ button:active:not(:disabled) {
 .shop-section{margin-top:18px}.shop-section h3{margin:0 2px 10px;color:#dce7eb;font-size:14px;font-weight:900;letter-spacing:.04em}.shop-gem-product .shop-product-icon{color:#ffd34e}.shop-gem-product .shop-product-price{color:#ffd34e}
 /* Keep all shop content visible: Gems top-ups are a compact horizontal pack selector. */
 #shop-gem-products{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#shop-gem-products .shop-gem-product{grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto;gap:7px;padding:12px;min-width:0}
-#shop-gem-products .shop-product-icon{width:36px;height:36px;border-radius:11px;font-size:21px}
-#shop-gem-products .shop-product-details h3{font-size:15px;white-space:nowrap}
+#shop-gem-products .shop-gem-product{grid-template-columns:1fr;justify-items:center;gap:7px;padding:12px;min-width:0;text-align:center}
+#shop-gem-products .shop-product-icon{width:40px;height:40px;border-radius:11px;font-size:23px}
+#shop-gem-products .shop-product-details{text-align:center}
+#shop-gem-products .shop-product-details h3{font-size:16px;white-space:nowrap}
 #shop-gem-products .shop-product-details p{display:none}
 #shop-gem-products .shop-product-price{font-size:12px;white-space:nowrap}
-#shop-gem-products .shop-buy{grid-column:1/-1;width:100%;min-width:0;padding:8px 6px}
+#shop-gem-products .shop-buy{width:100%;min-width:0;padding:9px 6px}
 #shop-products{gap:8px}
-#shop-products .shop-product{padding:10px 12px}
+#shop-products .shop-product{grid-template-columns:58px minmax(0,1fr) minmax(100px,auto) auto;padding:10px 12px}
+.shop-product-meta{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;padding-left:12px;border-left:1px solid rgba(255,255,255,.16)}
+.shop-product-meta .shop-owned-count{margin:0 0 2px;white-space:nowrap}
+.shop-product-meta .shop-product-price{white-space:nowrap}
 .shop-section{margin-top:14px}
 .shop-status{margin:5px 2px 8px;min-height:16px}
 .shop-wallet{margin:14px 0 8px;padding:11px 16px}
@@ -1882,15 +1886,17 @@ button:active:not(:disabled) {
 @media(max-width:480px){
   .shop-dialog{padding:14px;border-radius:18px}
   #shop-gem-products{gap:6px}
-  #shop-gem-products .shop-gem-product{grid-template-columns:1fr;justify-items:center;gap:5px;padding:8px 5px}
+  #shop-gem-products .shop-gem-product{gap:5px;padding:8px 5px}
   #shop-gem-products .shop-product-icon{width:30px;height:30px;font-size:18px}
-  #shop-gem-products .shop-product-details{text-align:center}
   #shop-gem-products .shop-product-details h3{font-size:12px}
   #shop-gem-products .shop-product-price{font-size:11px}
   #shop-gem-products .shop-buy{font-size:11px;padding:7px 3px}
-  #shop-products .shop-product{grid-template-columns:38px minmax(0,1fr) auto;gap:8px;padding:8px}
+  #shop-products .shop-product{grid-template-columns:38px minmax(0,1fr) minmax(70px,auto) auto;gap:7px;padding:8px}
   #shop-products .shop-product-icon{width:36px;height:36px;font-size:21px}
-  #shop-products .shop-buy{grid-column:auto;min-width:68px;justify-self:stretch;padding:8px 5px;font-size:11px}
+  #shop-products .shop-product-meta{padding-left:7px;gap:3px}
+  #shop-products .shop-product-meta .shop-owned-count{font-size:10px}
+  #shop-products .shop-product-meta .shop-product-price{font-size:11px}
+  #shop-products .shop-buy{min-width:68px;justify-self:stretch;padding:8px 5px;font-size:11px}
   #shop-products .shop-product-details h3{font-size:14px}
   #shop-products .shop-product-details p{font-size:10px;margin-bottom:3px}
 }
