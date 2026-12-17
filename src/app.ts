@@ -99,6 +99,7 @@ export function startApp(
   const tracker = new WordTracker<WordItem>(undefined);
   const sounds = new Sounds();
   sounds.enabled = settings.sound;
+  if (settings.sound) sounds.startMusic();
   updateSoundButton();
   const auth = setupAuth(() => settings.lang, vkPlayerName);
   setupShop({
@@ -747,9 +748,14 @@ export function startApp(
 
   ui.menuSettings.addEventListener('click', settingsDialog.open);
   ui.settingsClose.addEventListener('click', () => ui.dialog.close('cancel'));
+  // Retry initial playback after the first gesture if the browser blocked autoplay.
+  window.addEventListener('pointerdown', () => sounds.startMusic(), { once: true });
+  window.addEventListener('keydown', () => sounds.startMusic(), { once: true });
   ui.soundButton.addEventListener('click', () => {
     settings.sound = !settings.sound;
     sounds.enabled = settings.sound;
+    if (settings.sound) sounds.startMusic();
+    else sounds.stopMusic();
     saveSettings(settings, storage);
     updateSoundButton();
     sounds.play('clicked');
