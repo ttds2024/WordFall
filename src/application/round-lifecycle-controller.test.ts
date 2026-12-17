@@ -18,7 +18,7 @@ function setup() {
     },
     words: { reset: () => events.push('words.reset') },
     language: () => 'en',
-    botDurationMs: () => 5 * 60 * 1000,
+    botDurationMs: () => 60 * 1000,
     opponentName: () => 'Rival',
     setMode: (kind) => events.push(`mode:${kind}`),
     leaveServer: () => events.push('server.leave'),
@@ -40,7 +40,7 @@ describe('RoundLifecycleController', () => {
     const { controller, rounds, events } = setup();
     controller.start('bot', { seed: 42, delay: 0 });
     expect(rounds.round?.kind).toBe('bot');
-    expect(rounds.round?.durationMs).toBe(5 * 60 * 1000);
+    expect(rounds.round?.durationMs).toBe(60 * 1000);
     expect(events).toEqual([
       'server.leave',
       'words.reset',
@@ -60,7 +60,7 @@ describe('RoundLifecycleController', () => {
     const { controller, rounds, events } = setup();
     controller.start('pvp', { seed: 7, delay: 0, language: 'ru' });
     expect(rounds.round?.kind).toBe('pvp');
-    expect(rounds.round?.durationMs).toBe(3 * 60 * 1000);
+    expect(rounds.round?.durationMs).toBe(60 * 1000);
     expect(events).toContain('game.reset:ru:7');
   });
 

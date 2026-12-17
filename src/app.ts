@@ -66,7 +66,7 @@ export function startApp(
     }
   })();
   const settings: Settings = loadSettings(
-    { lang: defaultLanguage, sound: true, botDurationMinutes: 3, theme: 'halloween' },
+    { lang: defaultLanguage, sound: true, botDurationMinutes: 1, theme: 'halloween' },
     storage,
   );
 
@@ -381,7 +381,7 @@ export function startApp(
     words: wordSubmission,
     language: () => settings.lang,
     difficulty: () => 'medium',
-    botDurationMs: () => settings.botDurationMinutes * 60 * 1000,
+    botDurationMs: () => 60 * 1000,
     opponentName: () => onlineRivalName,
     setMode(kind, opponentName) {
       document.getElementById('app')!.dataset.mode = kind;
@@ -637,14 +637,17 @@ export function startApp(
       }
       showScoreFloat(ui.fieldWrap, at, pointsText(message.points - resolution.bonusPoints), word);
       if (resolution.bonusPoints > 0) {
-        showScoreFloat(
-          ui.fieldWrap,
-          { x: at.x, y: Math.max(45, at.y - 55) },
-          pointsText(resolution.bonusPoints),
-          settings.lang === 'ru'
-            ? `БОНУС · ПЕРВОЕ СЛОВО ДЛИНЫ ${word.length}`
-            : `BONUS · FIRST ${word.length}-LETTER WORD`,
-        );
+        // Keep the bonus popup separate from the word-points popup.
+        window.setTimeout(() => {
+          showScoreFloat(
+            ui.fieldWrap,
+            at,
+            pointsText(resolution.bonusPoints),
+            settings.lang === 'ru'
+              ? `БОНУС · ПЕРВОЕ СЛОВО ДЛИНЫ ${word.length}`
+              : `BONUS · FIRST ${word.length}-LETTER WORD`,
+          );
+        }, FLOAT_MS + 100);
       }
       sounds.play('success');
       bumpScore(ui.vsYouScore);
@@ -660,15 +663,18 @@ export function startApp(
         'bot',
       );
       if (resolution.bonusPoints > 0) {
-        showScoreFloat(
-          ui.fieldWrap,
-          { x: at.x, y: Math.max(45, at.y - 55) },
-          pointsText(resolution.bonusPoints),
-          settings.lang === 'ru'
-            ? `БОНУС · ПЕРВОЕ СЛОВО ДЛИНЫ ${word.length}`
-            : `BONUS · FIRST ${word.length}-LETTER WORD`,
-          'bot',
-        );
+        // Keep the opponent's bonus popup separate from their word-points popup.
+        window.setTimeout(() => {
+          showScoreFloat(
+            ui.fieldWrap,
+            at,
+            pointsText(resolution.bonusPoints),
+            settings.lang === 'ru'
+              ? `БОНУС · ПЕРВОЕ СЛОВО ДЛИНЫ ${word.length}`
+              : `BONUS · FIRST ${word.length}-LETTER WORD`,
+            'bot',
+          );
+        }, FLOAT_MS + 100);
       }
       bumpScore(ui.vsBotScore);
     }
