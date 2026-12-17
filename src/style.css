@@ -1942,3 +1942,114 @@ button:active:not(:disabled) {
     font-size: 10px;
   }
 }
+
+
+/* Align the four bottom-dock controls to one shared size and baseline. */
+.powerup-dock {
+  min-height: 76px;
+  gap: 8px;
+  align-items: flex-end;
+  padding-top: 6px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.powerup-slot {
+  display: flex;
+  flex: 0 0 48px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 48px;
+  height: 64px;
+}
+
+.powerup-label {
+  display: block;
+  height: 12px;
+  line-height: 12px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.powerup-dock .joker-button,
+.powerup-dock .icon-button,
+.powerup-dock .shield-counter {
+  position: relative;
+  inset: auto;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.powerup-dock .joker-button {
+  border-radius: 50%;
+}
+
+.powerup-dock .joker-star {
+  inset: 6px;
+}
+
+.powerup-dock .shield-counter {
+  gap: 2px;
+}
+
+.powerup-dock .shield-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.powerup-dock .shield-counter b {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.powerup-dock .sound-button svg,
+.powerup-dock .menu-button svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.powerup-dock .sound-slot,
+.powerup-dock .menu-slot {
+  margin-left: 0;
+}
+
+.powerup-dock .sound-slot {
+  margin-left: auto;
+}
+
+@media (max-width: 380px) {
+  .powerup-dock {
+    gap: 5px;
+    padding-inline: 8px max(8px, env(safe-area-inset-right));
+  }
+
+  .powerup-slot {
+    flex-basis: 44px;
+    min-width: 44px;
+  }
+
+  .powerup-dock .joker-button,
+  .powerup-dock .icon-button,
+  .powerup-dock .shield-counter {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
