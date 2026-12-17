@@ -168,8 +168,11 @@ export function setupShop(options: ShopOptions): void {
       buy.textContent = text('Buy · 1', 'Купить · 1');
       buy.disabled = busy || !item.canAfford;
       buy.addEventListener('click', () => void purchase(item.itemKey));
-      details.append(title, description, owned, price);
-      card.append(icon, details, buy);
+      const meta = document.createElement('div');
+      meta.className = 'shop-product-meta';
+      meta.append(owned, price);
+      details.append(title, description);
+      card.append(icon, details, meta, buy);
       products.append(card);
     }
     if (data.items.length === 0) {
