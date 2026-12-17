@@ -342,6 +342,17 @@ app.MapPost("/economy/v3/shop/purchase", async (
         return (IResult)Results.Conflict(new { error = "Insufficient Gems or conflicting purchase request." });
 
     var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
+
+    // Test-only fault injection: the purchase is committed before the response is delayed.
+    // Enable only on an isolated Development API instance and opt in per request.
+    if (app.Environment.IsDevelopment() &&
+        app.Configuration.GetValue<bool>("ShopTesting:EnableLostResponseSimulation") &&
+        string.Equals(context.Request.Headers["X-WordFall-Test-Lost-Response"], "true", StringComparison.OrdinalIgnoreCase))
+    {
+        var delayMs = Math.Clamp(app.Configuration.GetValue<int>("ShopTesting:LostResponseDelayMs", 30_000), 1_000, 120_000);
+        await Task.Delay(delayMs, CancellationToken.None);
+    }
+
     return (IResult)Results.Ok(new
     {
         success = true, itemKey = request.ItemKey, quantity = item.Quantity,
