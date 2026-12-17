@@ -1,5 +1,8 @@
 import type { Language } from './i18n';
 
+/** Internal visual theme used by the renderer; it is not a user setting. */
+export type Theme = 'halloween' | '8bit';
+
 /** How challenging a round should be. */
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
