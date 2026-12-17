@@ -131,14 +131,6 @@ export function drawTiles(
     drawSelectedBorders(ctx, tiles);
     return;
   }
-  if (theme === 'christmas') {
-    for (const tile of tiles) {
-      if (tile.kind === 'green') drawGreenImageTile(ctx, tile, false);
-      else drawChristmasTile(ctx, tile, lang);
-    }
-    drawSelectedBorders(ctx, tiles);
-    return;
-  }
   for (const tile of tiles) {
     if (tile.kind === 'green') {
       drawGreenImageTile(ctx, tile);
@@ -382,16 +374,11 @@ export function drawExplosions(
   theme: Theme = 'halloween',
 ): Blast[] {
   const all = blasts.filter((blast) => now - blast.start < BLAST_MS);
-  const spellColors =
-    theme === '8bit' ? PIXEL.sparks : theme === 'christmas' ? XMAS.snow : COLORS.magic;
+  const spellColors = theme === '8bit' ? PIXEL.sparks : COLORS.magic;
   for (const blast of all) if (blast.magic) drawSpell(ctx, blast, now, spellColors);
   const running = all.filter((blast) => !blast.magic);
   if (theme === '8bit') {
     for (const blast of running) drawPixelBlast(ctx, blast, now);
-    return all;
-  }
-  if (theme === 'christmas') {
-    for (const blast of running) drawSnowBlast(ctx, blast, now);
     return all;
   }
   for (const blast of running) {
@@ -565,178 +552,3 @@ function drawPixelBlast(ctx: CanvasRenderingContext2D, blast: Blast, now: number
   ctx.restore();
 }
 
-/** The Christmas style's colours. */
-const XMAS = {
-  baubles: [
-    { fill: '#d7263d', shade: '#8e1426', ink: '#fff6e5' },
-    { fill: '#1f8a4c', shade: '#145c33', ink: '#fff6e5' },
-    { fill: '#2e6fa3', shade: '#1d4f73', ink: '#fff6e5' },
-  ],
-  gold: { fill: '#f2c14e', shade: '#b8862b', ink: '#3a2a00' },
-  /** A lime-green letter bauble. */
-  lime: { fill: '#9be564', shade: '#4f8a2a', ink: '#173300' },
-  /** The ghost: a frosted, see-through bauble. */
-  frost: { fill: '#eef6fc', shade: '#a9c4d8', ink: '#1d4f73' },
-  /** The magic hat: a red elf's hat with white trim here. */
-  hat: { fill: '#d7263d', shade: '#8e1426', trim: '#fff6e5' },
-  vowel: { fill: '#76a95a', shade: '#3f6b2a', ink: '#173300' },
-  letter: { fill: '#ff8c24', shade: '#b84d0b', ink: '#3a1800' },
-  cap: '#f2c14e',
-  capShade: '#b8862b',
-  shine: 'rgba(255, 255, 255, 0.55)',
-  you: '#f2c14e',
-  bot: '#7cc6ff',
-  coal: '#2b2b33',
-  coalEdge: '#15151a',
-  fuse: '#c9b28a',
-  spark: '#ffb627',
-  snow: ['#ffffff', '#e8f1f8', '#f2c14e'],
-};
-
-/**
- * Christmas letters are rendered as icy snowflakes instead of baubles. Special tiles keep
- * their Christmas identities: jokers are stars, bombs are coal, and hats are elf hats.
- */
-function drawChristmasTile(ctx: CanvasRenderingContext2D, tile: Tile, lang: Language): void {
-  const { x, y } = tile.body.position;
-  const r = tile.body.circleRadius ?? 0;
-  ctx.save();
-  ctx.translate(x, y);
-  if (tile.kind === 'joker') {
-    drawStarShape(ctx, r * 1.05, XMAS.gold.fill, XMAS.gold.shade);
-  } else if (tile.kind === 'bomb') {
-    drawCoal(ctx, r);
-  } else if (tile.kind === 'hat') {
-    drawHat(ctx, r, XMAS.hat.fill, XMAS.hat.shade, XMAS.hat.trim);
-  } else {
-    if (tile.kind === 'ghost') ctx.globalAlpha = GHOST_ALPHA;
-    drawSnowflakeLetter(ctx, tile, r, lang);
-  }
-  ctx.restore();
-}
-
-/** Six-armed crystalline flake with a frosted centre that keeps the letter easy to read. */
-function drawSnowflakeLetter(
-  ctx: CanvasRenderingContext2D,
-  tile: Tile,
-  r: number,
-  lang: Language,
-): void {
-  const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
-  const fill = tile.kind === 'green' ? '#b9f4a0' : vowel ? '#d9f4ff' : '#f7fbff';
-  const edge = tile.kind === 'green' ? '#398c59' : vowel ? '#4c9fca' : '#8bb8d6';
-  const ink = '#17364c';
-
-  if (tile.selected || tile.bot) {
-    ctx.fillStyle = tile.selected ? XMAS.you : XMAS.bot;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 1.13, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.save();
-  ctx.rotate(tile.body.angle);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = Math.max(2, r * 0.13);
-  ctx.beginPath();
-  for (let arm = 0; arm < 6; arm++) {
-    const angle = (arm * Math.PI) / 3;
-    const ux = Math.cos(angle);
-    const uy = Math.sin(angle);
-    ctx.moveTo(0, 0);
-    ctx.lineTo(ux * r * 0.88, uy * r * 0.88);
-    for (const side of [-1, 1]) {
-      const branchX = ux * r * 0.58;
-      const branchY = uy * r * 0.58;
-      const branchAngle = angle + side * (Math.PI / 3);
-      ctx.moveTo(branchX, branchY);
-      ctx.lineTo(
-        branchX + Math.cos(branchAngle) * r * 0.27,
-        branchY + Math.sin(branchAngle) * r * 0.27,
-      );
-    }
-  }
-  ctx.stroke();
-
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = Math.max(1, r * 0.045);
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.52, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = ink;
-  ctx.font = `900 ${Math.round(r * 0.88)}px Nunito, system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(tile.letter, 0, 1);
-  ctx.restore();
-}
-
-/** A five-pointed star filling a circle of radius r. */
-function drawStarShape(ctx: CanvasRenderingContext2D, r: number, fill: string, edge: string): void {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const radius = i % 2 === 0 ? r : r * 0.45;
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
-  }
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = Math.max(1.5, r * 0.07);
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-}
-
-/** A lumpy piece of coal with a fuse and its spark. */
-function drawCoal(ctx: CanvasRenderingContext2D, r: number): void {
-  ctx.strokeStyle = XMAS.fuse;
-  ctx.lineWidth = Math.max(2, r * 0.1);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, -r * 0.6);
-  ctx.quadraticCurveTo(r * 0.1, -r * 1.0, r * 0.4, -r * 1.05);
-  ctx.stroke();
-  ctx.fillStyle = XMAS.spark;
-  ctx.beginPath();
-  ctx.arc(r * 0.42, -r * 1.05, r * 0.16, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = XMAS.coal;
-  ctx.strokeStyle = XMAS.coalEdge;
-  ctx.lineWidth = Math.max(1, r * 0.06);
-  ctx.beginPath();
-  const bumps = 9;
-  for (let i = 0; i <= bumps; i++) {
-    const angle = (i / bumps) * Math.PI * 2;
-    const radius = r * (i % 2 === 0 ? 0.88 : 0.76);
-    ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius + r * 0.08);
-  }
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-}
-
-/** A Christmas explosion: flakes of snow and gold flying out and fading. */
-function drawSnowBlast(ctx: CanvasRenderingContext2D, blast: Blast, now: number): void {
-  const t = Math.max(0, now - blast.start) / BLAST_MS;
-  const reach = blast.radius * (0.3 + 0.7 * Math.sqrt(t));
-  const size = Math.max(1.5, (blast.radius / 10) * (1 - t * 0.6));
-  ctx.save();
-  ctx.translate(blast.x, blast.y);
-  ctx.globalAlpha = 1 - t;
-  for (let i = 0; i < 18; i++) {
-    const angle = (i / 18) * Math.PI * 2 + blast.start;
-    const distance = reach * (i % 3 === 0 ? 1 : i % 3 === 1 ? 0.75 : 0.5);
-    ctx.fillStyle = XMAS.snow[i % XMAS.snow.length]!;
-    ctx.beginPath();
-    ctx.arc(Math.cos(angle) * distance, Math.sin(angle) * distance, size, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
