@@ -16,14 +16,13 @@ const defaults: Settings = {
   gameLanguage: 'ru',
   sound: true,
   botDurationMinutes: 3,
-  theme: 'halloween',
 };
 
 describe('settings', () => {
   it('round-trips through storage', () => {
     const storage = new MemoryStorage() as unknown as Storage;
     saveSettings(
-      { lang: 'ru', sound: false, botDurationMinutes: 5, theme: '8bit' },
+      { lang: 'ru', sound: false, botDurationMinutes: 5 },
       storage,
     );
     expect(loadSettings(defaults, storage)).toEqual({
@@ -31,14 +30,13 @@ describe('settings', () => {
       gameLanguage: 'ru',
       sound: false,
       botDurationMinutes: 5,
-      theme: '8bit',
     });
   });
 
   it('persists the online game language independently from the interface language', () => {
     const storage = new MemoryStorage() as unknown as Storage;
     saveSettings(
-      { lang: 'ru', gameLanguage: 'en', sound: true, botDurationMinutes: 2, theme: 'halloween' },
+      { lang: 'ru', gameLanguage: 'en', sound: true, botDurationMinutes: 2 },
       storage,
     );
     expect(loadSettings(defaults, storage)).toEqual({
@@ -46,7 +44,6 @@ describe('settings', () => {
       gameLanguage: 'en',
       sound: true,
       botDurationMinutes: 2,
-      theme: 'halloween',
     });
   });
 
@@ -61,16 +58,7 @@ describe('settings', () => {
       gameLanguage: 'ru',
       sound: true,
       botDurationMinutes: 3,
-      theme: 'halloween',
     });
-  });
-
-  it('migrates the old style names to Halloween', () => {
-    const storage = new MemoryStorage() as unknown as Storage;
-    storage.setItem('wordfall.settings', '{"theme":"classic"}');
-    expect(loadSettings(defaults, storage).theme).toBe('halloween');
-    storage.setItem('wordfall.settings', '{"theme":"christmas"}');
-    expect(loadSettings(defaults, storage).theme).toBe('halloween');
   });
 
   it('falls back to the default bot duration for values outside 1–5', () => {

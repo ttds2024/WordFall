@@ -1,17 +1,10 @@
 import type { Language } from './i18n';
 
-/** The game's available looks. */
+/** Internal visual theme used by the renderer; it is not a user setting. */
 export type Theme = 'halloween' | '8bit';
+
 /** How challenging a round should be. */
 export type Difficulty = 'easy' | 'medium' | 'hard';
-
-const THEMES: readonly Theme[] = ['halloween', '8bit'];
-
-/** A saved look, if it is one; 'classic' is what Halloween was called before. */
-function readTheme(value: unknown): Theme | undefined {
-  if (value === 'classic' || value === 'christmas') return 'halloween';
-  return THEMES.find((theme) => theme === value);
-}
 
 export interface Settings {
   lang: Language;
@@ -21,7 +14,6 @@ export interface Settings {
   sound: boolean;
   /** Duration of a round against the bot, in minutes. */
   botDurationMinutes: number;
-  theme: Theme;
 }
 
 const KEY = 'wordfall.settings';
@@ -45,7 +37,6 @@ export function loadSettings(defaults: Settings, storage: Storage | undefined): 
         saved.botDurationMinutes === 5
           ? saved.botDurationMinutes
           : defaults.botDurationMinutes,
-      theme: readTheme(saved.theme) ?? defaults.theme,
     };
   } catch {
     return { ...defaults, gameLanguage: defaults.gameLanguage ?? 'ru' };
