@@ -594,10 +594,8 @@ const XMAS = {
 };
 
 /**
- * A Christmas tile, hanging upright whatever the body's spin: a bauble with a gold cap and a
- * shine (red, green or blue; lime for green letter tiles; frosted
- * and see-through for ghosts), the joker as a gold star and the bomb as a lump of coal with a lit
- * fuse. Your picks glow gold, the bot's ice blue.
+ * Christmas letters are rendered as icy snowflakes instead of baubles. Special tiles keep
+ * their Christmas identities: jokers are stars, bombs are coal, and hats are elf hats.
  */
 function drawChristmasTile(ctx: CanvasRenderingContext2D, tile: Tile, lang: Language): void {
   const { x, y } = tile.body.position;
@@ -612,52 +610,70 @@ function drawChristmasTile(ctx: CanvasRenderingContext2D, tile: Tile, lang: Lang
     drawHat(ctx, r, XMAS.hat.fill, XMAS.hat.shade, XMAS.hat.trim);
   } else {
     if (tile.kind === 'ghost') ctx.globalAlpha = GHOST_ALPHA;
-    drawBauble(ctx, tile, r, lang);
+    drawSnowflakeLetter(ctx, tile, r, lang);
   }
   ctx.restore();
 }
 
-function drawBauble(ctx: CanvasRenderingContext2D, tile: Tile, r: number, lang: Language): void {
+/** Six-armed crystalline flake with a frosted centre that keeps the letter easy to read. */
+function drawSnowflakeLetter(
+  ctx: CanvasRenderingContext2D,
+  tile: Tile,
+  r: number,
+  lang: Language,
+): void {
   const vowel = isVowel(tile.letter, lang) && tile.kind !== 'green';
-  const look =
-    vowel && (tile.kind === 'pumpkin' || tile.kind === 'double')
-      ? XMAS.vowel
-      : tile.kind === 'green'
-        ? XMAS.lime
-        : tile.kind === 'ghost'
-          ? XMAS.frost
-          : XMAS.letter;
-  const ball = r * 0.9;
-  const cy = r * 0.1;
+  const fill = tile.kind === 'green' ? '#b9f4a0' : vowel ? '#d9f4ff' : '#f7fbff';
+  const edge = tile.kind === 'green' ? '#398c59' : vowel ? '#4c9fca' : '#8bb8d6';
+  const ink = '#17364c';
+
   if (tile.selected || tile.bot) {
     ctx.fillStyle = tile.selected ? XMAS.you : XMAS.bot;
     ctx.beginPath();
-    ctx.arc(0, cy, ball + Math.max(2, r * 0.12), 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 1.13, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = XMAS.cap;
-  ctx.fillRect(-r * 0.22, cy - ball - r * 0.2, r * 0.44, r * 0.26);
-  ctx.fillStyle = XMAS.capShade;
-  ctx.fillRect(-r * 0.22, cy - ball, r * 0.44, r * 0.06);
 
-  ctx.fillStyle = look.shade;
+  ctx.save();
+  ctx.rotate(tile.body.angle);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = Math.max(2, r * 0.13);
   ctx.beginPath();
-  ctx.arc(0, cy, ball, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = look.fill;
-  ctx.beginPath();
-  ctx.arc(-ball * 0.07, cy - ball * 0.09, ball * 0.88, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = XMAS.shine;
-  ctx.beginPath();
-  ctx.ellipse(-ball * 0.42, cy - ball * 0.45, ball * 0.24, ball * 0.15, -0.5, 0, Math.PI * 2);
-  ctx.fill();
+  for (let arm = 0; arm < 6; arm++) {
+    const angle = (arm * Math.PI) / 3;
+    const ux = Math.cos(angle);
+    const uy = Math.sin(angle);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(ux * r * 0.88, uy * r * 0.88);
+    for (const side of [-1, 1]) {
+      const branchX = ux * r * 0.58;
+      const branchY = uy * r * 0.58;
+      const branchAngle = angle + side * (Math.PI / 3);
+      ctx.moveTo(branchX, branchY);
+      ctx.lineTo(
+        branchX + Math.cos(branchAngle) * r * 0.27,
+        branchY + Math.sin(branchAngle) * r * 0.27,
+      );
+    }
+  }
+  ctx.stroke();
 
-  ctx.fillStyle = look.ink;
-  ctx.font = `900 ${Math.round(r * 0.95)}px Nunito, system-ui, sans-serif`;
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = Math.max(1, r * 0.045);
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.52, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = ink;
+  ctx.font = `900 ${Math.round(r * 0.88)}px Nunito, system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(tile.letter, 0, cy + r * 0.06);
+  ctx.fillText(tile.letter, 0, 1);
+  ctx.restore();
 }
 
 /** A five-pointed star filling a circle of radius r. */

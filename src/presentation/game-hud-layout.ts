@@ -339,31 +339,27 @@ export function setupGameHudLayout(): void {
       letter-spacing: .1em;
       line-height: 1;
     }
+    /* Bottom dock controls share one square hit-area and one visual icon size. */
     .powerup-slot .icon-button,
     .powerup-slot .joker-button,
     .powerup-slot .scanner-button,
-    .powerup-slot .bad-defuser-counter {
+    .powerup-slot .bad-defuser-counter,
+    .powerup-slot .shield-counter {
       position: relative;
       inset: auto;
-      width: 42px;
-      min-width: 42px;
-      height: 38px;
-      padding: 4px;
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      padding: 0;
       border-radius: 11px;
     }
     .powerup-slot .shield-counter {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: none;
-      width: 42px;
-      min-width: 42px;
-      height: 38px;
-      gap: 5px;
-      padding: 4px 7px 4px 27px;
       border: 0;
-      border-radius: 11px;
       background: transparent;
       color: #7dffbe;
       box-shadow: none;
@@ -371,11 +367,9 @@ export function setupGameHudLayout(): void {
       line-height: 1;
     }
     .powerup-slot .shield-icon {
-      position: absolute;
-      left: 5px;
-      width: 21px;
-      height: 21px;
       display: block;
+      width: 24px;
+      height: 24px;
       object-fit: contain;
     }
     .powerup-slot .shield-counter.empty {
@@ -383,7 +377,17 @@ export function setupGameHudLayout(): void {
       opacity: .65;
     }
     .powerup-slot .shield-counter b {
-      font-size: clamp(12px, 1.15vw, 16px);
+      position: absolute;
+      right: -5px;
+      bottom: -5px;
+      min-width: 17px;
+      padding: 2px 4px;
+      border-radius: 9px;
+      background: var(--green);
+      color: #102018;
+      font-size: 11px;
+      line-height: 1;
+      text-align: center;
       white-space: nowrap;
     }
     .powerup-slot .shield-counter b::before { content: 'x'; }
@@ -411,29 +415,29 @@ export function setupGameHudLayout(): void {
       box-shadow: none;
       cursor: pointer;
     }
-    .powerup-slot .menu-button svg { width: clamp(24px, 2.2vw, 34px); height: clamp(24px, 2.2vw, 34px); }
+    .powerup-slot .menu-button svg,
+    .powerup-slot .sound-button svg { width: 24px; height: 24px; }
     .powerup-slot .sound-button { color: var(--green); }
     .powerup-slot .sound-button[data-enabled='false'] { color: var(--muted); }
-    .powerup-slot .sound-button svg { width: clamp(24px, 2.2vw, 34px); height: clamp(24px, 2.2vw, 34px); }
     .powerup-slot .joker-button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4px 10px 4px 27px;
       border: 0;
       background: transparent;
       box-shadow: none;
     }
-    .powerup-slot .joker-star { inset: 8px auto 8px 7px; width: 18px; height: 18px; }
+    .powerup-slot .joker-star { inset: auto; width: 24px; height: 24px; }
     .powerup-slot .joker-count {
-      position: static;
-      min-width: 0;
+      position: absolute;
+      right: -5px;
+      bottom: -5px;
+      min-width: 17px;
       height: auto;
-      padding: 0;
-      background: transparent;
-      color: var(--yellow);
-      font-size: clamp(12px, 1.15vw, 16px);
+      padding: 2px 4px;
+      border-radius: 9px;
+      background: var(--yellow);
+      color: #241b05;
+      font-size: 11px;
       line-height: 1;
+      text-align: center;
     }
     .powerup-slot .joker-count::before { content: 'x'; }
     .powerup-slot .scanner-button {
