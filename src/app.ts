@@ -40,6 +40,7 @@ const TOAST_MS = 1400;
 const HAND_JOKER = { letter: JOKER, kind: 'joker' } as const;
 type WordItem = Tile | typeof HAND_JOKER;
 const MAX_JOKERS = 5;
+const GAME_THEME = 'halloween' as const;
 
 function isTile(item: WordItem): item is Tile {
   return item !== HAND_JOKER;
@@ -66,7 +67,7 @@ export function startApp(
     }
   })();
   const settings: Settings = loadSettings(
-    { lang: defaultLanguage, sound: true, botDurationMinutes: 1, theme: 'halloween' },
+    { lang: defaultLanguage, sound: true, botDurationMinutes: 1 },
     storage,
   );
 
@@ -705,7 +706,7 @@ export function startApp(
         activeRound.remaining ?? 0,
         wordSubmission.score,
         rivalScore,
-        settings.theme,
+        GAME_THEME,
         settings.lang,
         activeRound.kind !== 'solo',
         activeRound.durationMs,
@@ -742,7 +743,6 @@ export function startApp(
     dialog: ui.dialog,
     settings,
     storage,
-    applyTheme,
     onLanguageChange(lang) {
       // New letters and words: a paused round cannot go on.
       dropRound();
@@ -860,7 +860,7 @@ export function startApp(
 
   /** Classic or 8-bit: the page's look (style.css) and the tiles' (the renderer). */
   function applyTheme(): void {
-    hud.applyTheme(settings.theme, (theme) => game.setTheme(theme));
+    hud.applyTheme(GAME_THEME, (theme) => game.setTheme(theme));
   }
 
   applyTheme();
