@@ -1,5 +1,6 @@
 import clickedUrl from './audio/clicked.mp3';
 import successUrl from './audio/success.mp3';
+import backgroundMusicUrl from './audio/background-music.mp3';
 
 export type SoundName = 'clicked' | 'success';
 
@@ -16,6 +17,26 @@ export class Sounds {
   enabled = true;
   private context: AudioContext | undefined;
   private readonly buffers = new Map<SoundName, Promise<AudioBuffer | undefined>>();
+  private readonly music = new Audio(backgroundMusicUrl);
+
+  constructor() {
+    this.music.loop = true;
+    this.music.preload = 'auto';
+  }
+
+  /** Starts looping background music when sound is enabled. Browser autoplay may require a gesture. */
+  startMusic(): void {
+    if (!this.enabled || !this.music.paused) return;
+    void this.music.play().catch(() => {
+      // Autoplay restrictions are handled by retrying on the next user interaction.
+    });
+  }
+
+  /** Stops the background track immediately when sound is switched off. */
+  stopMusic(): void {
+    this.music.pause();
+    this.music.currentTime = 0;
+  }
 
   play(name: SoundName): void {
     if (!this.enabled || typeof AudioContext === 'undefined') return;
