@@ -343,10 +343,6 @@ app.MapPost("/economy/v3/shop/purchase", async (
 
     var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
 
-    // The purchase is committed before the response is delayed, simulating a lost response.
-    var delayMs = Math.Clamp(configuration.GetValue<int>("ShopTesting:LostResponseDelayMs", 30_000), 1_000, 120_000);
-    await Task.Delay(delayMs, CancellationToken.None);
-
     return (IResult)Results.Ok(new
     {
         success = true, itemKey = request.ItemKey, quantity = item.Quantity,
