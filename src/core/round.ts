@@ -3,8 +3,8 @@
  */
 export type RoundKind = 'solo' | 'bot' | 'pvp' | 'daily';
 
-/** PvP round length; bot rounds can override it in Settings. Solo play has no time limit. */
-export const ROUND_MS = 3 * 60 * 1000;
+/** All timed rounds last 60 seconds. Solo play has no time limit. */
+export const ROUND_MS = 60 * 1000;
 export const DAILY_ROUND_MS = 60 * 1000;
 
 /** Counts a competitive round down; solo rounds run until the player leaves. */
