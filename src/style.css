@@ -1909,3 +1909,36 @@ button:active:not(:disabled) {
   #shop-products .shop-product{padding:7px 10px}
   .shop-footnote{margin-top:6px}
 }
+
+
+/* Owned inventory count badge beside each Shop item icon. */
+#shop-products .shop-product-icon {
+  position: relative;
+}
+#shop-products .shop-owned-count {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 2px solid #263b45;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #17262d;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  #shop-products .shop-owned-count {
+    right: -6px;
+    bottom: -6px;
+    min-width: 19px;
+    height: 19px;
+    font-size: 10px;
+  }
+}
