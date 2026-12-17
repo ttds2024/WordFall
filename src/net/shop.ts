@@ -187,6 +187,7 @@ export function setupShop(options: ShopOptions): void {
     const data = await request<ShopResponse>('/economy/v3/shop', token);
     render(data);
     await loadGemProducts(token);
+    setStatus('');
   }
 
   async function purchase(itemKey: 'joker' | 'shield'): Promise<void> {
