@@ -168,7 +168,10 @@ export function setupLeaderboard(
           list.append(makeRow(index + 1, entry.name, entry.score, undefined,
             result.player?.playerId === entry.playerId));
         }
-        if (result.player && result.player.rank > 10) {
+        const playerIsDisplayed = result.player
+          ? result.entries.slice(0, 10).some(entry => entry.playerId === result.player!.playerId)
+          : false;
+        if (result.player && !playerIsDisplayed) {
           ownPosition.hidden = false;
           ownRow.append(makeRow(result.player.rank, result.player.name, result.player.score, undefined, true));
         }
