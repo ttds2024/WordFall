@@ -812,6 +812,11 @@ export function startApp(
       translate();
       void loadWords();
     },
+    onSoundChange(enabled) {
+      sounds.enabled = enabled;
+      syncBackgroundMusic();
+      updateSoundButton();
+    },
   });
 
   ui.menuSettings.addEventListener('click', settingsDialog.open);
