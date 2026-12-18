@@ -9,7 +9,6 @@ const strings = {
     settings: 'Settings',
     done: 'Done',
     language: 'Language',
-    botDuration: 'Game time vs AI',
     statusEmpty: 'Tap pumpkins to make a word',
     statusShort: 'At least 3 letters',
     statusValid: 'In the word list',
@@ -31,7 +30,7 @@ const strings = {
     playTimed: 'Play solo',
     playTimedHint: 'No time limit — play at your own pace.',
     playBot: 'Play vs AI',
-    playBotHint: 'Choose 1–5 minutes in Settings.',
+    playBotHint: '100-second round.'
     timeUp: "Time's up!",
     finalScore: 'Your score',
     playAgain: 'Play again',
@@ -48,7 +47,7 @@ const strings = {
     botWins: 'The bot wins!',
     draw: "It's a draw!",
     playOnline: 'Play vs player',
-    playOnlineHint: '3 minutes against another player online.',
+    playOnlineHint: '100 seconds against another player online.'
     quickMatch: 'Quick match',
     onlineGameLanguage: 'Game language',
     createRoom: 'Play with a friend',
@@ -88,7 +87,6 @@ const strings = {
     settings: 'Настройки',
     done: 'Готово',
     language: 'Язык',
-    botDuration: 'Время игры против ИИ',
     statusEmpty: 'Нажимайте на тыквы, чтобы составить слово',
     statusShort: 'Минимум 3 буквы',
     statusValid: 'Есть в словаре',
@@ -110,7 +108,7 @@ const strings = {
     playTimed: 'Играть одному',
     playTimedHint: 'Без ограничения времени — играйте в своём темпе.',
     playBot: 'Играть против ИИ',
-    playBotHint: 'Выберите от 1 до 5 минут в настройках.',
+    playBotHint: 'Игра длится 100 секунд.'
     timeUp: 'Время вышло!',
     finalScore: 'Ваш счёт',
     playAgain: 'Играть ещё',
@@ -127,7 +125,7 @@ const strings = {
     botWins: 'Победил бот!',
     draw: 'Ничья!',
     playOnline: 'Играть против игрока',
-    playOnlineHint: '3 минуты против другого игрока онлайн.',
+    playOnlineHint: '100 секунд против другого игрока онлайн.'
     quickMatch: 'Быстрая игра',
     onlineGameLanguage: 'Язык игры',
     createRoom: 'Играть с другом',
