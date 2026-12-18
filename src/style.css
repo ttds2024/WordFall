@@ -979,7 +979,7 @@ dialog .primary {
   user-select: all;
 }
 
-/* Language-specific leaderboard with compact flag tabs and aligned player statistics. */
+/* Switchable PvP / Daily Challenge leaderboard. */
 .leaderboard form {
   gap: 12px;
 }
@@ -987,13 +987,17 @@ dialog .primary {
 .leaderboard-tabs {
   display: flex;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  width: 100%;
 }
 
 .leaderboard-tab {
-  min-width: 76px;
-  padding: 8px 14px;
-  font-size: 24px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: normal;
 }
 
 .leaderboard-tab[aria-pressed='true'] {

@@ -55,10 +55,11 @@ public sealed class ProviderDailyChallengeRepository(ProviderDbContextFactory da
     }
 
     public async Task<IReadOnlyList<DailyChallengeEntry>> GetLeaderboardAsync(
-        string provider, string date, string language, int limit = 50,
+        string provider, string date, string language, int limit = 10,
         CancellationToken cancellationToken = default)
     {
-        if (!Tiles.IsLanguage(language) || !DateOnly.TryParseExact(date, "yyyy-MM-dd", out _))
+        if (!PlayerProviders.IsSupported(provider) || !Tiles.IsLanguage(language) ||
+            !DateOnly.TryParseExact(date, "yyyy-MM-dd", out _))
             return [];
 
         await using var db = databases.Create(provider);
@@ -69,5 +70,27 @@ public sealed class ProviderDailyChallengeRepository(ProviderDbContextFactory da
             .Take(Math.Clamp(limit, 1, 100))
             .Select(x => new DailyChallengeEntry(x.PlayerId, x.DisplayName, x.Score, x.Language, x.ChallengeDate))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<(DailyChallengeEntry Entry, int Rank)?> GetPlayerPositionAsync(
+        string provider, string playerId, string date, string language,
+        CancellationToken cancellationToken = default)
+    {
+        if (!PlayerProviders.IsSupported(provider) || !Tiles.IsLanguage(language) ||
+            !DateOnly.TryParseExact(date, "yyyy-MM-dd", out _))
+            return null;
+
+        await using var db = databases.Create(provider);
+        var entry = await db.DailyChallengeScores.AsNoTracking()
+            .Where(x => x.ChallengeDate == date && x.Language == language && x.PlayerId == playerId)
+            .Select(x => new DailyChallengeEntry(x.PlayerId, x.DisplayName, x.Score, x.Language, x.ChallengeDate))
+            .SingleOrDefaultAsync(cancellationToken);
+        if (entry is null) return null;
+
+        // Equal scores share a rank; names only determine their visual ordering in the list.
+        var playersAhead = await db.DailyChallengeScores.CountAsync(
+            x => x.ChallengeDate == date && x.Language == language && x.Score > entry.Score,
+            cancellationToken);
+        return (entry, playersAhead + 1);
     }
 }

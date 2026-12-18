@@ -29,7 +29,7 @@ export async function fetchLeaderboard(
   const url = new URL(ws);
   url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
   url.pathname = url.pathname.replace(/\/ws\/?$/, '/leaderboard');
-  url.search = new URLSearchParams({ limit: '50', language }).toString();
+  url.search = new URLSearchParams({ limit: '10', language }).toString();
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });

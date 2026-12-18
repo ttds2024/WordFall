@@ -467,14 +467,26 @@ app.MapGet("/daily-challenge/v2/leaderboard", async (
     var authorization = context.Request.Headers.Authorization.ToString();
     if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
         !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
-        !tokens.TryReadIdentity(principal, out var provider, out _))
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
         return (IResult)Results.Unauthorized();
 
     var date = request.Query["date"].ToString();
     var language = request.Query["language"].ToString();
-    var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 50;
+    var limit = int.TryParse(request.Query["limit"], out var requested) ? requested : 10;
     var entries = await daily.GetLeaderboardAsync(provider, date, language, limit, cancellationToken);
-    return (IResult)Results.Ok(entries);
+    var position = await daily.GetPlayerPositionAsync(provider, playerId, date, language, cancellationToken);
+    var player = position is { } own
+        ? new
+        {
+            own.Entry.PlayerId,
+            own.Entry.Name,
+            own.Entry.Score,
+            own.Entry.Language,
+            own.Entry.Date,
+            own.Rank
+        }
+        : null;
+    return (IResult)Results.Ok(new { Entries = entries, Player = player });
 });
 
 app.MapPost("/daily-challenge/v2/score", async (

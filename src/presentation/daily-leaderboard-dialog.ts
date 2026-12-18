@@ -36,7 +36,8 @@ export function setupDailyLeaderboard(
     dialog.showModal();
     try {
       const challenge = await fetchDailyChallenge(language());
-      const entries = await fetchDailyLeaderboard(challenge.date, language(), accessToken());
+      const result = await fetchDailyLeaderboard(challenge.date, language(), accessToken());
+      const entries = result.entries;
       list.replaceChildren();
       if (entries.length === 0) {
         status.textContent = t(language(), 'dailyLeaderboardEmpty');
