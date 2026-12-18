@@ -350,6 +350,41 @@ app.MapPost("/economy/v3/shop/purchase", async (
     });
 });
 
+app.MapPost("/economy/v3/shop/sell", async (
+    HttpContext context, VkShopSellRequest request, PlayerTokenService tokens,
+    IConfiguration configuration, GemWalletRepository gems, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+    if (provider != PlayerProviders.Vk) return (IResult)Results.NotFound();
+
+    var refundGems = request.ItemKey switch
+    {
+        "joker" => configuration.GetValue<long?>("Economy:VkShop:JokerPriceGems"),
+        "shield" => configuration.GetValue<long?>("Economy:VkShop:ShieldPriceGems"),
+        _ => null
+    };
+    if (refundGems is not (> 0 and <= 1_000_000) ||
+        string.IsNullOrWhiteSpace(request.IdempotencyKey) || request.IdempotencyKey.Length > 110)
+        return (IResult)Results.BadRequest(new { error = "Invalid or unavailable shop item." });
+
+    var sold = await gems.SellAsync(provider, playerId, request.ItemKey!, 1,
+        refundGems.Value, request.IdempotencyKey, cancellationToken);
+    if (!sold)
+        return (IResult)Results.Conflict(new { error = "Insufficient inventory or conflicting sell request." });
+
+    var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
+    return (IResult)Results.Ok(new
+    {
+        success = true, itemKey = request.ItemKey, quantity = 1,
+        balance = wallet.Balance
+    });
+});
+
 app.MapGet("/economy/v2/wallet", async (
     HttpContext context, PlayerTokenService tokens, ProviderEconomyRepository economy,
     CancellationToken cancellationToken) =>
@@ -441,6 +476,7 @@ public sealed record YandexAuthRequest(string? AccessToken);
 public sealed record RefreshAuthRequest(string? Provider, string? RefreshToken);
 public sealed record SpendItemRequest(string? ItemKey, int Quantity, string? IdempotencyKey);
 public sealed record VkShopPurchaseRequest(string? ItemKey, string? IdempotencyKey);
+public sealed record VkShopSellRequest(string? ItemKey, string? IdempotencyKey);
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>
 public partial class Program;

@@ -119,6 +119,88 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
         return false;
     }
 
+    /// <summary>
+    /// Sells one owned VK Shop item back for its server-configured Gems price.
+    /// The inventory debit, wallet credit and both ledger records commit atomically.
+    /// </summary>
+    public async Task<bool> SellAsync(
+        string provider, string playerId, string itemKey, int quantity, long refundGems,
+        string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        if (provider != PlayerProviders.Vk || string.IsNullOrWhiteSpace(playerId) || playerId.Length > 32 ||
+            string.IsNullOrWhiteSpace(itemKey) || itemKey.Length > 64 || quantity != 1 ||
+            refundGems is <= 0 or > 1_000_000 || string.IsNullOrWhiteSpace(idempotencyKey) ||
+            idempotencyKey.Length > 110) return false;
+
+        await using var db = databases.Create(PlayerProviders.Vk);
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.ReadCommitted, cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({playerId}, 0))", cancellationToken);
+
+        var previousInventory = await db.InventoryTransactions.SingleOrDefaultAsync(
+            x => x.PlayerId == playerId && x.IdempotencyKey == idempotencyKey, cancellationToken);
+        var previousLedger = await db.GemLedger.SingleOrDefaultAsync(
+            x => x.PlayerId == playerId && x.IdempotencyKey == idempotencyKey, cancellationToken);
+        if (previousInventory is not null || previousLedger is not null)
+        {
+            var same = previousInventory is not null && previousLedger is not null &&
+                previousInventory.ItemKey == itemKey && previousInventory.QuantityDelta == -quantity &&
+                previousInventory.Reason == "shop_sell" &&
+                HasExpectedPriceMetadata(previousInventory.Metadata, refundGems) &&
+                previousLedger.Bucket == "unified" && previousLedger.Delta == refundGems &&
+                previousLedger.Reason == "shop_sell" && previousLedger.Source == "shop" &&
+                previousLedger.ExternalReference == itemKey;
+            await transaction.RollbackAsync(cancellationToken);
+            return same;
+        }
+
+        if (!await db.Players.AnyAsync(x => x.PlayerId == playerId, cancellationToken))
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+
+        var item = await db.PlayerInventory.SingleOrDefaultAsync(
+            x => x.PlayerId == playerId && x.ItemKey == itemKey, cancellationToken);
+        if (item is null || item.Quantity < quantity)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var wallet = await db.GemWallets.SingleOrDefaultAsync(x => x.PlayerId == playerId, cancellationToken);
+        if (wallet is null)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+
+        item.Quantity -= quantity;
+        item.UpdatedAtUtc = now;
+        if (item.Quantity == 0) db.PlayerInventory.Remove(item);
+
+        wallet.Balance = checked(wallet.Balance + refundGems);
+        wallet.UpdatedAtUtc = now;
+        db.GemLedger.Add(new GemLedgerEntity
+        {
+            PlayerId = playerId, Bucket = "unified", Delta = refundGems, Reason = "shop_sell",
+            Source = "shop", ExternalReference = itemKey, IdempotencyKey = idempotencyKey,
+            CreatedAtUtc = now
+        });
+        db.InventoryTransactions.Add(new InventoryTransactionEntity
+        {
+            PlayerId = playerId, ItemKey = itemKey, QuantityDelta = -quantity, Reason = "shop_sell",
+            IdempotencyKey = idempotencyKey, Metadata = JsonSerializer.Serialize(new { priceGems = refundGems }),
+            CreatedAtUtc = now
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     private async Task<bool> PurchaseOnceAsync(
         string playerId, string itemKey, int quantity, long priceGems,
         string idempotencyKey, CancellationToken cancellationToken)

@@ -5,6 +5,16 @@ import { clearPendingShopPurchaseKey, endShopPurchase, getPendingShopPurchaseKey
 type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; ownedQuantity: number; priceGems: number; canAfford: boolean };
 type ShopResponse = { currency: 'GEM'; balance: number; items: ShopItem[] };
 type PurchaseResponse = { success: boolean; itemKey: string; quantity: number; balance: number };
+type SellResponse = PurchaseResponse;
+
+function pendingSellKey(itemKey: 'joker' | 'shield'): string {
+  const key = `wordfall.shop.pending-sell.v1.${itemKey}`;
+  const existing = sessionStorage.getItem(key);
+  if (existing) return existing;
+  const created = crypto.randomUUID();
+  sessionStorage.setItem(key, created);
+  return created;
+}
 type GemProduct = { itemKey: string; gems: number; votes: number };
 
 function apiUrl(path: string): string {
@@ -164,17 +174,28 @@ export function setupShop(options: ShopOptions): void {
       const price = document.createElement('b');
       price.className = 'shop-product-price';
       price.textContent = `◆ ${item.priceGems} ${text('Gem', 'Gem')}`;
-      const buy = document.createElement('button');
-      buy.type = 'button';
-      buy.className = 'primary shop-buy';
-      buy.textContent = text('Buy · 1', 'Купить · 1');
-      buy.disabled = busy || !item.canAfford;
-      buy.addEventListener('click', () => void purchase(item.itemKey));
       const meta = document.createElement('div');
       meta.className = 'shop-product-meta';
       meta.append(price);
+      const controls = document.createElement('div');
+      controls.className = 'shop-quantity-controls';
+      const decrease = document.createElement('button');
+      decrease.type = 'button';
+      decrease.className = 'shop-adjust shop-decrease';
+      decrease.textContent = '−';
+      decrease.setAttribute('aria-label', text('Sell one', 'Продать один'));
+      decrease.disabled = busy || item.ownedQuantity <= 0;
+      decrease.addEventListener('click', () => void sell(item.itemKey));
+      const increase = document.createElement('button');
+      increase.type = 'button';
+      increase.className = 'shop-adjust shop-increase';
+      increase.textContent = '+';
+      increase.setAttribute('aria-label', text('Buy one', 'Купить один'));
+      increase.disabled = busy || !item.canAfford;
+      increase.addEventListener('click', () => void purchase(item.itemKey));
+      controls.append(decrease, increase);
       details.append(title, description);
-      card.append(icon, details, meta, buy);
+      card.append(icon, details, meta, controls);
       products.append(card);
     }
     if (data.items.length === 0) {
@@ -190,6 +211,48 @@ export function setupShop(options: ShopOptions): void {
     render(data);
     await loadGemProducts(token);
     setStatus('');
+  }
+
+  async function sell(itemKey: 'joker' | 'shield'): Promise<void> {
+    if (busy) return;
+    busy = true;
+    setStatus(text('Returning item…', 'Возвращаем предмет…'));
+    products.querySelectorAll<HTMLButtonElement>('button').forEach((button) => { button.disabled = true; });
+    try {
+      await options.ready();
+      const token = options.token();
+      if (!token) throw new Error('SESSION');
+      const storageKey = `wordfall.shop.pending-sell.v1.${itemKey}`;
+      const idempotencyKey = pendingSellKey(itemKey);
+      const result = await request<SellResponse>('/economy/v3/shop/sell', token, {
+        method: 'POST',
+        body: JSON.stringify({ itemKey, idempotencyKey }),
+      });
+      sessionStorage.removeItem(storageKey);
+      balance.textContent = result.balance.toLocaleString();
+      await load();
+      setStatus(text('Item returned. 1 Gem credited.', 'Предмет возвращён. Начислен 1 Gem.'), 'success');
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : '';
+      setStatus(
+        reason === 'INSUFFICIENT'
+          ? text('You do not have this item to return.', 'Нет предмета для возврата.')
+          : reason === 'SESSION'
+            ? text('Please reopen the game and sign in again.', 'Перезапустите игру и войдите снова.')
+            : text('Could not return the item. Please try again.', 'Не удалось вернуть предмет. Попробуйте ещё раз.'),
+        'error',
+      );
+      try { await load(); } catch { /* Keep the actionable error visible. */ }
+    } finally {
+      busy = false;
+      products.querySelectorAll<HTMLButtonElement>('.shop-increase').forEach((button) => {
+        button.disabled = Number(balance.textContent?.replace(/\D/g, '') ?? 0) < 1;
+      });
+      products.querySelectorAll<HTMLButtonElement>('.shop-decrease').forEach((button, index) => {
+        const item = products.children[index] as HTMLElement | undefined;
+        button.disabled = Number(item?.querySelector('.shop-owned-count')?.textContent ?? 0) <= 0;
+      });
+    }
   }
 
   async function purchase(itemKey: 'joker' | 'shield'): Promise<void> {
@@ -238,11 +301,12 @@ export function setupShop(options: ShopOptions): void {
     } finally {
       busy = false;
       endShopPurchase(itemKey);
-      products.querySelectorAll<HTMLButtonElement>('.shop-buy').forEach((button, index) => {
-        const item = (products.children[index] as HTMLElement | undefined);
-        const price = item?.querySelector('.shop-product-price')?.textContent ?? '';
-        const amount = Number(price.match(/\d+/)?.[0] ?? 0);
-        button.disabled = Number(balance.textContent?.replace(/\D/g, '') ?? 0) < amount;
+      products.querySelectorAll<HTMLButtonElement>('.shop-increase').forEach((button) => {
+        button.disabled = Number(balance.textContent?.replace(/[^0-9]/g, '') ?? 0) < 1;
+      });
+      products.querySelectorAll<HTMLButtonElement>('.shop-decrease').forEach((button, index) => {
+        const item = products.children[index] as HTMLElement | undefined;
+        button.disabled = Number(item?.querySelector('.shop-owned-count')?.textContent ?? 0) <= 0;
       });
     }
   }
