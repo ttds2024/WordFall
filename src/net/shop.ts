@@ -6,7 +6,7 @@ type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; ownedQuantity: 
 type ShopResponse = { currency: 'GEM'; balance: number; items: ShopItem[] };
 type PurchaseResponse = { success: boolean; itemKey: string; quantity: number; balance: number };
 type SellResponse = PurchaseResponse;
-type DailyRewardStatus = { eligible: boolean; balance: number; rewardGems: number };
+type DailyRewardStatus = { eligible: boolean; claimedToday: number; remainingToday: number; dailyLimit: number; balance: number; rewardGems: number };
 type DailyRewardClaimResponse = { success: boolean; balance: number; rewardGems: number };
 
 function pendingSellKey(itemKey: 'joker' | 'shield'): string {
@@ -138,10 +138,11 @@ export function setupShop(options: ShopOptions): void {
     rewardedAdButton.disabled = busy || !data.eligible;
     rewardedAdButton.textContent = data.eligible
       ? text(`Watch ad · +${data.rewardGems} Gems`, `Посмотреть рекламу · +${data.rewardGems} Gems`)
-      : text('Daily reward claimed', 'Награда за сегодня получена');
-    rewardedAdStatus.textContent = data.eligible
-      ? text('Available once per day after watching the full video.', 'Доступно один раз в день после полного просмотра видео.')
-      : text('Come back tomorrow for another reward.', 'Возвращайтесь завтра за новой наградой.');
+      : text('Daily limit reached', 'Дневной лимит исчерпан');
+    rewardedAdStatus.textContent = text(
+      `${data.remainingToday} of ${data.dailyLimit} ad views remaining today.`,
+      `Осталось просмотров сегодня: ${data.remainingToday} из ${data.dailyLimit}.`,
+    );
   }
 
   async function watchRewardedAd(): Promise<void> {
@@ -149,7 +150,7 @@ export function setupShop(options: ShopOptions): void {
     busy = true;
     rewardedAdButton.disabled = true;
     rewardedAdButton.textContent = text('Loading ad…', 'Загружаем рекламу…');
-    setStatus(text('Watch the video to receive 25 Gems.', 'Досмотрите видео, чтобы получить 25 Gems.'));
+    setStatus(text('Watch the video to receive 10 Gems.', 'Досмотрите видео, чтобы получить 10 Gems.'));
     try {
       await options.ready();
       const token = options.token();
@@ -168,12 +169,12 @@ export function setupShop(options: ShopOptions): void {
         body: JSON.stringify({ adEventId }),
       });
       balance.textContent = claim.balance.toLocaleString();
-      setStatus(text('25 Gems added to your balance!', '25 Gems начислены на ваш баланс!'), 'success');
+      setStatus(text('10 Gems added to your balance!', '10 Gems начислены на ваш баланс!'), 'success');
     } catch (error) {
       const reason = error instanceof Error ? error.message : '';
       setStatus(
         reason === 'INSUFFICIENT'
-          ? text('The daily reward has already been claimed.', 'Ежедневная награда уже получена.')
+          ? text('The daily ad-view limit has been reached.', 'Достигнут дневной лимит просмотров рекламы.')
           : reason === 'SESSION'
             ? text('Please reopen the game and sign in again.', 'Перезапустите игру и войдите снова.')
             : text('The ad is unavailable or could not be completed. Please try again later.', 'Реклама недоступна или просмотр не завершён. Попробуйте позже.'),
