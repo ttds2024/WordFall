@@ -4,7 +4,7 @@ import { clearPendingShopPurchaseKey, endShopPurchase, getPendingShopPurchaseKey
 
 type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; ownedQuantity: number; priceGems: number; canAfford: boolean };
 type ShopResponse = { currency: 'GEM'; balance: number; items: ShopItem[] };
-type PurchaseResponse = { success: boolean; itemKey: string; quantity: number; balance: number };
+type PurchaseResponse = { success: boolean; itemKey: string; quantity: number; balance: number };\ntype SellResponse = PurchaseResponse;\n\nfunction pendingSellKey(itemKey: 'joker' | 'shield'): string {\n  const key = `wordfall.shop.pending-sell.v1.${itemKey}`;\n  const existing = sessionStorage.getItem(key);\n  if (existing) return existing;\n  const created = crypto.randomUUID();\n  sessionStorage.setItem(key, created);\n  return created;\n}
 type GemProduct = { itemKey: string; gems: number; votes: number };
 
 function apiUrl(path: string): string {
@@ -190,6 +190,48 @@ export function setupShop(options: ShopOptions): void {
     render(data);
     await loadGemProducts(token);
     setStatus('');
+  }
+
+  async function sell(itemKey: 'joker' | 'shield'): Promise<void> {
+    if (busy) return;
+    busy = true;
+    setStatus(text('Returning item…', 'Возвращаем предмет…'));
+    products.querySelectorAll<HTMLButtonElement>('button').forEach((button) => { button.disabled = true; });
+    try {
+      await options.ready();
+      const token = options.token();
+      if (!token) throw new Error('SESSION');
+      const storageKey = `wordfall.shop.pending-sell.v1.${itemKey}`;
+      const idempotencyKey = pendingSellKey(itemKey);
+      const result = await request<SellResponse>('/economy/v3/shop/sell', token, {
+        method: 'POST',
+        body: JSON.stringify({ itemKey, idempotencyKey }),
+      });
+      sessionStorage.removeItem(storageKey);
+      balance.textContent = result.balance.toLocaleString();
+      await load();
+      setStatus(text('Item returned. 1 Gem credited.', 'Предмет возвращён. Начислен 1 Gem.'), 'success');
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : '';
+      setStatus(
+        reason === 'INSUFFICIENT'
+          ? text('You do not have this item to return.', 'Нет предмета для возврата.')
+          : reason === 'SESSION'
+            ? text('Please reopen the game and sign in again.', 'Перезапустите игру и войдите снова.')
+            : text('Could not return the item. Please try again.', 'Не удалось вернуть предмет. Попробуйте ещё раз.'),
+        'error',
+      );
+      try { await load(); } catch { /* Keep the actionable error visible. */ }
+    } finally {
+      busy = false;
+      products.querySelectorAll<HTMLButtonElement>('.shop-increase').forEach((button) => {
+        button.disabled = Number(balance.textContent?.replace(/\D/g, '') ?? 0) < 1;
+      });
+      products.querySelectorAll<HTMLButtonElement>('.shop-decrease').forEach((button, index) => {
+        const item = products.children[index] as HTMLElement | undefined;
+        button.disabled = Number(item?.querySelector('.shop-owned-count')?.textContent ?? 0) <= 0;
+      });
+    }
   }
 
   async function purchase(itemKey: 'joker' | 'shield'): Promise<void> {
