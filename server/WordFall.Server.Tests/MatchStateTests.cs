@@ -5,6 +5,9 @@ namespace WordFall.Server.Tests;
 public class MatchStateTests
 {
     private const uint Seed = 123456789;
+
+    [Fact]
+    public void PvPRoundDurationIs100Seconds() => Assert.Equal(100_000, MatchState.RoundMs);
     /// <summary>Late enough in the round that the first 40 tiles have all fallen.</summary>
     private const double Late = 60_000;
 
