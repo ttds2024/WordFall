@@ -23,6 +23,78 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
         return wallet is null ? new GemWallet(0) : new GemWallet(wallet.Balance);
     }
 
+    public async Task<bool> IsDailyRewardedAdAvailableAsync(
+        string provider, string playerId, CancellationToken cancellationToken = default)
+    {
+        if (provider != PlayerProviders.Vk || string.IsNullOrWhiteSpace(playerId)) return false;
+
+        await using var db = databases.Create(provider);
+        var dayStart = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
+        return !await db.GemLedger.AnyAsync(
+            x => x.PlayerId == playerId && x.Reason == "rewarded_ad" &&
+                x.Source == "ad" && x.CreatedAtUtc >= dayStart,
+            cancellationToken);
+    }
+
+    /// <summary>Credits the once-per-UTC-day VK rewarded-video bonus.</summary>
+    public async Task<bool> GrantDailyRewardedAdAsync(
+        string provider, string playerId, string adEventId, CancellationToken cancellationToken = default)
+    {
+        if (provider != PlayerProviders.Vk || string.IsNullOrWhiteSpace(playerId) || playerId.Length > 32 ||
+            !Guid.TryParse(adEventId, out _) || adEventId.Length > 64) return false;
+
+        const long rewardGems = 25;
+        var idempotencyKey = $"rewarded-ad:{adEventId}";
+        await using var db = databases.Create(provider);
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.ReadCommitted, cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({playerId}, 0))", cancellationToken);
+
+        var previous = await db.GemLedger.SingleOrDefaultAsync(
+            x => x.PlayerId == playerId && x.IdempotencyKey == idempotencyKey, cancellationToken);
+        if (previous is not null)
+        {
+            var same = previous.Bucket == "unified" && previous.Delta == rewardGems &&
+                previous.Reason == "rewarded_ad" && previous.Source == "ad" &&
+                previous.ExternalReference == adEventId;
+            await transaction.RollbackAsync(cancellationToken);
+            return same;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+        var alreadyClaimed = await db.GemLedger.AnyAsync(
+            x => x.PlayerId == playerId && x.Reason == "rewarded_ad" &&
+                x.Source == "ad" && x.CreatedAtUtc >= dayStart,
+            cancellationToken);
+        if (alreadyClaimed || !await db.Players.AnyAsync(x => x.PlayerId == playerId, cancellationToken))
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+
+        var wallet = await db.GemWallets.SingleOrDefaultAsync(x => x.PlayerId == playerId, cancellationToken);
+        if (wallet is null)
+        {
+            wallet = new GemWalletEntity { PlayerId = playerId, UpdatedAtUtc = now };
+            db.GemWallets.Add(wallet);
+        }
+
+        wallet.Balance = checked(wallet.Balance + rewardGems);
+        wallet.UpdatedAtUtc = now;
+        db.GemLedger.Add(new GemLedgerEntity
+        {
+            PlayerId = playerId, Bucket = "unified", Delta = rewardGems, Reason = "rewarded_ad",
+            Source = "ad", ExternalReference = adEventId, IdempotencyKey = idempotencyKey,
+            CreatedAtUtc = now
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     public Task<bool> CreditVerifiedPaymentAsync(
         string provider, string playerId, long gems, string paymentReference, string idempotencyKey,
         CancellationToken cancellationToken = default) =>
