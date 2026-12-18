@@ -1057,6 +1057,106 @@ export function setupGameHudLayout(): void {
     }
 
 
+    /* Use the same bottom dock geometry in Bot, PvP and Daily Challenge. */
+    :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock {
+      align-items: center;
+      gap: 4px;
+      padding: 2px 5px 2px;
+    }
+    :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot {
+      display: flex;
+      height: 44px;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      gap: 0;
+    }
+    :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .joker-button,
+    :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .shield-counter,
+    :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .sound-button,
+    :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .menu-button {
+      position: relative;
+      inset: auto;
+      display: flex;
+      flex: 0 0 44px;
+      box-sizing: border-box;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+      transform: none;
+    }
+    :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .joker-star,
+    :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .shield-icon,
+    :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .sound-button svg,
+    :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .menu-button svg {
+      position: static;
+      inset: auto;
+      display: block;
+      width: 26px;
+      height: 26px;
+      max-width: 26px;
+      max-height: 26px;
+      transform: none;
+      object-fit: contain;
+    }
+    /* PvP displays the player's actual Shop stock beside Joker and Shield. */
+    #app[data-mode='pvp'] .powerup-dock .powerup-slot .joker-count,
+    #app[data-mode='pvp'] .powerup-dock .powerup-slot .shield-counter b {
+      position: absolute;
+      top: auto;
+      right: -3px;
+      bottom: -3px;
+      left: auto;
+      min-width: 17px;
+      width: auto;
+      height: 17px;
+      padding: 0 3px;
+      font-size: 10px;
+      line-height: 17px;
+      transform: none;
+    }
+    /* Bot inventory is unlimited, so no numeric stock badges are shown. */
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-count,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-counter b {
+      display: none !important;
+    }
+    @media (max-width: 599px) {
+      :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock {
+        gap: 3px;
+        padding: 2px 4px calc(2px + env(safe-area-inset-bottom));
+      }
+      :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot {
+        height: 40px;
+        min-height: 40px;
+      }
+      :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .joker-button,
+      :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .shield-counter,
+      :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .sound-button,
+      :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .menu-button {
+        flex-basis: 40px;
+        width: 40px;
+        min-width: 40px;
+        height: 40px;
+        min-height: 40px;
+      }
+      :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .joker-star,
+      :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .shield-icon,
+      :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .sound-button svg,
+      :is(#app[data-mode='bot'], #app[data-mode='pvp'], #app[data-mode='daily']) .powerup-dock .powerup-slot .menu-button svg {
+        width: 24px;
+        height: 24px;
+        max-width: 24px;
+        max-height: 24px;
+      }
+    }
+
+
 
   `;
   document.head.append(style);
