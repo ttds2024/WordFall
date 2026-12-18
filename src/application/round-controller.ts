@@ -3,6 +3,8 @@ import { ROUND_MS, RoundTimer, type RoundKind } from '../core/round';
 export interface RoundStart {
   seed: number;
   delay: number;
+  /** Server-authoritative duration for synchronized online matches. */
+  durationMs?: number;
 }
 
 export type RoundState =
