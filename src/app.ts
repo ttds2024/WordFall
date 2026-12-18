@@ -446,9 +446,18 @@ export function startApp(
       if (avatar) ui.vsAvatarImage.src = avatar;
       else ui.vsAvatarImage.removeAttribute('src');
       ui.vsAvatarInitial.hidden = Boolean(avatar);
-      ui.vsAvatarInitial.textContent = (vkPlayerName() ?? auth.name() ?? t(settings.lang, 'you'))
-        .charAt(0)
-        .toUpperCase();
+      const playerName = vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player');
+      ui.vsYouLabel.textContent = kind === 'bot' || kind === 'daily'
+        ? playerName
+        : t(settings.lang, 'you');
+      ui.vsAvatarInitial.textContent = playerName.charAt(0).toUpperCase();
+      if (kind === 'bot' || kind === 'daily') {
+        void auth.ready().then(() => {
+          if (roundController.round?.kind === kind) {
+            ui.vsYouLabel.textContent = vkPlayerName() ?? auth.name() ?? t(settings.lang, 'player');
+          }
+        });
+      }
       sentPicks = '';
       opponentPickSeqs = [];
     },

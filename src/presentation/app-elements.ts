@@ -10,6 +10,7 @@ export function getAppElements() {
     vsAvatar: element('#vs-avatar'),
     vsAvatarImage: element<HTMLImageElement>('#vs-avatar-image'),
     vsAvatarInitial: element<HTMLElement>('#vs-avatar-initial'),
+    vsYouLabel: element<HTMLElement>('#vs-you-label'),
     vsYouScore: element('#vs-you-score'),
     vsBotScore: element('#vs-bot-score'),
     vsBotLabel: element('#vs-bot-label'),
