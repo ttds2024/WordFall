@@ -617,7 +617,6 @@ export function startApp(
       return;
     }
     tracker.add(HAND_JOKER);
-    sounds.play('clicked');
     render();
   }
 
@@ -828,6 +827,17 @@ export function startApp(
     },
   });
 
+  // One delegated handler covers every UI button. Capture runs before a button's
+  // action, so the sound toggle itself still clicks when switching sound off.
+  document.addEventListener('click', (event) => {
+    if (!settings.sound) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest('button');
+    if (!button || button.disabled) return;
+    sounds.play('clicked');
+  }, true);
+
   ui.menuSettings.addEventListener('click', settingsDialog.open);
   ui.settingsClose.addEventListener('click', () => ui.dialog.close('cancel'));
   // Retry playback after a gesture only while an eligible game round is active.
@@ -839,7 +849,6 @@ export function startApp(
     syncBackgroundMusic();
     saveSettings(settings, storage);
     updateSoundButton();
-    sounds.play('clicked');
   });
   ui.menuButton.addEventListener('click', dropRound);
   ui.jokerButton.addEventListener('click', useJoker);
@@ -870,7 +879,6 @@ export function startApp(
         `${settings.lang === 'ru' ? 'Слово противника' : 'Opponent word'}: ${word}`,
         'good',
       );
-      sounds.play('clicked');
       bumpScore(ui.scannerButton);
     }
   });
