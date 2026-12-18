@@ -467,7 +467,7 @@ app.MapGet("/daily-challenge/v2/leaderboard", async (
     var authorization = context.Request.Headers.Authorization.ToString();
     if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
         !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
-        !tokens.TryReadIdentity(principal, out var provider, out _))
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
         return (IResult)Results.Unauthorized();
 
     var date = request.Query["date"].ToString();
