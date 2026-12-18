@@ -350,6 +350,7 @@ export function startApp(
     addToWord: (tile) => tracker.add(tile),
     removeFromWord: (tiles) => tracker.remove(tiles),
     protectFromExplosion: (tiles) => {
+      if (roundController.round?.kind === 'daily') return [];
       const selected = tiles.filter((tile) => tracker.includes(tile));
       const unlimitedShields = roundController.round?.kind === 'bot';
       if (selected.length === 0 || (!unlimitedShields && shields <= 0)) return [];
@@ -485,7 +486,7 @@ export function startApp(
 
   function startRound(kind: RoundKind, start?: RoundStart): void {
     bombDefusers = 5;
-    shields = 5;
+    shields = kind === 'daily' ? 0 : 5;
     if (kind !== 'pvp') {
       pvpOwnedInventory = undefined;
       pvpInventoryRevision++;
@@ -553,6 +554,7 @@ export function startApp(
 
   /** A tapped star leaves the field and joins the player's stock; with a full stock it stays. */
   function collectJoker(tile: Tile): void {
+    if (roundController.round?.kind === 'daily') return;
     const unlimitedJokers = roundController.round?.kind === 'bot';
     if (!unlimitedJokers && jokers >= MAX_JOKERS) {
       showToast(t(settings.lang, 'jokersFull'), 'bad');
@@ -584,7 +586,7 @@ export function startApp(
 
   /** The joker button (or *): puts a star from the stock into the word, at most one per word. */
   function useJoker(): void {
-    if (!roundController.round || !ui.menu.hidden) return;
+    if (!roundController.round || roundController.round.kind === 'daily' || !ui.menu.hidden) return;
     if (tracker.includes(HAND_JOKER)) {
       showToast(t(settings.lang, 'oneJoker'), 'bad');
       return;
@@ -758,10 +760,13 @@ export function startApp(
       );
     }
     const botMode = activeRound?.kind === 'bot';
+    const dailyMode = activeRound?.kind === 'daily';
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang, botMode);
     hud.renderScanner(botMode || activeRound?.kind === 'pvp', settings.lang);
     hud.renderBombDefusers(bombDefusers);
     hud.renderShields(shields, settings.lang, botMode);
+    ui.jokerButton.hidden = Boolean(dailyMode);
+    ui.shieldCounter.hidden = Boolean(dailyMode);
     sendPicks();
   }
 

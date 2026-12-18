@@ -55,6 +55,14 @@ describe('RoundLifecycleController', () => {
     ]);
   });
 
+  it('starts Daily Challenge without jokers', () => {
+    const { controller, rounds, events } = setup();
+    controller.start('daily', { seed: 99, delay: 0 });
+    expect(rounds.round?.kind).toBe('daily');
+    expect(events).toContain('jokers:0');
+    expect(events).not.toContain('jokers:5');
+  });
+
   it('uses the server-selected language for an online round', () => {
     const { controller, rounds, events } = setup();
     controller.start('pvp', { seed: 7, delay: 0, language: 'ru', durationMs: 100 * 1000 });
