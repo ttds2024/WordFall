@@ -47,6 +47,15 @@ async function request<T>(path: string, token: string, init?: RequestInit): Prom
 }
 
 /** Spend one owned PvP item through the authenticated, idempotent inventory endpoint. */
+/** Read the authenticated player's persistent Joker and Shield inventory. */
+export async function fetchShopInventory(token: string): Promise<{ joker: number; shield: number }> {
+  const data = await request<ShopResponse>('/economy/v3/shop', token);
+  return {
+    joker: data.items.find((item) => item.itemKey === 'joker')?.ownedQuantity ?? 0,
+    shield: data.items.find((item) => item.itemKey === 'shield')?.ownedQuantity ?? 0,
+  };
+}
+
 export async function spendShopInventoryItem(
   token: string,
   itemKey: 'joker' | 'shield',
