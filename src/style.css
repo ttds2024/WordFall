@@ -2061,3 +2061,28 @@ button:active:not(:disabled) {
 .shop-adjust.shop-increase{border-color:var(--green);background:var(--green);color:#14232a}
 .shop-adjust:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:480px){.shop-quantity-controls{gap:4px}.shop-adjust{width:30px;height:30px;font-size:21px}}
+
+
+/* Center dialog titles independently of their close controls. */
+.settings-dialog h2 {
+  width: 100%;
+  padding-right: 0;
+  text-align: center;
+}
+
+.shop-header {
+  position: relative;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+}
+
+.shop-header h2 {
+  text-align: center;
+}
+
+.shop-header .shop-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
