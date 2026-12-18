@@ -266,7 +266,12 @@ export function startApp(
       onlineRivalAvatar = message.opponentAvatar;
       if (ui.online.open) ui.online.close('started');
       resultDialog.close();
-      startRound('pvp', { seed: message.seed, delay: 0, language: message.lang });
+      startRound('pvp', {
+        seed: message.seed,
+        delay: 0,
+        language: message.lang,
+        durationMs: message.durationMs,
+      });
       jokers = message.stars;
       void refreshPvpOwnedInventory();
       render();
