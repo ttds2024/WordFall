@@ -243,7 +243,7 @@ export function setupShop(options: ShopOptions): void {
         : text('Protects your selected letters from a bomb blast.', 'Защищает выбранные буквы от взрыва тыквы.');
       const price = document.createElement('b');
       price.className = 'shop-product-price';
-      price.textContent = `◆ ${item.priceGems} ${text('Gem', 'Gem')}`;
+      price.textContent = `${text('Cost', 'Стоимость')}: ◆ ${item.priceGems} ${text('Gem', 'Gem')}`;
       const meta = document.createElement('div');
       meta.className = 'shop-product-meta';
       meta.append(price);
