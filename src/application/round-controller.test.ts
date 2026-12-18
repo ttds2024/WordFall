@@ -63,10 +63,11 @@ describe('RoundController state machine', () => {
     expect(onStart).toHaveBeenCalledOnce();
   });
 
-  it('keeps PvP active after local time expires until the server verdict arrives', () => {
+  it('uses the server-provided PvP duration instead of the local default', () => {
     const controller = new RoundController();
-    controller.start('pvp', undefined, vi.fn());
-    expect(controller.advance(ROUND_MS)).toBe(true);
+    controller.start('pvp', { seed: 42, delay: 0, durationMs: 180_000 }, vi.fn());
+    expect(controller.round?.durationMs).toBe(180_000);
+    expect(controller.advance(180_000)).toBe(true);
     expect(controller.snapshot.phase).toBe('running');
     expect(controller.finish('You win')).toEqual({
       phase: 'finished',
