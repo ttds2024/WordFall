@@ -144,6 +144,15 @@ export class Game {
     for (const tile of tiles) this.world.remove(tile);
   }
 
+  /** Pops a manually defused bomb with a short squash-and-fade animation. */
+  popTile(tile: Tile): void {
+    const { x, y } = tile.body.position;
+    const radius = tile.body.circleRadius ?? this.radius;
+    this.blasts.push({ x, y, radius, start: performance.now(), pop: true });
+    this.world.remove(tile);
+    this.draw();
+  }
+
   /**
    * Gives the tiles with these numbers their next letters, as a magic hat does. Online the other
    * player's hats do this too; a tile still to fall here enters with its changed letter.
