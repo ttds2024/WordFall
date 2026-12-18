@@ -789,6 +789,87 @@ export function setupGameHudLayout(): void {
         line-height: 18px;
       }
     }
+    /* Bot mode: all four bottom actions share one baseline and one square hit area. */
+    #app[data-mode='bot'] .powerup-dock {
+      align-items: center;
+    }
+    #app[data-mode='bot'] .powerup-dock .powerup-slot {
+      height: 52px;
+      min-height: 52px;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-button,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-counter,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button {
+      position: relative;
+      inset: auto;
+      display: flex;
+      flex: 0 0 44px;
+      box-sizing: border-box;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+      transform: none;
+    }
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-star,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-icon,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button svg,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button svg {
+      position: static;
+      inset: auto;
+      display: block;
+      width: 26px;
+      height: 26px;
+      transform: none;
+      object-fit: contain;
+    }
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-count,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-counter b {
+      position: absolute;
+      top: auto;
+      right: -3px;
+      bottom: -3px;
+      left: auto;
+      min-width: 17px;
+      width: auto;
+      height: 17px;
+      padding: 0 3px;
+      font-size: 10px;
+      line-height: 17px;
+      transform: none;
+    }
+    @media (max-width: 599px) {
+      #app[data-mode='bot'] .powerup-dock .powerup-slot {
+        height: 48px;
+        min-height: 48px;
+      }
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-button,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-counter,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button {
+        flex-basis: 40px;
+        width: 40px;
+        min-width: 40px;
+        height: 40px;
+        min-height: 40px;
+      }
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-star,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-icon,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button svg,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button svg {
+        width: 24px;
+        height: 24px;
+      }
+    }
+
   `;
   document.head.append(style);
 }
