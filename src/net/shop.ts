@@ -357,16 +357,19 @@ export function setupShop(options: ShopOptions): void {
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : '';
-      setStatus(
-        reason === 'INSUFFICIENT'
-          ? text('Not enough Gems. Earn or buy more Gems to continue.', 'Недостаточно Gems. Получите или купите ещё Gems.')
-          : reason === 'SESSION'
-            ? text('Please reopen the game and sign in again.', 'Перезапустите игру и войдите снова.')
-            : reason === 'UNAVAILABLE'
-              ? text('Could not complete the request. Please try again.', 'Не удалось выполнить запрос. Попробуйте ещё раз.')
+      if (reason === 'UNAVAILABLE') {
+        // Keep transient endpoint availability failures silent in the Shop.
+        setStatus('');
+      } else {
+        setStatus(
+          reason === 'INSUFFICIENT'
+            ? text('Not enough Gems. Earn or buy more Gems to continue.', 'Недостаточно Gems. Получите или купите ещё Gems.')
+            : reason === 'SESSION'
+              ? text('Please reopen the game and sign in again.', 'Перезапустите игру и войдите снова.')
               : text('Could not complete the purchase. Please try again.', 'Не удалось выполнить покупку. Попробуйте ещё раз.'),
-        'error',
-      );
+          'error',
+        );
+      }
       try { await load(); } catch { /* Keep the actionable error visible. */ }
     } finally {
       busy = false;
@@ -387,12 +390,14 @@ export function setupShop(options: ShopOptions): void {
     options.dialog.showModal();
     void load().catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : '';
-      setStatus(
-        reason === 'UNAVAILABLE'
-          ? text('Could not complete the request. Please try again.', 'Не удалось выполнить запрос. Попробуйте ещё раз.')
-          : text('Could not load the shop. Check your connection and try again.', 'Не удалось загрузить магазин. Проверьте соединение и попробуйте снова.'),
-        'error',
-      );
+      if (reason === 'UNAVAILABLE') {
+        setStatus('');
+      } else {
+        setStatus(
+          text('Could not load the shop. Check your connection and try again.', 'Не удалось загрузить магазин. Проверьте соединение и попробуйте снова.'),
+          'error',
+        );
+      }
     });
   });
   rewardedAdButton.addEventListener('click', () => void watchRewardedAd());
