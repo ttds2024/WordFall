@@ -1166,6 +1166,10 @@ dialog .primary {
   flex: none;
 }
 
+.menu-tile-icon[src] {
+  object-fit: contain;
+}
+
 .menu-options .menu-tile b {
   font-size: clamp(15px, 4.2vw, 19.5px);
   line-height: 1.1;
