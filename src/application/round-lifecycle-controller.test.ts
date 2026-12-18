@@ -58,9 +58,9 @@ describe('RoundLifecycleController', () => {
 
   it('uses the server-selected language for an online round', () => {
     const { controller, rounds, events } = setup();
-    controller.start('pvp', { seed: 7, delay: 0, language: 'ru' });
+    controller.start('pvp', { seed: 7, delay: 0, language: 'ru', durationMs: 180 * 1000 });
     expect(rounds.round?.kind).toBe('pvp');
-    expect(rounds.round?.durationMs).toBe(60 * 1000);
+    expect(rounds.round?.durationMs).toBe(180 * 1000);
     expect(events).toContain('game.reset:ru:7');
   });
 
