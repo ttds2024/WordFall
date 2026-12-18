@@ -1006,6 +1006,57 @@ export function setupGameHudLayout(): void {
       }
     }
 
+    /* Bot mode: double the bottom action hit areas and icon glyphs. */
+    #app[data-mode='bot'] .powerup-dock .powerup-slot {
+      height: 44px;
+      min-height: 44px;
+    }
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-button,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-counter,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button {
+      flex-basis: 44px;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      min-height: 44px;
+    }
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-star,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-icon,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button svg,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button svg {
+      width: 26px;
+      height: 26px;
+      max-width: 26px;
+      max-height: 26px;
+    }
+    @media (max-width: 599px) {
+      #app[data-mode='bot'] .powerup-dock .powerup-slot {
+        height: 40px;
+        min-height: 40px;
+      }
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-button,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-counter,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button {
+        flex-basis: 40px;
+        width: 40px;
+        min-width: 40px;
+        height: 40px;
+        min-height: 40px;
+      }
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-star,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-icon,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button svg,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button svg {
+        width: 24px;
+        height: 24px;
+        max-width: 24px;
+        max-height: 24px;
+      }
+    }
+
+
 
   `;
   document.head.append(style);
