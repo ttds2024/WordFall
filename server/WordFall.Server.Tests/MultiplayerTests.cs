@@ -104,9 +104,9 @@ public sealed class MultiplayerTests : IAsyncLifetime
         Assert.Equal("Bob", aliceStart.GetProperty("opponent").GetString());
         Assert.Equal("Alice", bobStart.GetProperty("opponent").GetString());
         Assert.Equal(Seed, aliceStart.GetProperty("seed").GetUInt32());
-        Assert.Equal(180_000, aliceStart.GetProperty("durationMs").GetInt32());
+        Assert.Equal(100_000, aliceStart.GetProperty("durationMs").GetInt32());
         Assert.Equal(5, aliceStart.GetProperty("stars").GetInt32());
-        Assert.Equal(180_000, bobStart.GetProperty("durationMs").GetInt32());
+        Assert.Equal(100_000, bobStart.GetProperty("durationMs").GetInt32());
 
         await Send(alice, new { type = "pick", tiles = seqs.Take(2) });
         var picks = await Expect(bob, "pick");
