@@ -363,7 +363,7 @@ export function setupShop(options: ShopOptions): void {
           : reason === 'SESSION'
             ? text('Please reopen the game and sign in again.', 'Перезапустите игру и войдите снова.')
             : reason === 'UNAVAILABLE'
-              ? text('Shop is available only in VK Games.', 'Магазин доступен только в VK Games.')
+              ? text('Could not complete the request. Please try again.', 'Не удалось выполнить запрос. Попробуйте ещё раз.')
               : text('Could not complete the purchase. Please try again.', 'Не удалось выполнить покупку. Попробуйте ещё раз.'),
         'error',
       );
@@ -389,7 +389,7 @@ export function setupShop(options: ShopOptions): void {
       const reason = error instanceof Error ? error.message : '';
       setStatus(
         reason === 'UNAVAILABLE'
-          ? text('Shop is available only in VK Games.', 'Магазин доступен только в VK Games.')
+          ? text('Could not complete the request. Please try again.', 'Не удалось выполнить запрос. Попробуйте ещё раз.')
           : text('Could not load the shop. Check your connection and try again.', 'Не удалось загрузить магазин. Проверьте соединение и попробуйте снова.'),
         'error',
       );
