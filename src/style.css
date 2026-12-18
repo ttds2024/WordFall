@@ -1886,7 +1886,12 @@ button:active:not(:disabled) {
 .shop-footnote{margin:10px 0 0}
 @media(max-width:480px){
   .shop-dialog{padding:14px;border-radius:18px}
-  #shop-gem-products{gap:6px}
+  #shop-gem-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;min-width:0}
+  #shop-gem-products .shop-gem-product{box-sizing:border-box;width:100%;min-width:0;overflow:hidden}
+  #shop-gem-products .shop-product-details{width:100%;min-width:0}
+  #shop-gem-products .shop-product-details h3{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+  #shop-gem-products .shop-product-price{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  #shop-gem-products .shop-buy{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
   #shop-gem-products .shop-gem-product{gap:5px;padding:8px 5px}
   #shop-gem-products .shop-product-icon{width:30px;height:30px;font-size:18px}
   #shop-gem-products .shop-product-details h3{font-size:12px}
