@@ -1,7 +1,7 @@
 import { t, type Language } from '../i18n';
 import { serverUrl } from '../net/match';
 import { fetchLeaderboard } from '../net/leaderboard';
-import { fetchDailyChallenge, fetchDailyLeaderboard, type DailyScore } from '../net/daily-challenge';
+import { fetchDailyChallenge, fetchDailyLeaderboard } from '../net/daily-challenge';
 
 type LeaderboardMode = 'pvp' | 'daily';
 
