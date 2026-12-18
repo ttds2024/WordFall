@@ -164,17 +164,28 @@ export function setupShop(options: ShopOptions): void {
       const price = document.createElement('b');
       price.className = 'shop-product-price';
       price.textContent = `◆ ${item.priceGems} ${text('Gem', 'Gem')}`;
-      const buy = document.createElement('button');
-      buy.type = 'button';
-      buy.className = 'primary shop-buy';
-      buy.textContent = text('Buy · 1', 'Купить · 1');
-      buy.disabled = busy || !item.canAfford;
-      buy.addEventListener('click', () => void purchase(item.itemKey));
       const meta = document.createElement('div');
       meta.className = 'shop-product-meta';
       meta.append(price);
+      const controls = document.createElement('div');
+      controls.className = 'shop-quantity-controls';
+      const decrease = document.createElement('button');
+      decrease.type = 'button';
+      decrease.className = 'shop-adjust shop-decrease';
+      decrease.textContent = '−';
+      decrease.setAttribute('aria-label', text('Sell one', 'Продать один'));
+      decrease.disabled = busy || item.ownedQuantity <= 0;
+      decrease.addEventListener('click', () => void sell(item.itemKey));
+      const increase = document.createElement('button');
+      increase.type = 'button';
+      increase.className = 'shop-adjust shop-increase';
+      increase.textContent = '+';
+      increase.setAttribute('aria-label', text('Buy one', 'Купить один'));
+      increase.disabled = busy || !item.canAfford;
+      increase.addEventListener('click', () => void purchase(item.itemKey));
+      controls.append(decrease, increase);
       details.append(title, description);
-      card.append(icon, details, meta, buy);
+      card.append(icon, details, meta, controls);
       products.append(card);
     }
     if (data.items.length === 0) {
@@ -280,11 +291,12 @@ export function setupShop(options: ShopOptions): void {
     } finally {
       busy = false;
       endShopPurchase(itemKey);
-      products.querySelectorAll<HTMLButtonElement>('.shop-buy').forEach((button, index) => {
-        const item = (products.children[index] as HTMLElement | undefined);
-        const price = item?.querySelector('.shop-product-price')?.textContent ?? '';
-        const amount = Number(price.match(/\d+/)?.[0] ?? 0);
-        button.disabled = Number(balance.textContent?.replace(/\D/g, '') ?? 0) < amount;
+      products.querySelectorAll<HTMLButtonElement>('.shop-increase').forEach((button) => {
+        button.disabled = Number(balance.textContent?.replace(/[^0-9]/g, '') ?? 0) < 1;
+      });
+      products.querySelectorAll<HTMLButtonElement>('.shop-decrease').forEach((button, index) => {
+        const item = products.children[index] as HTMLElement | undefined;
+        button.disabled = Number(item?.querySelector('.shop-owned-count')?.textContent ?? 0) <= 0;
       });
     }
   }
