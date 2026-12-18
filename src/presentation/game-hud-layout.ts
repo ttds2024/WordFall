@@ -695,6 +695,12 @@ export function setupGameHudLayout(): void {
 
     :root[data-device='mobile'] .powerup-slot .joker-star { inset: 8px auto 8px 8px; width: 24px; height: 24px; }
 
+    /* Daily Challenge has no Joker or Shield: hide both dock slots in this mode only. */
+    #app[data-mode='daily'] #joker-slot,
+    #app[data-mode='daily'] #shield-slot {
+      display: none !important;
+    }
+
     /* Bot matches have unlimited Joker and Shield: hide stock badges and enlarge both icons. */
     #app[data-mode='bot'] .powerup-slot .joker-button,
     #app[data-mode='bot'] .powerup-slot .shield-counter {
