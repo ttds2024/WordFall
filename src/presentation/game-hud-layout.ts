@@ -870,6 +870,137 @@ export function setupGameHudLayout(): void {
       }
     }
 
+    /* Reduce the entire bottom dock to roughly half its previous footprint. */
+    .powerup-dock {
+      gap: 4px;
+      padding: 2px 5px 2px;
+    }
+    .powerup-dock .powerup-slot {
+      min-height: 24px;
+      height: 24px;
+      gap: 0;
+    }
+    .powerup-dock .powerup-slot .joker-button,
+    .powerup-dock .powerup-slot .shield-counter,
+    .powerup-dock .powerup-slot .sound-button,
+    .powerup-dock .powerup-slot .menu-button,
+    .powerup-dock .powerup-slot .icon-button,
+    .powerup-dock .powerup-slot .scanner-button,
+    .powerup-dock .powerup-slot .bad-defuser-counter {
+      flex: 0 0 22px;
+      width: 22px;
+      min-width: 22px;
+      height: 22px;
+      min-height: 22px;
+      padding: 0;
+      border-radius: 6px;
+    }
+    .powerup-dock .powerup-slot .joker-star,
+    .powerup-dock .powerup-slot .shield-icon,
+    .powerup-dock .powerup-slot .sound-button svg,
+    .powerup-dock .powerup-slot .menu-button svg,
+    .powerup-dock .powerup-slot .scanner-button svg {
+      width: 13px;
+      height: 13px;
+      max-width: 13px;
+      max-height: 13px;
+    }
+    .powerup-dock .powerup-slot .joker-star {
+      position: static;
+      transform: none;
+    }
+    .powerup-dock .powerup-slot .shield-icon {
+      position: static;
+      transform: none;
+    }
+    .powerup-dock .powerup-slot .joker-count,
+    .powerup-dock .powerup-slot .shield-counter b {
+      top: auto;
+      right: -4px;
+      bottom: -3px;
+      min-width: 9px;
+      height: 9px;
+      padding: 0 2px;
+      border-radius: 5px;
+      font-size: 7px;
+      line-height: 9px;
+      transform: none;
+    }
+    #app[data-mode='bot'] .powerup-dock .powerup-slot {
+      height: 24px;
+      min-height: 24px;
+    }
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-button,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-counter,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button {
+      flex-basis: 22px;
+      width: 22px;
+      min-width: 22px;
+      height: 22px;
+      min-height: 22px;
+    }
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-star,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-icon,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button svg,
+    #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button svg {
+      width: 13px;
+      height: 13px;
+    }
+    @media (max-width: 599px) {
+      .powerup-dock {
+        gap: 3px;
+        padding: 2px 4px calc(2px + env(safe-area-inset-bottom));
+      }
+      .powerup-dock .powerup-slot,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot {
+        height: 22px;
+        min-height: 22px;
+      }
+      .powerup-dock .powerup-slot .joker-button,
+      .powerup-dock .powerup-slot .shield-counter,
+      .powerup-dock .powerup-slot .sound-button,
+      .powerup-dock .powerup-slot .menu-button,
+      .powerup-dock .powerup-slot .icon-button,
+      .powerup-dock .powerup-slot .scanner-button,
+      .powerup-dock .powerup-slot .bad-defuser-counter,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-button,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-counter,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button {
+        flex-basis: 20px;
+        width: 20px;
+        min-width: 20px;
+        height: 20px;
+        min-height: 20px;
+      }
+      .powerup-dock .powerup-slot .joker-star,
+      .powerup-dock .powerup-slot .shield-icon,
+      .powerup-dock .powerup-slot .sound-button svg,
+      .powerup-dock .powerup-slot .menu-button svg,
+      .powerup-dock .powerup-slot .scanner-button svg,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .joker-star,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .shield-icon,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .sound-button svg,
+      #app[data-mode='bot'] .powerup-dock .powerup-slot .menu-button svg {
+        width: 12px;
+        height: 12px;
+        max-width: 12px;
+        max-height: 12px;
+      }
+      .powerup-dock .powerup-slot .joker-count,
+      .powerup-dock .powerup-slot .shield-counter b {
+        right: -3px;
+        bottom: -2px;
+        min-width: 8px;
+        height: 8px;
+        padding: 0 1px;
+        font-size: 6px;
+        line-height: 8px;
+      }
+    }
+
+
   `;
   document.head.append(style);
 }
