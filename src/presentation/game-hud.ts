@@ -61,9 +61,32 @@ export interface WordDisplayState {
 
 /** Owns DOM presentation for the word bar, joker stock, score bar and static translations. */
 export class GameHud {
+  private readonly jokerOwnedBadge: HTMLElement;
+  private readonly shieldOwnedBadge: HTMLElement;
+
   constructor(private readonly elements: GameHudElements) {
     const shieldIcon = this.elements.shieldCounter.querySelector<HTMLImageElement>('.shield-icon');
     if (shieldIcon) shieldIcon.src = shieldIconUrl;
+
+    this.jokerOwnedBadge = document.createElement('span');
+    this.jokerOwnedBadge.className = 'owned-inventory-count joker-owned-count';
+    this.jokerOwnedBadge.hidden = true;
+    this.jokerOwnedBadge.setAttribute('aria-hidden', 'true');
+    this.elements.jokerButton.append(this.jokerOwnedBadge);
+
+    this.shieldOwnedBadge = document.createElement('span');
+    this.shieldOwnedBadge.className = 'owned-inventory-count shield-owned-count';
+    this.shieldOwnedBadge.hidden = true;
+    this.shieldOwnedBadge.setAttribute('aria-hidden', 'true');
+    this.elements.shieldCounter.append(this.shieldOwnedBadge);
+  }
+
+  /** Shows persistent Shop stock separately from the per-round power-up counters. */
+  renderOwnedInventory(joker?: number, shield?: number): void {
+    this.jokerOwnedBadge.hidden = joker === undefined;
+    this.shieldOwnedBadge.hidden = shield === undefined;
+    if (joker !== undefined) this.jokerOwnedBadge.textContent = String(joker);
+    if (shield !== undefined) this.shieldOwnedBadge.textContent = String(shield);
   }
 
   renderWord(state: WordDisplayState): void {
