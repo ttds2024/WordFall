@@ -10,7 +10,7 @@ describe('RoundTimer', () => {
     expect(timer.remaining).toBeUndefined();
   });
 
-  it('ends bot and PvP rounds after 3 minutes, once', () => {
+  it('ends bot and PvP rounds after 100 seconds, once', () => {
     for (const kind of ['bot', 'pvp'] as const) {
       const timer = new RoundTimer(kind);
       expect(timer.remaining).toBe(ROUND_MS);
@@ -22,13 +22,18 @@ describe('RoundTimer', () => {
     }
   });
 
-  it('uses the selected duration for bot rounds without changing PvP or Daily Challenge', () => {
-    const bot = new RoundTimer('bot', undefined, 0, 5 * 60 * 1000);
-    const pvp = new RoundTimer('pvp', undefined, 0, 5 * 60 * 1000);
-    const daily = new RoundTimer('daily', undefined, 0, 5 * 60 * 1000);
-    expect(bot.durationMs).toBe(5 * 60 * 1000);
-    expect(pvp.durationMs).toBe(ROUND_MS);
+  it('uses the fixed 100-second duration for bot and PvP, while Daily Challenge remains 60 seconds', () => {
+    const bot = new RoundTimer('bot');
+    const pvp = new RoundTimer('pvp');
+    const daily = new RoundTimer('daily');
+    expect(bot.durationMs).toBe(100 * 1000);
+    expect(pvp.durationMs).toBe(100 * 1000);
     expect(daily.durationMs).toBe(60 * 1000);
+  });
+
+  it('honours an authoritative duration supplied for an online round', () => {
+    const pvp = new RoundTimer('pvp', undefined, 0, 90 * 1000);
+    expect(pvp.durationMs).toBe(90 * 1000);
   });
 
   it('follows its clock when given one, starting after the delay', () => {

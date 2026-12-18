@@ -15,35 +15,32 @@ const defaults: Settings = {
   lang: 'en',
   gameLanguage: 'ru',
   sound: true,
-  botDurationMinutes: 3,
 };
 
 describe('settings', () => {
   it('round-trips through storage', () => {
     const storage = new MemoryStorage() as unknown as Storage;
     saveSettings(
-      { lang: 'ru', sound: false, botDurationMinutes: 5 },
+      { lang: 'ru', sound: false },
       storage,
     );
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
       gameLanguage: 'ru',
       sound: false,
-      botDurationMinutes: 5,
     });
   });
 
   it('persists the online game language independently from the interface language', () => {
     const storage = new MemoryStorage() as unknown as Storage;
     saveSettings(
-      { lang: 'ru', gameLanguage: 'en', sound: true, botDurationMinutes: 2 },
+      { lang: 'ru', gameLanguage: 'en', sound: true },
       storage,
     );
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
       gameLanguage: 'en',
       sound: true,
-      botDurationMinutes: 2,
     });
   });
 
@@ -51,22 +48,13 @@ describe('settings', () => {
     const storage = new MemoryStorage() as unknown as Storage;
     storage.setItem(
       'wordfall.settings',
-      '{"mode":"auto","opponent":"bot","lang":"ru","difficulty":"hard"}',
+      '{"mode":"auto","opponent":"bot","lang":"ru","difficulty":"hard","botDurationMinutes":5}',
     );
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
       gameLanguage: 'ru',
       sound: true,
-      botDurationMinutes: 3,
     });
-  });
-
-  it('falls back to the default bot duration for values outside 1–5', () => {
-    const storage = new MemoryStorage() as unknown as Storage;
-    storage.setItem('wordfall.settings', '{"botDurationMinutes":6}');
-    expect(loadSettings(defaults, storage).botDurationMinutes).toBe(3);
-    storage.setItem('wordfall.settings', '{"botDurationMinutes":"2"}');
-    expect(loadSettings(defaults, storage).botDurationMinutes).toBe(3);
   });
 
   it('falls back to defaults for missing, invalid or unreadable data', () => {

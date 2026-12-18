@@ -12,8 +12,6 @@ export interface Settings {
   gameLanguage?: Language;
   /** Sound effects on or off. */
   sound: boolean;
-  /** Duration of a round against the bot, in minutes. */
-  botDurationMinutes: number;
 }
 
 const KEY = 'wordfall.settings';
@@ -29,14 +27,6 @@ export function loadSettings(defaults: Settings, storage: Storage | undefined): 
           ? saved.gameLanguage
           : (defaults.gameLanguage ?? 'ru'),
       sound: typeof saved.sound === 'boolean' ? saved.sound : defaults.sound,
-      botDurationMinutes:
-        saved.botDurationMinutes === 1 ||
-        saved.botDurationMinutes === 2 ||
-        saved.botDurationMinutes === 3 ||
-        saved.botDurationMinutes === 4 ||
-        saved.botDurationMinutes === 5
-          ? saved.botDurationMinutes
-          : defaults.botDurationMinutes,
     };
   } catch {
     return { ...defaults, gameLanguage: defaults.gameLanguage ?? 'ru' };

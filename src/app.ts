@@ -67,7 +67,7 @@ export function startApp(
     }
   })();
   const settings: Settings = loadSettings(
-    { lang: defaultLanguage, sound: true, botDurationMinutes: 1 },
+    { lang: defaultLanguage, sound: true },
     storage,
   );
 
@@ -266,7 +266,12 @@ export function startApp(
       onlineRivalAvatar = message.opponentAvatar;
       if (ui.online.open) ui.online.close('started');
       resultDialog.close();
-      startRound('pvp', { seed: message.seed, delay: 0, language: message.lang });
+      startRound('pvp', {
+        seed: message.seed,
+        delay: 0,
+        language: message.lang,
+        durationMs: message.durationMs,
+      });
       jokers = message.stars;
       void refreshPvpOwnedInventory();
       render();
@@ -418,7 +423,6 @@ export function startApp(
     words: wordSubmission,
     language: () => settings.lang,
     difficulty: () => 'medium',
-    botDurationMs: () => 60 * 1000,
     opponentName: () => onlineRivalName,
     setMode(kind, opponentName) {
       document.getElementById('app')!.dataset.mode = kind;
