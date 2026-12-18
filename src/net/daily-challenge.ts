@@ -13,6 +13,10 @@ export interface DailyScore {
   language: Language;
   date: string;
 }
+export interface DailyLeaderboardResponse {
+  entries: DailyScore[];
+  player: (DailyScore & { rank: number }) | null;
+}
 
 function endpoint(path: string): URL {
   const ws = serverUrl();
@@ -54,12 +58,12 @@ export async function fetchDailyLeaderboard(
   date: string,
   language: Language,
   accessToken: string | undefined,
-): Promise<DailyScore[]> {
+): Promise<DailyLeaderboardResponse> {
   const url = endpoint('/daily-challenge/v2/leaderboard');
   url.searchParams.set('date', date);
   url.searchParams.set('language', language);
-  url.searchParams.set('limit', '50');
+  url.searchParams.set('limit', '10');
   const response = await fetch(url, { headers: authorization(accessToken) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return (await response.json()) as DailyScore[];
+  return (await response.json()) as DailyLeaderboardResponse;
 }
