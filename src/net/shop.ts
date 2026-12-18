@@ -4,7 +4,17 @@ import { clearPendingShopPurchaseKey, endShopPurchase, getPendingShopPurchaseKey
 
 type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; ownedQuantity: number; priceGems: number; canAfford: boolean };
 type ShopResponse = { currency: 'GEM'; balance: number; items: ShopItem[] };
-type PurchaseResponse = { success: boolean; itemKey: string; quantity: number; balance: number };\ntype SellResponse = PurchaseResponse;\n\nfunction pendingSellKey(itemKey: 'joker' | 'shield'): string {\n  const key = `wordfall.shop.pending-sell.v1.${itemKey}`;\n  const existing = sessionStorage.getItem(key);\n  if (existing) return existing;\n  const created = crypto.randomUUID();\n  sessionStorage.setItem(key, created);\n  return created;\n}
+type PurchaseResponse = { success: boolean; itemKey: string; quantity: number; balance: number };
+type SellResponse = PurchaseResponse;
+
+function pendingSellKey(itemKey: 'joker' | 'shield'): string {
+  const key = `wordfall.shop.pending-sell.v1.${itemKey}`;
+  const existing = sessionStorage.getItem(key);
+  if (existing) return existing;
+  const created = crypto.randomUUID();
+  sessionStorage.setItem(key, created);
+  return created;
+}
 type GemProduct = { itemKey: string; gems: number; votes: number };
 
 function apiUrl(path: string): string {
