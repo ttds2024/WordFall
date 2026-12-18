@@ -66,6 +66,16 @@ public sealed class VkPaymentsCallbackValidationTests : IClassFixture<VkPayments
     }
 
     [Fact]
+    public async Task RejectsRemoved1500GemProduct()
+    {
+        using var client = factory.CreateClient();
+        var values = Notification(("item", "gems_1500"));
+        Sign(values);
+        var response = await client.PostAsync("/payments/vk/callback", Form(values));
+        await AssertError(response, 20);
+    }
+
+    [Fact]
     public async Task RejectsUnsupportedNotificationType()
     {
         using var client = factory.CreateClient();
