@@ -67,7 +67,7 @@ export function startApp(
     }
   })();
   const settings: Settings = loadSettings(
-    { lang: defaultLanguage, sound: true, botDurationMinutes: 1 },
+    { lang: defaultLanguage, sound: true },
     storage,
   );
 
@@ -423,7 +423,6 @@ export function startApp(
     words: wordSubmission,
     language: () => settings.lang,
     difficulty: () => 'medium',
-    botDurationMs: () => 60 * 1000,
     opponentName: () => onlineRivalName,
     setMode(kind, opponentName) {
       document.getElementById('app')!.dataset.mode = kind;
