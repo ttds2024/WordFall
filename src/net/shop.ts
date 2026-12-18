@@ -6,6 +6,8 @@ type ShopItem = { itemKey: 'joker' | 'shield'; quantity: number; ownedQuantity: 
 type ShopResponse = { currency: 'GEM'; balance: number; items: ShopItem[] };
 type PurchaseResponse = { success: boolean; itemKey: string; quantity: number; balance: number };
 type SellResponse = PurchaseResponse;
+type DailyRewardStatus = { eligible: boolean; balance: number; rewardGems: number };
+type DailyRewardClaimResponse = { success: boolean; balance: number; rewardGems: number };
 
 function pendingSellKey(itemKey: 'joker' | 'shield'): string {
   const key = `wordfall.shop.pending-sell.v1.${itemKey}`;
@@ -81,6 +83,8 @@ export function setupShop(options: ShopOptions): void {
   const status = options.dialog.querySelector<HTMLElement>('#shop-status')!;
   const products = options.dialog.querySelector<HTMLElement>('#shop-products')!;
   const gemProducts = options.dialog.querySelector<HTMLElement>('#shop-gem-products')!;
+  const rewardedAdButton = options.dialog.querySelector<HTMLButtonElement>('#shop-rewarded-ad')!;
+  const rewardedAdStatus = options.dialog.querySelector<HTMLElement>('#shop-rewarded-ad-status')!;
   const close = options.dialog.querySelector<HTMLButtonElement>('#shop-close')!;
   const ru = () => options.language() === 'ru';
   const text = (en: string, russian: string) => ru() ? russian : en;
@@ -126,6 +130,62 @@ export function setupShop(options: ShopOptions): void {
   async function loadGemProducts(token: string): Promise<void> {
     const items = await request<GemProduct[]>('/economy/v3/gem-products', token);
     renderGemProducts(items);
+  }
+
+  async function loadDailyRewardStatus(token: string): Promise<void> {
+    const data = await request<DailyRewardStatus>('/economy/v3/rewarded-ad/status', token);
+    rewardedAdButton.disabled = busy || !data.eligible;
+    rewardedAdButton.textContent = data.eligible
+      ? text(`Watch ad · +${data.rewardGems} Gems`, `Посмотреть рекламу · +${data.rewardGems} Gems`)
+      : text('Daily reward claimed', 'Награда за сегодня получена');
+    rewardedAdStatus.textContent = data.eligible
+      ? text('Available once per day after watching the full video.', 'Доступно один раз в день после полного просмотра видео.')
+      : text('Come back tomorrow for another reward.', 'Возвращайтесь завтра за новой наградой.');
+  }
+
+  async function watchRewardedAd(): Promise<void> {
+    if (busy || rewardedAdButton.disabled) return;
+    busy = true;
+    rewardedAdButton.disabled = true;
+    rewardedAdButton.textContent = text('Loading ad…', 'Загружаем рекламу…');
+    setStatus(text('Watch the video to receive 25 Gems.', 'Досмотрите видео, чтобы получить 25 Gems.'));
+    try {
+      await options.ready();
+      const token = options.token();
+      if (!token) throw new Error('SESSION');
+
+      // VK resolves the rewarded-ad request only when the reward condition is met.
+      const adResult = await bridge.send('VKWebAppShowNativeAds', { ad_format: 'reward' });
+      if (!adResult.result) {
+        setStatus(text('The ad was not completed. No Gems were added.', 'Просмотр не завершён. Gems не начислены.'), 'error');
+        return;
+      }
+
+      const adEventId = crypto.randomUUID();
+      const claim = await request<DailyRewardClaimResponse>('/economy/v3/rewarded-ad/claim', token, {
+        method: 'POST',
+        body: JSON.stringify({ adEventId }),
+      });
+      balance.textContent = claim.balance.toLocaleString();
+      setStatus(text('25 Gems added to your balance!', '25 Gems начислены на ваш баланс!'), 'success');
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : '';
+      setStatus(
+        reason === 'INSUFFICIENT'
+          ? text('The daily reward has already been claimed.', 'Ежедневная награда уже получена.')
+          : reason === 'SESSION'
+            ? text('Please reopen the game and sign in again.', 'Перезапустите игру и войдите снова.')
+            : text('The ad is unavailable or could not be completed. Please try again later.', 'Реклама недоступна или просмотр не завершён. Попробуйте позже.'),
+        'error',
+      );
+    } finally {
+      busy = false;
+      try {
+        await load();
+      } catch {
+        rewardedAdButton.disabled = true;
+      }
+    }
   }
 
   async function buyGems(item: GemProduct): Promise<void> {
@@ -219,6 +279,7 @@ export function setupShop(options: ShopOptions): void {
     const data = await request<ShopResponse>('/economy/v3/shop', token);
     render(data);
     await loadGemProducts(token);
+    await loadDailyRewardStatus(token);
     setStatus('');
   }
 
@@ -334,5 +395,6 @@ export function setupShop(options: ShopOptions): void {
       );
     });
   });
+  rewardedAdButton.addEventListener('click', () => void watchRewardedAd());
   close.addEventListener('click', () => options.dialog.close());
 }

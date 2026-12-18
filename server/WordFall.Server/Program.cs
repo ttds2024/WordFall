@@ -273,6 +273,48 @@ app.MapGet("/economy/v3/gems", async (
     });
 });
 
+// Daily VK rewarded-video bonus. The authenticated player can claim only once per UTC day.
+app.MapGet("/economy/v3/rewarded-ad/status", async (
+    HttpContext context, PlayerTokenService tokens, GemWalletRepository gems,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+    if (provider != PlayerProviders.Vk) return (IResult)Results.NotFound();
+
+    var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
+    var eligible = await gems.IsDailyRewardedAdAvailableAsync(provider, playerId, cancellationToken);
+    return (IResult)Results.Ok(new { eligible, rewardGems = 25, balance = wallet.Balance });
+});
+
+app.MapPost("/economy/v3/rewarded-ad/claim", async (
+    HttpContext context, RewardedAdClaimRequest request, PlayerTokenService tokens,
+    GemWalletRepository gems, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+    if (provider != PlayerProviders.Vk) return (IResult)Results.NotFound();
+
+    var adEventId = request.AdEventId ?? "";
+    if (!Guid.TryParse(adEventId, out _))
+        return (IResult)Results.BadRequest(new { error = "A valid rewarded-ad event ID is required." });
+
+    var granted = await gems.GrantDailyRewardedAdAsync(provider, playerId, adEventId, cancellationToken);
+    if (!granted)
+        return (IResult)Results.Conflict(new { error = "The daily rewarded-ad bonus has already been claimed." });
+
+    var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
+    return (IResult)Results.Ok(new { success = true, rewardGems = 25, balance = wallet.Balance });
+});
+
 // VK-only Gems shop. Prices are server configuration; clients can never submit price or quantity.
 app.MapGet("/economy/v3/shop", async (
     HttpContext context, PlayerTokenService tokens, IConfiguration configuration,
@@ -477,6 +519,7 @@ public sealed record RefreshAuthRequest(string? Provider, string? RefreshToken);
 public sealed record SpendItemRequest(string? ItemKey, int Quantity, string? IdempotencyKey);
 public sealed record VkShopPurchaseRequest(string? ItemKey, string? IdempotencyKey);
 public sealed record VkShopSellRequest(string? ItemKey, string? IdempotencyKey);
+public sealed record RewardedAdClaimRequest(string? AdEventId);
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>
 public partial class Program;
