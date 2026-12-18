@@ -30,7 +30,7 @@ const strings = {
     playTimed: 'Play solo',
     playTimedHint: 'No time limit — play at your own pace.',
     playBot: 'Play vs AI',
-    playBotHint: '100-second round.'
+    playBotHint: '100-second round.',
     timeUp: "Time's up!",
     finalScore: 'Your score',
     playAgain: 'Play again',
@@ -47,7 +47,7 @@ const strings = {
     botWins: 'The bot wins!',
     draw: "It's a draw!",
     playOnline: 'Play vs player',
-    playOnlineHint: '100 seconds against another player online.'
+    playOnlineHint: '100 seconds against another player online.',
     quickMatch: 'Quick match',
     onlineGameLanguage: 'Game language',
     createRoom: 'Play with a friend',
@@ -108,7 +108,7 @@ const strings = {
     playTimed: 'Играть одному',
     playTimedHint: 'Без ограничения времени — играйте в своём темпе.',
     playBot: 'Играть против ИИ',
-    playBotHint: 'Игра длится 100 секунд.'
+    playBotHint: 'Игра длится 100 секунд.',
     timeUp: 'Время вышло!',
     finalScore: 'Ваш счёт',
     playAgain: 'Играть ещё',
@@ -125,7 +125,7 @@ const strings = {
     botWins: 'Победил бот!',
     draw: 'Ничья!',
     playOnline: 'Играть против игрока',
-    playOnlineHint: '100 секунд против другого игрока онлайн.'
+    playOnlineHint: '100 секунд против другого игрока онлайн.',
     quickMatch: 'Быстрая игра',
     onlineGameLanguage: 'Язык игры',
     createRoom: 'Играть с другом',
