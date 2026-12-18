@@ -88,6 +88,14 @@ export function setupShop(options: ShopOptions): void {
   const close = options.dialog.querySelector<HTMLButtonElement>('#shop-close')!;
   const ru = () => options.language() === 'ru';
   const text = (en: string, russian: string) => ru() ? russian : en;
+  const gemsLabel = (count: number): string => {
+    const n = Math.abs(count) % 100;
+    const last = n % 10;
+    if (n >= 11 && n <= 14) return 'жемчужин';
+    if (last === 1) return 'жемчужина';
+    if (last >= 2 && last <= 4) return 'жемчужины';
+    return 'жемчужин';
+  };
   let busy = false;
 
   function setStatus(message: string, kind: 'error' | 'success' | 'muted' = 'muted'): void {
@@ -106,7 +114,7 @@ export function setupShop(options: ShopOptions): void {
       const details = document.createElement('div');
       details.className = 'shop-product-details';
       const title = document.createElement('h3');
-      title.textContent = `${item.gems.toLocaleString()} Gems`;
+      title.textContent = `${item.gems.toLocaleString()} ${text('Gems', gemsLabel(item.gems))}`;
       const description = document.createElement('p');
       description.textContent = text('Virtual currency for the Shop.', 'Виртуальная валюта для покупок в магазине.');
       const price = document.createElement('b');
@@ -123,7 +131,7 @@ export function setupShop(options: ShopOptions): void {
       gemProducts.append(card);
     }
     if (items.length === 0) {
-      gemProducts.textContent = text('Gems purchases are not configured.', 'Покупка Gems пока не настроена.');
+      gemProducts.textContent = text('Gems purchases are not configured.', 'Покупка жемчужин пока не настроена.');
     }
   }
 
@@ -137,7 +145,7 @@ export function setupShop(options: ShopOptions): void {
     const data = await request<DailyRewardStatus>('/economy/v3/rewarded-ad/status', token);
     rewardedAdButton.disabled = busy || !data.eligible;
     rewardedAdButton.textContent = data.eligible
-      ? text(`Watch ad · +${data.rewardGems} Gems`, `Посмотреть рекламу · +${data.rewardGems} Gems`)
+      ? text(`Watch ad · +${data.rewardGems} Gems`, `Посмотреть рекламу · +${data.rewardGems} ${gemsLabel(data.rewardGems)}`)
       : text('Daily limit reached', 'Дневной лимит исчерпан');
     rewardedAdStatus.textContent = text(
       `${data.remainingToday} of ${data.dailyLimit} ad views remaining today.`,
@@ -150,7 +158,7 @@ export function setupShop(options: ShopOptions): void {
     busy = true;
     rewardedAdButton.disabled = true;
     rewardedAdButton.textContent = text('Loading ad…', 'Загружаем рекламу…');
-    setStatus(text('Watch the video to receive 10 Gems.', 'Досмотрите видео, чтобы получить 10 Gems.'));
+    setStatus(text('Watch the video to receive 10 Gems.', `Досмотрите видео, чтобы получить 10 ${gemsLabel(10)}.`));
     try {
       await options.ready();
       const token = options.token();
@@ -159,7 +167,7 @@ export function setupShop(options: ShopOptions): void {
       // VK resolves the rewarded-ad request only when the reward condition is met.
       const adResult = await bridge.send('VKWebAppShowNativeAds', { ad_format: 'reward' });
       if (!adResult.result) {
-        setStatus(text('The ad was not completed. No Gems were added.', 'Просмотр не завершён. Gems не начислены.'), 'error');
+        setStatus(text('The ad was not completed. No Gems were added.', 'Просмотр не завершён. Жемчужины не начислены.'), 'error');
         return;
       }
 
@@ -169,7 +177,7 @@ export function setupShop(options: ShopOptions): void {
         body: JSON.stringify({ adEventId }),
       });
       balance.textContent = claim.balance.toLocaleString();
-      setStatus(text('10 Gems added to your balance!', '10 Gems начислены на ваш баланс!'), 'success');
+      setStatus(text('10 Gems added to your balance!', `На ваш баланс начислено 10 ${gemsLabel(10)}!`), 'success');
     } catch (error) {
       const reason = error instanceof Error ? error.message : '';
       setStatus(
@@ -199,7 +207,7 @@ export function setupShop(options: ShopOptions): void {
       await bridge.send('VKWebAppShowOrderBox', { type: 'item', item: item.itemKey });
       setStatus(text(
         'VK returned from the payment window. Gems are credited after the server verifies VK payment notification.',
-        'Окно оплаты VK закрыто. Gems будут начислены после проверки серверного уведомления VK.',
+        'Окно оплаты VK закрыто. Жемчужины будут начислены после проверки серверного уведомления VK.',
       ), 'success');
       await load();
     } catch {
@@ -244,7 +252,7 @@ export function setupShop(options: ShopOptions): void {
         : text('Protects your selected letters from a bomb blast.', 'Защищает выбранные буквы от взрыва тыквы.');
       const price = document.createElement('b');
       price.className = 'shop-product-price';
-      price.textContent = `${text('Cost', 'Стоимость')}: ◆ ${item.priceGems} ${text('Gem', 'Gem')}`;
+      price.textContent = `${text('Cost', 'Стоимость')}: ◆ ${item.priceGems} ${text('Gem', gemsLabel(item.priceGems))}`;
       const meta = document.createElement('div');
       meta.className = 'shop-product-meta';
       meta.append(price);
@@ -303,7 +311,7 @@ export function setupShop(options: ShopOptions): void {
       sessionStorage.removeItem(storageKey);
       balance.textContent = result.balance.toLocaleString();
       await load();
-      setStatus(text('Item returned. 1 Gem credited.', 'Предмет возвращён. Начислен 1 Gem.'), 'success');
+      setStatus(text('Item returned. 1 Gem credited.', `Предмет возвращён. Начислена 1 ${gemsLabel(1)}.`), 'success');
     } catch (error) {
       const reason = error instanceof Error ? error.message : '';
       setStatus(
@@ -365,7 +373,7 @@ export function setupShop(options: ShopOptions): void {
       } else {
         setStatus(
           reason === 'INSUFFICIENT'
-            ? text('Not enough Gems. Earn or buy more Gems to continue.', 'Недостаточно Gems. Получите или купите ещё Gems.')
+            ? text('Not enough Gems. Earn or buy more Gems to continue.', 'Недостаточно жемчужин. Получите их за рекламу или купите ещё.')
             : reason === 'SESSION'
               ? text('Please reopen the game and sign in again.', 'Перезапустите игру и войдите снова.')
               : text('Could not complete the purchase. Please try again.', 'Не удалось выполнить покупку. Попробуйте ещё раз.'),
