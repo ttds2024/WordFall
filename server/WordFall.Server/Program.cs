@@ -248,7 +248,6 @@ app.MapGet("/economy/v3/gem-products", (HttpContext context, PlayerTokenService 
     {
         new { itemKey = "gems_100", gems = configuration.GetValue<long?>("Economy:VkPayments:Gems100"), votes = configuration.GetValue<int?>("Economy:VkPayments:Votes100") },
         new { itemKey = "gems_500", gems = configuration.GetValue<long?>("Economy:VkPayments:Gems500"), votes = configuration.GetValue<int?>("Economy:VkPayments:Votes500") },
-        new { itemKey = "gems_1500", gems = configuration.GetValue<long?>("Economy:VkPayments:Gems1500"), votes = configuration.GetValue<int?>("Economy:VkPayments:Votes1500") }
     }.Where(x => x.gems is > 0 and <= 1_000_000 && x.votes is > 0 and <= 100_000)
      .Select(x => new { x.itemKey, gems = x.gems!.Value, votes = x.votes!.Value });
     return (IResult)Results.Ok(products);

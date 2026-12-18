@@ -22,14 +22,12 @@ public sealed class VkPaymentsCallbackService(
         {
             "gems_100" => configuration.GetValue<long?>("Economy:VkPayments:Gems100"),
             "gems_500" => configuration.GetValue<long?>("Economy:VkPayments:Gems500"),
-            "gems_1500" => configuration.GetValue<long?>("Economy:VkPayments:Gems1500"),
             _ => null
         };
         var votes = item switch
         {
             "gems_100" => configuration.GetValue<int?>("Economy:VkPayments:Votes100"),
             "gems_500" => configuration.GetValue<int?>("Economy:VkPayments:Votes500"),
-            "gems_1500" => configuration.GetValue<int?>("Economy:VkPayments:Votes1500"),
             _ => null
         };
         if (gems is not (> 0 and <= 1_000_000) || votes is not (> 0 and <= 100_000)) return null;
@@ -37,7 +35,6 @@ public sealed class VkPaymentsCallbackService(
         {
             "gems_100" => "100 Gems",
             "gems_500" => "500 Gems",
-            "gems_1500" => "1500 Gems",
             _ => item
         };
         return new Product(item, gems.Value, votes.Value, title);
