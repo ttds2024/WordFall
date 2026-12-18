@@ -6,6 +6,7 @@ export interface SettingsDialogOptions {
   settings: Settings;
   storage: Storage | undefined;
   onLanguageChange: (language: Language) => void;
+  onSoundChange: (enabled: boolean) => void;
 }
 
 /** Owns reading and applying the settings dialog; application-specific effects are injected. */
