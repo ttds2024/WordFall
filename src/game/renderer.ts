@@ -45,6 +45,8 @@ export interface Blast {
   start: number;
   /** A magic hat's spell rather than a blast: a burst of stars. */
   magic?: boolean;
+  /** A manually tapped bomb popping out of existence. */
+  pop?: boolean;
 }
 
 /** Width over height of src/images/star.svg (its viewBox is 512 × 492.289). */
@@ -362,6 +364,26 @@ function drawStar(ctx: CanvasRenderingContext2D, r: number, selected: boolean): 
   ctx.stroke();
 }
 
+/** A quick squash-and-fade puff when the player taps a bomb to defuse it. */
+function drawPop(ctx: CanvasRenderingContext2D, blast: Blast, now: number): void {
+  const t = Math.min(1, Math.max(0, now - blast.start) / 180);
+  const fade = 1 - t;
+  ctx.save();
+  ctx.translate(blast.x, blast.y);
+  ctx.globalAlpha = fade;
+  ctx.scale(0.35 + t * 0.9, 1 - t * 0.88);
+  const radius = blast.radius * (0.72 + t * 0.18);
+  const puff = ctx.createRadialGradient(0, 0, radius * 0.12, 0, 0, radius);
+  puff.addColorStop(0, '#fff3b0');
+  puff.addColorStop(0.55, '#ff9b35');
+  puff.addColorStop(1, 'rgba(255, 122, 24, 0)');
+  ctx.fillStyle = puff;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, radius, radius * 0.82, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 /**
  * Draws explosions: a flash filling the blast, a ring racing outwards and sparks, all fading
  * over BLAST_MS (in the 8-bit style square sparks flying out, at Christmas a burst of snow).
@@ -373,10 +395,13 @@ export function drawExplosions(
   now: number,
   theme: Theme = 'halloween',
 ): Blast[] {
-  const all = blasts.filter((blast) => now - blast.start < BLAST_MS);
+  const all = blasts.filter((blast) => now - blast.start < (blast.pop ? 180 : BLAST_MS));
   const spellColors = theme === '8bit' ? PIXEL.sparks : COLORS.magic;
-  for (const blast of all) if (blast.magic) drawSpell(ctx, blast, now, spellColors);
-  const running = all.filter((blast) => !blast.magic);
+  for (const blast of all) {
+    if (blast.magic) drawSpell(ctx, blast, now, spellColors);
+    else if (blast.pop) drawPop(ctx, blast, now);
+  }
+  const running = all.filter((blast) => !blast.magic && !blast.pop);
   if (theme === '8bit') {
     for (const blast of running) drawPixelBlast(ctx, blast, now);
     return all;
@@ -399,22 +424,6 @@ export function drawExplosions(
     ctx.arc(0, 0, reach, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = `rgba(${COLORS.flash}, ${fade})`;
-    ctx.lineWidth = Math.max(2, blast.radius * 0.06 * fade);
-    ctx.beginPath();
-    ctx.arc(0, 0, reach, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2 + blast.start;
-      const from = reach * 0.75;
-      const to = reach * (1.05 + 0.25 * (i % 2));
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(angle) * from, Math.sin(angle) * from);
-      ctx.lineTo(Math.cos(angle) * to, Math.sin(angle) * to);
-      ctx.stroke();
-    }
     ctx.restore();
   }
   return all;
