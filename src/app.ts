@@ -599,7 +599,7 @@ export function startApp(
       return;
     }
     bombDefusers--;
-    game.removeTiles([tile]);
+    game.popTile(tile);
     sounds.play('clicked');
     bumpScore(ui.badDefuserCount.parentElement ?? ui.badDefuserCount);
     render();
