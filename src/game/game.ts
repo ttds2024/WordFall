@@ -51,6 +51,11 @@ export class Game {
   private seed = randomSeed();
   private nextSeq = 0;
   private spawningEnabled = true;
+  /** Daily Challenge tiles waiting to be released in small, randomized groups. */
+  private dailyRefillPending = 0;
+  private dailyRefillElapsed = 0;
+  private dailyRefillDelay = 0;
+  private dailyRefillRandom = mulberry32(0);
   /** How many times magic hats have changed each tile's letter, by the tile's number. */
   private readonly changes = new Map<number, number>();
   private scanElapsed = 0;
@@ -102,6 +107,10 @@ export class Game {
     this.seed = seed;
     this.nextSeq = 0;
     this.spawningEnabled = !prefilled;
+    this.dailyRefillPending = 0;
+    this.dailyRefillElapsed = 0;
+    this.dailyRefillDelay = 0;
+    this.dailyRefillRandom = mulberry32((seed ^ 0x6d2b79f5) >>> 0);
     this.changes.clear();
     this.acc = 0;
     this.scanElapsed = 0;
@@ -144,13 +153,39 @@ export class Game {
     for (const tile of tiles) this.world.remove(tile);
   }
 
-  /** Adds deterministic falling tiles, used to replenish the Daily Challenge after a valid word. */
+  /** Queues deterministic Daily Challenge tiles for staggered, randomized release. */
   addTiles(count: number): void {
     if (!Number.isFinite(count) || count <= 0) return;
+    this.dailyRefillPending += Math.floor(count);
+    // The first new letter does not appear immediately after the word is submitted.
+    if (this.dailyRefillDelay <= 0) {
+      this.dailyRefillElapsed = 0;
+      this.dailyRefillDelay = 350 + this.dailyRefillRandom() * 650;
+    }
+  }
+
+  /** Releases only 1–2 queued letters at a time, with a randomized pause between groups. */
+  private spawnDailyRefill(ms: number): void {
+    if (this.dailyRefillPending <= 0) return;
+    this.dailyRefillElapsed += ms;
+    if (this.dailyRefillElapsed < this.dailyRefillDelay) return;
+
+    const batch = Math.min(
+      this.dailyRefillPending,
+      1 + Math.floor(this.dailyRefillRandom() * 2),
+    );
+    this.spawnTiles(batch);
+    this.dailyRefillPending -= batch;
+    this.dailyRefillElapsed = 0;
+    this.dailyRefillDelay = 450 + this.dailyRefillRandom() * 900;
+  }
+
+  /** Spawns the next deterministic letters above the field. */
+  private spawnTiles(count: number): void {
     const { width } = this.world.size;
     const r = this.radius;
     const placed: { x: number; y: number }[] = [];
-    for (let i = 0; i < Math.floor(count); i++) {
+    for (let i = 0; i < count; i++) {
       const seq = this.nextSeq++;
       const spec = tileSpec(this.seed, seq, this.lang, this.difficulty);
       const x = r + spec.x * Math.max(0, width - 2 * r);
@@ -202,6 +237,7 @@ export class Game {
     while (this.acc >= STEP_MS) {
       this.acc -= STEP_MS;
       this.spawnDue(STEP_MS);
+      this.spawnDailyRefill(STEP_MS);
       for (const explosion of this.world.step(STEP_MS)) this.showExplosion(explosion, now);
       for (const spell of this.world.takeSpells()) this.showSpell(spell, now);
     }
