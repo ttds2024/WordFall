@@ -17,17 +17,23 @@ export class SettingsDialogController {
     dialog.returnValue = '';
     const form = dialog.querySelector('form')!;
     (form.elements.namedItem('lang') as HTMLSelectElement).value = settings.lang;
+    (form.elements.namedItem('sound') as HTMLSelectElement).value = String(settings.sound);
     dialog.showModal();
   };
 
   readonly apply = (): void => {
-    const { dialog, settings, storage, onLanguageChange } = this.options;
+    const { dialog, settings, storage, onLanguageChange, onSoundChange } = this.options;
     if (dialog.returnValue === 'cancel') return;
     const form = dialog.querySelector('form')!;
     const lang = (form.elements.namedItem('lang') as HTMLSelectElement).value as Language;
     if (lang !== settings.lang) {
       settings.lang = lang;
       onLanguageChange(lang);
+    }
+    const sound = (form.elements.namedItem('sound') as HTMLSelectElement).value === 'true';
+    if (sound !== settings.sound) {
+      settings.sound = sound;
+      onSoundChange(sound);
     }
     saveSettings(settings, storage);
   };
