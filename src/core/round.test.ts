@@ -10,8 +10,8 @@ describe('RoundTimer', () => {
     expect(timer.remaining).toBeUndefined();
   });
 
-  it('ends bot and PvP rounds after 100 seconds, once', () => {
-    for (const kind of ['bot', 'pvp'] as const) {
+  it('ends Daily Challenge, bot and PvP rounds after 100 seconds, once', () => {
+    for (const kind of ['daily', 'bot', 'pvp'] as const) {
       const timer = new RoundTimer(kind);
       expect(timer.remaining).toBe(ROUND_MS);
       expect(timer.advance(ROUND_MS - 1)).toBe(false);
