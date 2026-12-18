@@ -129,7 +129,8 @@ export function setupShop(options: ShopOptions): void {
 
   async function loadGemProducts(token: string): Promise<void> {
     const items = await request<GemProduct[]>('/economy/v3/gem-products', token);
-    renderGemProducts(items);
+    // Keep the client catalog restricted even if an older server still returns gems_1500.
+    renderGemProducts(items.filter((item) => item.itemKey === 'gems_100' || item.itemKey === 'gems_500'));
   }
 
   async function loadDailyRewardStatus(token: string): Promise<void> {
