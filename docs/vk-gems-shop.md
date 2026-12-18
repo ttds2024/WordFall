@@ -60,7 +60,7 @@ Competitive PvP should enforce server-authoritative item limits independently of
 ## VK Payments API (real-money top-ups)
 
 The Shop uses `VKWebAppShowOrderBox` with `type: "item"` and one of these server-owned item keys:
-`gems_100`, `gems_500`, `gems_1500`. The client does not send the Gems amount or vote price.
+`gems_100`, `gems_500`. The client does not send the Gems amount or vote price.
 VK calls `POST /payments/vk/callback` for `get_item` and `order_status_change` notifications.
 The callback verifies the VK MD5 signature against `VK:PaymentsSecret`, checks the configured app ID,
 maps the signed VK user ID to the existing VK identity, and credits the Gems wallet only on
@@ -76,7 +76,6 @@ Set these values in `server/.env` and recreate the server container:
 - `VK_PAYMENTS_SECRET` — the Payments API secret key (not the VK ID app secret).
 - `VK_GEMS_100_AMOUNT` / `VK_GEMS_100_VOTES`
 - `VK_GEMS_500_AMOUNT` / `VK_GEMS_500_VOTES`
-- `VK_GEMS_1500_AMOUNT` / `VK_GEMS_1500_VOTES`
 
 The default example values are proposals; create matching VK catalog items/prices and adjust
 the environment values to the exact approved VK configuration before enabling purchases.
