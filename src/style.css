@@ -2086,3 +2086,8 @@ button:active:not(:disabled) {
   top: 0;
   right: 0;
 }
+
+
+/* Daily rewarded-video Gems top-up. */
+.shop-rewarded-ad{display:block;width:100%;margin-top:12px;padding:12px 16px;font-size:14px}
+.shop-rewarded-ad-status{margin:7px 2px 0;color:var(--muted);font-size:11px;text-align:center}
