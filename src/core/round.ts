@@ -5,7 +5,7 @@ export type RoundKind = 'solo' | 'bot' | 'pvp' | 'daily';
 
 /** All competitive rounds last 100 seconds; Daily Challenge has its own 60-second limit. Solo play has no time limit. */
 export const ROUND_MS = 100 * 1000;
-export const DAILY_ROUND_MS = 60 * 1000;
+export const DAILY_ROUND_MS = 100 * 1000;
 
 /** Counts a competitive round down; solo rounds run until the player leaves. */
 export class RoundTimer {
