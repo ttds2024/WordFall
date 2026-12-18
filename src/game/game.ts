@@ -144,6 +144,24 @@ export class Game {
     for (const tile of tiles) this.world.remove(tile);
   }
 
+  /** Adds deterministic falling tiles, used to replenish the Daily Challenge after a valid word. */
+  addTiles(count: number): void {
+    if (!Number.isFinite(count) || count <= 0) return;
+    const { width } = this.world.size;
+    const r = this.radius;
+    const placed: { x: number; y: number }[] = [];
+    for (let i = 0; i < Math.floor(count); i++) {
+      const seq = this.nextSeq++;
+      const spec = tileSpec(this.seed, seq, this.lang, this.difficulty);
+      const x = r + spec.x * Math.max(0, width - 2 * r);
+      let y = -r;
+      while (placed.some((p) => p.y === y && Math.abs(p.x - x) < r * 2.2)) y -= r * 2.2;
+      placed.push({ x, y });
+      this.world.spawn(this.letterOf(seq), x, y, r, spec.kind, seq);
+    }
+    this.draw();
+  }
+
   /** Pops a manually defused bomb with a short squash-and-fade animation. */
   popTile(tile: Tile): void {
     const { x, y } = tile.body.position;

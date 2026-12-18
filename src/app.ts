@@ -642,6 +642,7 @@ export function startApp(
       ui.fieldWrap.clientHeight,
     );
     game.removeTiles(tiles);
+    if (roundController.round?.kind === 'daily') game.addTiles(tiles.length);
     showScoreFloat(ui.fieldWrap, at, pointsText(outcome.basePoints), outcome.word);
     if (outcome.bonusPoints > 0) {
       // Show the bonus only after the word/points popup has finished, so the two never overlap.
