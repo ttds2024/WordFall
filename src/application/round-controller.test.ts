@@ -64,10 +64,13 @@ describe('RoundController state machine', () => {
   });
 
   it('uses the server-provided PvP duration instead of the local default', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
     const controller = new RoundController();
     controller.start('pvp', { seed: 42, delay: 0, durationMs: 180_000 }, vi.fn());
     expect(controller.round?.durationMs).toBe(180_000);
-    expect(controller.advance(180_000)).toBe(true);
+    vi.setSystemTime(180_000);
+    expect(controller.advance(0)).toBe(true);
     expect(controller.snapshot.phase).toBe('running');
     expect(controller.finish('You win')).toEqual({
       phase: 'finished',
