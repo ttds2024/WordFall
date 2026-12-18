@@ -8,6 +8,8 @@ export interface RoundStart {
   delay: number;
   /** Server-selected language for PvP, independent of the interface locale. */
   language?: Language;
+  /** Server-authoritative PvP duration; keeps the HUD countdown aligned with match completion. */
+  durationMs?: number;
 }
 
 export interface RoundLifecycleOptions {
@@ -65,7 +67,7 @@ export class RoundLifecycleController {
       kind,
       start,
       () => o.game.start(),
-      kind === 'bot' ? (o.botDurationMs?.() ?? ROUND_MS) : ROUND_MS,
+      start?.durationMs ?? (kind === 'bot' ? (o.botDurationMs?.() ?? ROUND_MS) : ROUND_MS),
     );
   }
 
