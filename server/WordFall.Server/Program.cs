@@ -286,8 +286,17 @@ app.MapGet("/economy/v3/rewarded-ad/status", async (
     if (provider != PlayerProviders.Vk) return (IResult)Results.NotFound();
 
     var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
-    var eligible = await gems.IsDailyRewardedAdAvailableAsync(provider, playerId, cancellationToken);
-    return (IResult)Results.Ok(new { eligible, rewardGems = 25, balance = wallet.Balance });
+    var claimedToday = await gems.GetDailyRewardedAdCountAsync(provider, playerId, cancellationToken);
+    var remainingToday = Math.Max(0, 5 - claimedToday);
+    return (IResult)Results.Ok(new
+    {
+        eligible = remainingToday > 0,
+        claimedToday,
+        remainingToday,
+        dailyLimit = 5,
+        rewardGems = 10,
+        balance = wallet.Balance
+    });
 });
 
 app.MapPost("/economy/v3/rewarded-ad/claim", async (
@@ -311,7 +320,7 @@ app.MapPost("/economy/v3/rewarded-ad/claim", async (
         return (IResult)Results.Conflict(new { error = "The daily rewarded-ad bonus has already been claimed." });
 
     var wallet = await gems.GetAsync(provider, playerId, cancellationToken);
-    return (IResult)Results.Ok(new { success = true, rewardGems = 25, balance = wallet.Balance });
+    return (IResult)Results.Ok(new { success = true, rewardGems = 10, balance = wallet.Balance });
 });
 
 // VK-only Gems shop. Prices are server configuration; clients can never submit price or quantity.

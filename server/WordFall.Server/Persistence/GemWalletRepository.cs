@@ -23,27 +23,27 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
         return wallet is null ? new GemWallet(0) : new GemWallet(wallet.Balance);
     }
 
-    public async Task<bool> IsDailyRewardedAdAvailableAsync(
+    public async Task<int> GetDailyRewardedAdCountAsync(
         string provider, string playerId, CancellationToken cancellationToken = default)
     {
-        if (provider != PlayerProviders.Vk || string.IsNullOrWhiteSpace(playerId)) return false;
+        if (provider != PlayerProviders.Vk || string.IsNullOrWhiteSpace(playerId)) return 5;
 
         await using var db = databases.Create(provider);
         var dayStart = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
-        return !await db.GemLedger.AnyAsync(
+        return await db.GemLedger.CountAsync(
             x => x.PlayerId == playerId && x.Reason == "rewarded_ad" &&
                 x.Source == "ad" && x.CreatedAtUtc >= dayStart,
             cancellationToken);
     }
 
-    /// <summary>Credits the once-per-UTC-day VK rewarded-video bonus.</summary>
+    /// <summary>Credits one of five daily VK rewarded-video bonuses.</summary>
     public async Task<bool> GrantDailyRewardedAdAsync(
         string provider, string playerId, string adEventId, CancellationToken cancellationToken = default)
     {
         if (provider != PlayerProviders.Vk || string.IsNullOrWhiteSpace(playerId) || playerId.Length > 32 ||
             !Guid.TryParse(adEventId, out _) || adEventId.Length > 64) return false;
 
-        const long rewardGems = 25;
+        const long rewardGems = 10;
         var idempotencyKey = $"rewarded-ad:{adEventId}";
         await using var db = databases.Create(provider);
         await using var transaction = await db.Database.BeginTransactionAsync(
@@ -64,11 +64,11 @@ public sealed class GemWalletRepository(ProviderDbContextFactory databases)
 
         var now = DateTimeOffset.UtcNow;
         var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
-        var alreadyClaimed = await db.GemLedger.AnyAsync(
+        var claimedToday = await db.GemLedger.CountAsync(
             x => x.PlayerId == playerId && x.Reason == "rewarded_ad" &&
                 x.Source == "ad" && x.CreatedAtUtc >= dayStart,
             cancellationToken);
-        if (alreadyClaimed || !await db.Players.AnyAsync(x => x.PlayerId == playerId, cancellationToken))
+        if (claimedToday >= 5 || !await db.Players.AnyAsync(x => x.PlayerId == playerId, cancellationToken))
         {
             await transaction.RollbackAsync(cancellationToken);
             return false;
