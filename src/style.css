@@ -1164,6 +1164,7 @@ dialog .primary {
   width: clamp(30px, 7.5vw, 39px);
   height: clamp(30px, 7.5vw, 39px);
   flex: none;
+  object-fit: contain;
 }
 
 .menu-options .menu-tile b {
