@@ -14,8 +14,8 @@ export class RoundTimer {
 
   /**
    * Without a clock the round lasts its durationMs of play time, as given to advance(), so it can be
-   * paused. With one (an online round) it starts `delay` ms from now and ends ROUND_MS later by that
-   * clock whatever happens to the game meanwhile, so both players' rounds end together.
+   * paused. With one (an online round) it starts `delay` ms from now and ends after the configured duration by
+   * that clock whatever happens to the game meanwhile, so both players' rounds end together.
    */
   constructor(
     readonly kind: RoundKind,
