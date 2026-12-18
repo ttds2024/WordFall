@@ -48,7 +48,7 @@ describe('settings', () => {
     const storage = new MemoryStorage() as unknown as Storage;
     storage.setItem(
       'wordfall.settings',
-      '{"mode":"auto","opponent":"bot","lang":"ru","difficulty":"hard"}',
+      '{"mode":"auto","opponent":"bot","lang":"ru","difficulty":"hard","botDurationMinutes":5}',
     );
     expect(loadSettings(defaults, storage)).toEqual({
       lang: 'ru',
