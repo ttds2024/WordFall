@@ -440,25 +440,6 @@ export function setupGameHudLayout(): void {
       text-align: center;
     }
     .powerup-slot .joker-count::before { content: 'x'; }
-    .powerup-slot .owned-inventory-count {
-      position: absolute;
-      top: -5px;
-      left: -5px;
-      z-index: 2;
-      min-width: 17px;
-      box-sizing: border-box;
-      padding: 2px 4px;
-      border: 1px solid rgba(255,255,255,.75);
-      border-radius: 9px;
-      background: #5278d8;
-      color: #fff;
-      font-size: 10px;
-      font-weight: 900;
-      line-height: 1.1;
-      text-align: center;
-      pointer-events: none;
-    }
-    .powerup-slot .owned-inventory-count[hidden] { display: none !important; }
     .powerup-slot .scanner-button {
       display: flex;
       align-items: center;
