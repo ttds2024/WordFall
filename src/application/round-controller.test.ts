@@ -67,9 +67,9 @@ describe('RoundController state machine', () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const controller = new RoundController();
-    controller.start('pvp', { seed: 42, delay: 0, durationMs: 180_000 }, vi.fn());
-    expect(controller.round?.durationMs).toBe(180_000);
-    vi.setSystemTime(180_000);
+    controller.start('pvp', { seed: 42, delay: 0, durationMs: 100_000 }, vi.fn());
+    expect(controller.round?.durationMs).toBe(100_000);
+    vi.setSystemTime(100_000);
     expect(controller.advance(0)).toBe(true);
     expect(controller.snapshot.phase).toBe('running');
     expect(controller.finish('You win')).toEqual({
