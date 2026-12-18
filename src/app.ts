@@ -1,5 +1,5 @@
 import { setupAuth } from './auth/ui';
-import { setupShop, spendShopInventoryItem } from './net/shop';
+import { fetchShopInventory, setupShop, spendShopInventoryItem } from './net/shop';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
 import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
 import { fetchLeaderboard } from './net/leaderboard';
@@ -111,6 +111,33 @@ export function startApp(
     language: () => settings.lang,
   });
 
+  let pvpOwnedInventory: { joker: number; shield: number } | undefined;
+  let pvpInventoryRevision = 0;
+
+  function renderPvpOwnedInventory(): void {
+    hud.renderOwnedInventory(pvpOwnedInventory?.joker, pvpOwnedInventory?.shield);
+  }
+
+  async function refreshPvpOwnedInventory(): Promise<void> {
+    const revision = pvpInventoryRevision;
+    pvpOwnedInventory = undefined;
+    renderPvpOwnedInventory();
+    try {
+      await auth.ready();
+      if (auth.provider() !== 'vk') return;
+      const token = auth.accessToken();
+      if (!token) return;
+      const inventory = await fetchShopInventory(token);
+      // Do not overwrite a more recent local decrement if a Joker/Shield was used
+      // while this inventory request was in flight.
+      if (revision !== pvpInventoryRevision) return;
+      pvpOwnedInventory = inventory;
+      renderPvpOwnedInventory();
+    } catch (error) {
+      console.warn('Could not load PvP Shop inventory', error);
+    }
+  }
+
   /** Persists a successfully consumed PvP item in the authenticated VK player's Shop inventory. */
   async function spendPvpInventoryItem(itemKey: 'joker' | 'shield'): Promise<void> {
     try {
@@ -127,6 +154,14 @@ export function startApp(
         if (error instanceof Error &&
             ['INSUFFICIENT', 'SESSION', 'UNAVAILABLE'].includes(error.message)) throw error;
         await spendShopInventoryItem(token, itemKey, idempotencyKey);
+      }
+      pvpInventoryRevision++;
+      if (pvpOwnedInventory) {
+        pvpOwnedInventory = {
+          ...pvpOwnedInventory,
+          [itemKey]: Math.max(0, pvpOwnedInventory[itemKey] - 1),
+        };
+        renderPvpOwnedInventory();
       }
     } catch (error) {
       console.error(`Could not persist PvP ${itemKey} consumption`, error);
@@ -233,6 +268,7 @@ export function startApp(
       resultDialog.close();
       startRound('pvp', { seed: message.seed, delay: 0, language: message.lang });
       jokers = message.stars;
+      void refreshPvpOwnedInventory();
       render();
     },
     pick: (tiles) => {
@@ -446,6 +482,11 @@ export function startApp(
   function startRound(kind: RoundKind, start?: RoundStart): void {
     bombDefusers = 5;
     shields = 5;
+    if (kind !== 'pvp') {
+      pvpOwnedInventory = undefined;
+      pvpInventoryRevision++;
+      renderPvpOwnedInventory();
+    }
     roundLifecycle.start(kind, start);
     hud.renderBombDefusers(bombDefusers);
     hud.renderShields(shields, settings.lang);

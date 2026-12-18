@@ -61,9 +61,28 @@ export interface WordDisplayState {
 
 /** Owns DOM presentation for the word bar, joker stock, score bar and static translations. */
 export class GameHud {
+  private ownedJokers: number | undefined;
+  private ownedShields: number | undefined;
+
   constructor(private readonly elements: GameHudElements) {
     const shieldIcon = this.elements.shieldCounter.querySelector<HTMLImageElement>('.shield-icon');
     if (shieldIcon) shieldIcon.src = shieldIconUrl;
+  }
+
+  /** In PvP, the single visible number on each icon is the player's full Shop stock. */
+  renderOwnedInventory(joker?: number, shield?: number): void {
+    this.ownedJokers = joker;
+    this.ownedShields = shield;
+    if (joker !== undefined) {
+      this.elements.jokerCount.hidden = false;
+      this.elements.jokerCount.textContent = String(joker);
+      this.elements.jokerButton.classList.toggle('empty', joker === 0);
+    }
+    if (shield !== undefined) {
+      this.elements.shieldCount.hidden = false;
+      this.elements.shieldCount.textContent = String(shield);
+      this.elements.shieldCounter.classList.toggle('empty', shield === 0);
+    }
   }
 
   renderWord(state: WordDisplayState): void {
@@ -85,26 +104,28 @@ export class GameHud {
 
   renderJokers(stock: number, inWord: boolean, lang: Language, unlimited = false): void {
     const left = stock - (inWord ? 1 : 0);
-    this.elements.jokerCount.hidden = unlimited;
-    this.elements.jokerCount.textContent = String(left);
-    this.elements.jokerButton.classList.toggle('unlimited', unlimited);
-    this.elements.jokerButton.classList.toggle('empty', !unlimited && left === 0);
+    const displayed = this.ownedJokers ?? left;
+    this.elements.jokerCount.hidden = unlimited && this.ownedJokers === undefined;
+    this.elements.jokerCount.textContent = String(displayed);
+    this.elements.jokerButton.classList.toggle('unlimited', unlimited && this.ownedJokers === undefined);
+    this.elements.jokerButton.classList.toggle('empty', displayed === 0);
     this.elements.jokerButton.setAttribute('aria-pressed', String(inWord));
-    this.elements.jokerButton.setAttribute('aria-label', `${t(lang, 'useJoker')}: ${left}`);
+    this.elements.jokerButton.setAttribute('aria-label', `${t(lang, 'useJoker')}: ${displayed}`);
   }
 
   renderShields(count: number, lang: Language, unlimited = false): void {
-    this.elements.shieldCount.hidden = unlimited;
-    this.elements.shieldCount.textContent = String(count);
-    this.elements.shieldCounter.classList.toggle('unlimited', unlimited);
-    this.elements.shieldCounter.classList.toggle('empty', !unlimited && count === 0);
+    const displayed = this.ownedShields ?? count;
+    this.elements.shieldCount.hidden = unlimited && this.ownedShields === undefined;
+    this.elements.shieldCount.textContent = String(displayed);
+    this.elements.shieldCounter.classList.toggle('unlimited', unlimited && this.ownedShields === undefined);
+    this.elements.shieldCounter.classList.toggle('empty', displayed === 0);
     this.elements.shieldCounter.setAttribute(
       'aria-label',
-      unlimited
+      unlimited && this.ownedShields === undefined
         ? (lang === 'ru' ? 'Щит: бесконечный; защищает выбранные буквы от взрыва' : 'Shield: unlimited; protects selected letters from a bomb blast')
         : lang === 'ru'
-          ? `Щит: ${count}; защищает выбранные буквы от взрыва`
-          : `Shield: ${count}; protects selected letters from a bomb blast`,
+          ? `Щит: ${displayed}; защищает выбранные буквы от взрыва`
+          : `Shield: ${displayed}; protects selected letters from a bomb blast`,
     );
   }
 
