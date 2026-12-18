@@ -15,6 +15,7 @@ import { DictionaryLoader } from './application/dictionary-loader';
 import { OnlineGameMessageController } from './application/online-game-message-controller';
 import { Dictionary } from './core/dictionary';
 import { type RoundKind } from './core/round';
+import { shouldPlayBackgroundMusic } from './audio/music-policy';
 import { RoundController } from './application/round-controller';
 import {
   RoundLifecycleController,
@@ -100,7 +101,6 @@ export function startApp(
   const tracker = new WordTracker<WordItem>(undefined);
   const sounds = new Sounds();
   sounds.enabled = settings.sound;
-  if (settings.sound) sounds.startMusic();
   updateSoundButton();
   const auth = setupAuth(() => settings.lang, vkPlayerName);
   setupShop({
@@ -214,6 +214,14 @@ export function startApp(
   let shields = 5;
   let toastTimer = 0;
   const roundController = new RoundController();
+
+  function syncBackgroundMusic(): void {
+    if (shouldPlayBackgroundMusic(roundController.round?.kind, !ui.menu.hidden, settings.sound)) {
+      sounds.startMusic();
+    } else {
+      sounds.stopMusic();
+    }
+  }
   /** The finished round the result window is showing. */
   let result: { kind: RoundKind; timeUp: boolean; title?: string } | undefined;
   let dictionary: Dictionary | undefined;
@@ -493,16 +501,19 @@ export function startApp(
       renderPvpOwnedInventory();
     }
     roundLifecycle.start(kind, start);
+    syncBackgroundMusic();
     hud.renderBombDefusers(bombDefusers);
     hud.renderShields(shields, settings.lang);
   }
 
   function resumeRound(): void {
     roundLifecycle.resume();
+    syncBackgroundMusic();
   }
 
   function dropRound(): void {
     roundLifecycle.drop();
+    syncBackgroundMusic();
   }
 
   function endRound(title?: string): void {
@@ -516,6 +527,7 @@ export function startApp(
         .catch(() => showToast(t(settings.lang, 'leaderboardFailed'), 'bad'));
     }
     roundLifecycle.end(title);
+    syncBackgroundMusic();
   }
 
   /** Builds the result window's title and score presentation for the completed round. */
@@ -804,14 +816,13 @@ export function startApp(
 
   ui.menuSettings.addEventListener('click', settingsDialog.open);
   ui.settingsClose.addEventListener('click', () => ui.dialog.close('cancel'));
-  // Retry initial playback after the first gesture if the browser blocked autoplay.
-  window.addEventListener('pointerdown', () => sounds.startMusic(), { once: true });
-  window.addEventListener('keydown', () => sounds.startMusic(), { once: true });
+  // Retry playback after a gesture only while an eligible game round is active.
+  window.addEventListener('pointerdown', syncBackgroundMusic);
+  window.addEventListener('keydown', syncBackgroundMusic);
   ui.soundButton.addEventListener('click', () => {
     settings.sound = !settings.sound;
     sounds.enabled = settings.sound;
-    if (settings.sound) sounds.startMusic();
-    else sounds.stopMusic();
+    syncBackgroundMusic();
     saveSettings(settings, storage);
     updateSoundButton();
     sounds.play('clicked');
