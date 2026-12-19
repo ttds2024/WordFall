@@ -42,7 +42,7 @@ export class Sounds {
   startMusic(): void {
     if (!this.enabled) return;
     const track = this.musicTracks[this.currentMusicTrack];
-    if (!track.paused) return;
+    if (!track || !track.paused) return;
     void track.play().catch(() => {
       // Autoplay restrictions are handled by retrying on the next user interaction.
     });
