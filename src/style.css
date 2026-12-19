@@ -1269,7 +1269,8 @@ dialog .primary {
 
 /* Settings on the menu: a quiet text button. */
 #menu-settings,
-#menu-leaderboard {
+#menu-leaderboard,
+#how-to-play-button {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
