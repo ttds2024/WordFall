@@ -814,7 +814,7 @@ dialog .primary {
   padding: 0;
   border: 0;
   border-bottom: 0;
-  font-size: clamp(128px, 18vw, 184px);
+  font-size: clamp(256px, 36vw, 368px);
   font-weight: 900;
   transform: translateY(-28px);
   letter-spacing: 0.02em;
@@ -884,6 +884,10 @@ dialog .primary {
   color: var(--yellow);
   font-size: 16px;
   font-variant-numeric: tabular-nums;
+}
+
+#menu-title .menu-title-pumpkin:first-of-type {
+  display: none;
 }
 
 .menu-title-pumpkin {
@@ -1586,7 +1590,7 @@ button.provider.vk {
 :root[data-theme='8bit'] .menu h1 {
   padding: 0;
   border: 0;
-  font-size: clamp(40px, 5vw, 52px);
+  font-size: clamp(80px, 10vw, 104px);
   transform: translateY(-28px);
   text-shadow: 4px 4px 0 var(--green-edge);
 }
@@ -1763,7 +1767,7 @@ button.provider.vk {
 :root[data-theme='christmas'] .menu h1 {
   padding: 0;
   border: 0;
-  font-size: clamp(152px, 18vw, 192px);
+  font-size: clamp(304px, 36vw, 384px);
   transform: translateY(-28px);
   color: var(--yellow);
 }
