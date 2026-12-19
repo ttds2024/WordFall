@@ -9,6 +9,7 @@ const VUS = Number(__ENV.VUS || 20);
 const SESSION_SECONDS = Number(__ENV.SESSION_SECONDS || 30);
 const PICK_INTERVAL_MS = Number(__ENV.PICK_INTERVAL_MS || 1000);
 
+const authSuccess = new Rate('guest_auth_success');
 const started = new Rate('matches_started');
 const connectionErrors = new Counter('websocket_connection_errors');
 const startLatency = new Trend('match_start_latency', true);
@@ -27,6 +28,7 @@ export const options = {
     },
   },
   thresholds: {
+    guest_auth_success: ['rate==1'],
     websocket_connection_errors: ['count==0'],
     matches_started: ['rate>0.95'],
     match_start_latency: ['p(95)<15000'],
@@ -38,6 +40,30 @@ export const options = {
 };
 
 export default function () {
+  const guestName = `load-${__VU}-${__ITER}`;
+  const authResponse = http.post(
+    `${BASE_URL}/auth/v2/guest`,
+    JSON.stringify({ name: guestName }),
+    { headers: { 'Content-Type': 'application/json' }, tags: { endpoint: 'guest-auth' } },
+  );
+  const authenticated = check(authResponse, {
+    'guest authentication returns HTTP 200': (r) => r.status === 200,
+    'guest authentication returns an access token': (r) => {
+      try {
+        return Boolean(r.json('accessToken'));
+      } catch {
+        return false;
+      }
+    },
+  });
+  authSuccess.add(authenticated);
+  if (!authenticated) {
+    connectionErrors.add(1);
+    started.add(false);
+    return;
+  }
+
+  const accessToken = authResponse.json('accessToken');
   const connectedAt = Date.now();
   let lastClaimSentAt = 0;
   let pickTimer;
@@ -51,11 +77,11 @@ export default function () {
     tags: { endpoint: 'pvp-websocket' },
   }, (socket) => {
     socket.on('open', () => {
+      // PlayerSession requires a valid provider-scoped JWT as the first frame.
+      socket.send(JSON.stringify({ type: 'auth', accessToken }));
       socket.send(JSON.stringify({
         type: 'quick',
         lang: __ENV.LANG || 'en',
-        name: `load-${__VU}-${__ITER}`,
-        playerId: `00000000-0000-4000-8000-${String(__VU).padStart(12, '0')}`,
       }));
     });
 
@@ -78,7 +104,7 @@ export default function () {
           const sentAtToken = Date.now() % 2000000000;
           socket.send(JSON.stringify({ type: 'pick', tiles: [sentAtToken] }));
         }, PICK_INTERVAL_MS);
-        // Deliberately invalid tile IDs exercise the authoritative rejection path without
+        // Deliberately invalid tile IDs exercise authoritative rejection without
         // changing scores, consuming tiles, or touching persistent ratings.
         claimTimer = socket.setInterval(() => {
           lastClaimSentAt = Date.now();
