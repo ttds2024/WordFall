@@ -395,6 +395,9 @@ export function startApp(
     protectFromExplosion: (tiles) => {
       if (roundController.round?.kind === 'daily') return [];
       const selected = tiles.filter((tile) => tracker.includes(tile));
+      // Physics removes every tile in the blast before the shield callback runs; restore the
+      // selected letters so the shield protects them both in the word and on the field.
+      game.restoreTiles(selected);
       const unlimitedShields = roundController.round?.kind === 'bot';
       if (selected.length === 0 || (!unlimitedShields && shields <= 0)) return [];
       if (!unlimitedShields) {
