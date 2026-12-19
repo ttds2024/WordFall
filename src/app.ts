@@ -653,7 +653,6 @@ export function startApp(
     }
     bombDefusers--;
     game.popTile(tile);
-    sounds.play('pop');
     bumpScore(ui.badDefuserCount.parentElement ?? ui.badDefuserCount);
     render();
   }
