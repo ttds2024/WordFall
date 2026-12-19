@@ -115,7 +115,8 @@ export function setupShop(options: ShopOptions): void {
       const buy = document.createElement('button');
       buy.type = 'button';
       buy.className = 'primary shop-buy';
-      buy.textContent = text('Buy', 'Купить');
+      buy.textContent = text('Buy Gems', 'Купить Gems');
+      buy.setAttribute('aria-label', text(`Buy ${item.gems} Gems for ${item.votes} VK votes`, `Купить ${item.gems} Gems за ${item.votes} голосов VK`));
       buy.disabled = busy;
       buy.addEventListener('click', () => void buyGems(item));
       details.append(title, description, price);
