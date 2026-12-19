@@ -75,6 +75,7 @@ export interface ShopOptions {
   token: () => string | undefined;
   ready: () => Promise<void>;
   language: () => string;
+  onBuyGemsClick?: () => void;
 }
 
 /** VK Games-only shop UI backed by the authoritative Gems shop API. */
@@ -117,7 +118,10 @@ export function setupShop(options: ShopOptions): void {
       buy.className = 'primary shop-buy';
       buy.textContent = text('Buy', 'Купить');
       buy.disabled = busy;
-      buy.addEventListener('click', () => void buyGems(item));
+      buy.addEventListener('click', () => {
+        options.onBuyGemsClick?.();
+        void buyGems(item);
+      });
       details.append(title, description, price);
       card.append(icon, details, buy);
       gemProducts.append(card);
