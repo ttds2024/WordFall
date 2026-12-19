@@ -178,6 +178,30 @@ export function startApp(
   const menuPlayerInitial = document.querySelector<HTMLElement>('#menu-player-initial')!;
   const menuPlayerName = document.querySelector<HTMLElement>('#menu-player-name')!;
   const menuPlayerRating = document.querySelector<HTMLElement>('#menu-player-rating')!;
+  const vsPlayerRating = document.querySelector<HTMLElement>('#vs-player-rating')!;
+  let currentPvpRating: number | undefined;
+
+  function renderVsPlayerRating(): void {
+    const isPvp = roundController.round?.kind === 'pvp';
+    vsPlayerRating.hidden = !isPvp;
+    if (isPvp) {
+      const value = currentPvpRating === undefined ? '—' : String(currentPvpRating);
+      const label = t(settings.lang, 'rating') + ': ' + value;
+      vsPlayerRating.textContent = label;
+      vsPlayerRating.setAttribute('aria-label', label);
+    }
+  }
+
+  async function refreshPvpPlayerRating(): Promise<void> {
+    try {
+      const leaderboard = await fetchLeaderboard(settings.lang, auth.accessToken());
+      const player = leaderboard.player ?? leaderboard.entries.find((entry) => entry.isYou);
+      if (player) currentPvpRating = player.rating;
+    } catch {
+      // Keep the last known rating visible if the leaderboard service is temporarily unavailable.
+    }
+    renderVsPlayerRating();
+  }
 
   async function refreshMenuPlayer(): Promise<void> {
     await auth.ready();
@@ -198,7 +222,11 @@ export function startApp(
     try {
       const leaderboard = await fetchLeaderboard(settings.lang, auth.accessToken());
       const player = leaderboard.player ?? leaderboard.entries.find((entry) => entry.isYou);
-      if (player) menuPlayerRating.textContent = String(player.rating);
+      if (player) {
+        currentPvpRating = player.rating;
+        menuPlayerRating.textContent = String(player.rating);
+        renderVsPlayerRating();
+      }
     } catch {
       // The profile remains available when the rating service is offline or not configured.
     }
@@ -341,7 +369,9 @@ export function startApp(
       leaveServer();
       // The server sends each player their own post-match rating. Update the profile
       // immediately so the menu does not show the pre-match value until a page reload.
+      currentPvpRating = message.rating;
       menuPlayerRating.textContent = String(message.rating);
+      renderVsPlayerRating();
       const change =
         message.ratingChange > 0 ? `+${message.ratingChange}` : String(message.ratingChange);
       endRound(
@@ -469,6 +499,8 @@ export function startApp(
         ? playerName
         : t(settings.lang, 'you');
       ui.vsAvatarInitial.textContent = playerName.charAt(0).toUpperCase();
+      renderVsPlayerRating();
+      if (isPvp) void refreshPvpPlayerRating();
       if (kind === 'bot' || kind === 'daily') {
         void auth.ready().then(() => {
           if (roundController.round?.kind === kind) {

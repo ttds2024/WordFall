@@ -2167,7 +2167,6 @@ button:active:not(:disabled) {
 .how-to-play-dialog .how-to-play-tip { padding:12px; border-radius:12px; background:rgba(88,204,2,.10); color:var(--fg); }
 #how-to-play-done { display:block; width:100%; margin-top:14px; }
 
-
 /* Keep the ordered-list markers while placing the power-up icons beside the text. */
 .how-to-play-rules li {
   display: list-item;
@@ -2179,4 +2178,18 @@ button:active:not(:disabled) {
   height: 34px;
   margin: 0 10px 4px 0;
   object-fit: contain;
+/* Show the current language-specific PvP rating directly below the player's name. */
+.vs-player-rating {
+  display: block;
+  color: var(--yellow);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vs-player-rating[hidden] { display: none; }
+@media (max-width: 380px) {
+  .vs-player-rating { font-size: 8px; }
 }
