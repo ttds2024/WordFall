@@ -75,7 +75,8 @@ export interface ShopOptions {
   token: () => string | undefined;
   ready: () => Promise<void>;
   language: () => string;
-  onBuyGemsClick?: () => void;
+  onGemsPurchased?: () => void;
+  onRewardedAdClaimed?: () => void;
 }
 
 /** VK Games-only shop UI backed by the authoritative Gems shop API. */
@@ -90,6 +91,7 @@ export function setupShop(options: ShopOptions): void {
   const ru = () => options.language() === 'ru';
   const text = (en: string, russian: string) => ru() ? russian : en;
   let busy = false;
+  let rewardGems = 25;
 
   function setStatus(message: string, kind: 'error' | 'success' | 'muted' = 'muted'): void {
     status.textContent = message;
@@ -118,10 +120,7 @@ export function setupShop(options: ShopOptions): void {
       buy.className = 'primary shop-buy';
       buy.textContent = text('Buy', 'Купить');
       buy.disabled = busy;
-      buy.addEventListener('click', () => {
-        options.onBuyGemsClick?.();
-        void buyGems(item);
-      });
+      buy.addEventListener('click', () => void buyGems(item));
       details.append(title, description, price);
       card.append(icon, details, buy);
       gemProducts.append(card);
@@ -139,6 +138,7 @@ export function setupShop(options: ShopOptions): void {
 
   async function loadDailyRewardStatus(token: string): Promise<void> {
     const data = await request<DailyRewardStatus>('/economy/v3/rewarded-ad/status', token);
+    rewardGems = data.rewardGems;
     rewardedAdButton.disabled = busy || !data.eligible;
     rewardedAdButton.textContent = data.eligible
       ? text(`Watch ad · +${data.rewardGems} Gems`, `Посмотреть рекламу · +${data.rewardGems} Gems`)
@@ -154,7 +154,7 @@ export function setupShop(options: ShopOptions): void {
     busy = true;
     rewardedAdButton.disabled = true;
     rewardedAdButton.textContent = text('Loading ad…', 'Загружаем рекламу…');
-    setStatus(text('Watch the video to receive 10 Gems.', 'Досмотрите видео, чтобы получить 10 Gems.'));
+    setStatus(text(`Watch the video to receive ${rewardGems} Gems.`, `Досмотрите видео, чтобы получить ${rewardGems} Gems.`));
     try {
       await options.ready();
       const token = options.token();
@@ -173,7 +173,8 @@ export function setupShop(options: ShopOptions): void {
         body: JSON.stringify({ adEventId }),
       });
       balance.textContent = claim.balance.toLocaleString();
-      setStatus(text('10 Gems added to your balance!', '10 Gems начислены на ваш баланс!'), 'success');
+      options.onRewardedAdClaimed?.();
+      setStatus(text(`${claim.rewardGems} Gems added to your balance!`, `На баланс начислено ${claim.rewardGems} Gems!`), 'success');
     } catch (error) {
       const reason = error instanceof Error ? error.message : '';
       setStatus(
@@ -194,20 +195,45 @@ export function setupShop(options: ShopOptions): void {
     }
   }
 
+  async function waitForGemsCredit(token: string, previousBalance: number, expectedGems: number): Promise<boolean> {
+    // VK's payment notification is processed by the server asynchronously after the order box closes.
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const shop = await request<ShopResponse>('/economy/v3/shop', token);
+      balance.textContent = shop.balance.toLocaleString();
+      if (shop.balance >= previousBalance + expectedGems) return true;
+      if (attempt < 59) await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    return false;
+  }
   async function buyGems(item: GemProduct): Promise<void> {
     if (busy) return;
     busy = true;
     setStatus(text('Opening VK payment…', 'Открываем оплату VK…'));
     gemProducts.querySelectorAll<HTMLButtonElement>('button').forEach((button) => { button.disabled = true; });
     try {
+      await options.ready();
+      const token = options.token();
+      if (!token) throw new Error('SESSION');
+      const before = await request<ShopResponse>('/economy/v3/shop', token);
+      balance.textContent = before.balance.toLocaleString();
       await bridge.send('VKWebAppShowOrderBox', { type: 'item', item: item.itemKey });
-      setStatus(text(
-        'VK returned from the payment window. Gems are credited after the server verifies VK payment notification.',
-        'Окно оплаты VK закрыто. Gems будут начислены после проверки серверного уведомления VK.',
-      ), 'success');
+      setStatus(text('Waiting for VK to confirm the payment…', 'Ожидаем подтверждения оплаты от VK…'));
+      const credited = await waitForGemsCredit(token, before.balance, item.gems);
+      if (credited) {
+        options.onGemsPurchased?.();
+        setStatus(text(item.gems + ' Gems added to your balance!', 'На баланс начислено ' + item.gems + ' Gems!'), 'success');
+      } else {
+        setStatus(text(
+          'Payment confirmation is still pending. Your balance will update when VK confirms the payment.',
+          'Подтверждение оплаты ещё не получено. Баланс обновится после подтверждения платежа VK.',
+        ), 'muted');
+      }
       await load();
-    } catch {
-      setStatus(text('Payment was cancelled or VK Payments is unavailable.', 'Оплата отменена или VK Payments недоступен.'), 'error');
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : '';
+      setStatus(reason === 'SESSION'
+        ? text('Please reopen the game and sign in again.', 'Перезапустите игру и войдите снова.')
+        : text('Payment was cancelled or VK Payments is unavailable.', 'Оплата отменена или VK Payments недоступен.'), 'error');
     } finally {
       busy = false;
       gemProducts.querySelectorAll<HTMLButtonElement>('button').forEach((button) => { button.disabled = false; });
