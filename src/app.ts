@@ -73,6 +73,10 @@ export function startApp(
   );
 
   const ui = getAppElements();
+  const howToPlayDialog = document.querySelector<HTMLDialogElement>('#how-to-play-dialog')!;
+  document.querySelector<HTMLButtonElement>('#how-to-play-button')!.addEventListener('click', () => howToPlayDialog.showModal());
+  document.querySelector<HTMLButtonElement>('#how-to-play-close')!.addEventListener('click', () => howToPlayDialog.close());
+  document.querySelector<HTMLButtonElement>('#how-to-play-done')!.addEventListener('click', () => howToPlayDialog.close());
   ui.badDefuserIcon.src = badUrl;
   setupGameHudLayout();
   const resultDialog = new ResultDialog(ui.resultDialog);
