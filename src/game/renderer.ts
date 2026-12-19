@@ -1,7 +1,6 @@
 import badUrl from '../images/bad.png';
 import greenUrl from '../images/green.png';
 import goldUrl from '../images/gold.png';
-import pumpkinUrl from '../images/pumpkin.svg';
 import pumpkinBigUrl from '../images/pumpkin-big.svg';
 import starUrl from '../images/star.svg';
 import type { Difficulty, Theme } from '../settings';
@@ -223,10 +222,10 @@ function drawGhost(ctx: CanvasRenderingContext2D, r: number, letter: string): vo
     ctx.fill();
   }
   ctx.globalAlpha = GHOST_ALPHA;
-  const image = picture(pumpkinUrl);
+  const image = picture(pumpkinBigUrl);
   if (image) {
     ctx.filter = 'hue-rotate(190deg) saturate(0.35) brightness(1.5)';
-    drawCentred(ctx, image, r * 2.3, 800 / 600);
+    drawCentred(ctx, image, r * 2.3, 1);
     ctx.filter = 'none';
   }
   ctx.globalAlpha = 1;

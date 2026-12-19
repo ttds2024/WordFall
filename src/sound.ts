@@ -1,42 +1,60 @@
 import clickedUrl from './audio/clicked.mp3';
 import successUrl from './audio/success.mp3';
 import purchaseUrl from './audio/purchase.mp3';
-import backgroundMusicUrl from './audio/background-music.mp3';
+import popUrl from './audio/pop.mp3';
+import epicMusicUrl from './audio/epic.mp3';
+import backMusicUrl from './audio/back.mp3';
 
-export type SoundName = 'clicked' | 'success' | 'purchase';
+export type SoundName = 'clicked' | 'success' | 'purchase' | 'pop';
 
-const URLS: Record<SoundName, string> = { clicked: clickedUrl, success: successUrl, purchase: purchaseUrl };
+const URLS: Record<SoundName, string> = {
+  clicked: clickedUrl,
+  success: successUrl,
+  purchase: purchaseUrl,
+  pop: popUrl,
+};
 
 /**
- * The game's sound effects (src/audio), played through Web Audio so they start at once, even on
- * phones. The audio context is created on the first sound, which always follows a tap, since
- * browsers only allow audio to start from one. Sounds load on first use; one that fails to load
- * stays silent.
+ * Game sound effects use Web Audio so they start promptly on phones. Audio is decoded on first
+ * use; a failed sound stays silent. Background tracks alternate when each track finishes.
  */
 export class Sounds {
   /** Off means silent; set from Settings. */
   enabled = true;
   private context: AudioContext | undefined;
   private readonly buffers = new Map<SoundName, Promise<AudioBuffer | undefined>>();
-  private readonly music = new Audio(backgroundMusicUrl);
+  private readonly musicTracks = [new Audio(epicMusicUrl), new Audio(backMusicUrl)];
+  private currentMusicTrack = 0;
 
   constructor() {
-    this.music.loop = true;
-    this.music.preload = 'auto';
+    for (const track of this.musicTracks) {
+      track.loop = false;
+      track.preload = 'auto';
+      track.addEventListener('ended', () => {
+        if (track !== this.musicTracks[this.currentMusicTrack] || !this.enabled) return;
+        this.currentMusicTrack = (this.currentMusicTrack + 1) % this.musicTracks.length;
+        this.startMusic();
+      });
+    }
   }
 
-  /** Starts looping background music when sound is enabled. Browser autoplay may require a gesture. */
+  /** Starts the current background track; the next track starts automatically when it ends. */
   startMusic(): void {
-    if (!this.enabled || !this.music.paused) return;
-    void this.music.play().catch(() => {
+    if (!this.enabled) return;
+    const track = this.musicTracks[this.currentMusicTrack];
+    if (!track || !track.paused) return;
+    void track.play().catch(() => {
       // Autoplay restrictions are handled by retrying on the next user interaction.
     });
   }
 
-  /** Stops the background track immediately when sound is switched off. */
+  /** Stops background music immediately and resets both tracks for the next round. */
   stopMusic(): void {
-    this.music.pause();
-    this.music.currentTime = 0;
+    for (const track of this.musicTracks) {
+      track.pause();
+      track.currentTime = 0;
+    }
+    this.currentMusicTrack = 0;
   }
 
   play(name: SoundName): void {
