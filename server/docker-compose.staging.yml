@@ -6,6 +6,8 @@ services:
       context: ..
       dockerfile: server/Dockerfile
     restart: unless-stopped
+    cpus: 0.50
+    mem_limit: 256m
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       DOTNET_gcServer: "0"
