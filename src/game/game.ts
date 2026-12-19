@@ -153,6 +153,12 @@ export class Game {
     for (const tile of tiles) this.world.remove(tile);
   }
 
+  /** Puts shield-protected tiles back after the physics engine has processed an explosion. */
+  restoreTiles(tiles: readonly Tile[]): void {
+    for (const tile of tiles) this.world.restore(tile);
+    this.draw();
+  }
+
   /** Queues deterministic Daily Challenge tiles for staggered, randomized release. */
   addTiles(count: number): void {
     if (!Number.isFinite(count) || count <= 0) return;
