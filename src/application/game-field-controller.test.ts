@@ -36,7 +36,6 @@ function setup(roundKind: 'solo' | 'bot' | 'pvp' | undefined = 'solo', pending =
     clearWord: calls.clear,
     collectJoker: calls.collect,
     defuseBomb: calls.defuse,
-    playClick: calls.click,
     render: calls.render,
     invalidateBot: calls.invalidate,
     sendSpell: calls.spell,
@@ -62,7 +61,7 @@ describe('GameFieldController', () => {
     expect(calls.defuse).toHaveBeenCalledTimes(1);
     expect(calls.add).toHaveBeenCalledTimes(3);
     expect(calls.removeField).toHaveBeenCalledTimes(1);
-    expect(calls.click).toHaveBeenCalledTimes(3);
+    expect(calls.click).not.toHaveBeenCalled();
     expect(calls.render).toHaveBeenCalledTimes(3);
   });
 

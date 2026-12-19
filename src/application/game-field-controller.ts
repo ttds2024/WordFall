@@ -14,7 +14,6 @@ export interface GameFieldActions {
   clearWord(): void;
   collectJoker(tile: Tile): void;
   defuseBomb(tile: Tile): void;
-  playClick(): void;
   render(): void;
   invalidateBot(changed: readonly Tile[]): void;
   sendSpell(hat: number, changed: readonly Tile[]): void;
@@ -49,7 +48,6 @@ export class GameFieldController implements GameHandlers {
     if (tile.kind === 'ghost') a.removeFromField(tile);
     else tile.selected = true;
     a.addToWord(tile);
-    a.playClick();
     a.render();
   }
 
