@@ -2165,6 +2165,13 @@ button:active:not(:disabled) {
   color: var(--fg);
 }
 .how-to-play-dialog::backdrop { background: rgba(0, 0, 0, .72); }
+.how-to-play-dialog > .settings-close {
+  z-index: 2;
+  pointer-events: auto;
+}
+.how-to-play-dialog > .settings-close svg {
+  pointer-events: none;
+}
 .how-to-play-header { position:relative; display:flex; align-items:center; justify-content:center; min-height:36px; gap:12px; }
 .how-to-play-header h2 { width:100%; margin:0; padding:0 42px; text-align:center; font-size:clamp(22px, 5vw, 28px); }
 .how-to-play-dialog > p { color:var(--muted); line-height:1.5; }
