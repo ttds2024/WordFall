@@ -1,8 +1,12 @@
 # WordFall load and performance tests
 
 These tests exercise the **real ASP.NET Core multiplayer server** over HTTP and WebSocket.
-They use guest identities and harmless `pick` messages; they do not submit words or modify
-ratings. Every PvP match contains two WebSocket clients.
+The PvP test creates one temporary Guest account per virtual user through the real
+`POST /auth/v2/guest` endpoint, authenticates the WebSocket with the returned JWT, and then
+uses harmless `pick` and deliberately invalid `word` messages. It does not submit valid words,
+change ratings, or modify inventory. It does create guest player/session rows in the Guest
+database; use a dedicated staging database/server and clean up test accounts after testing if
+required.
 
 ## Requirements
 
@@ -12,7 +16,8 @@ ratings. Every PvP match contains two WebSocket clients.
 - A test origin accepted by `Multiplayer:AllowedOrigins`
 
 Do not run stress profiles against a production server with real players. Load tests create
-many guest connections and matches, and the PvP test deliberately disconnects all clients.
+many guest accounts, WebSocket connections and matches, and the PvP test deliberately
+disconnects all clients.
 
 ## Start a local server
 
@@ -26,9 +31,11 @@ By default the server listens on `http://localhost:8080`.
 
 ## 1. WebSocket PvP load test
 
-Each virtual user opens one WebSocket, joins the English quick-match queue, waits for a
-second player, then sends a harmless selection update once per second. The test measures:
+Each virtual user creates a Guest test identity, opens one WebSocket, authenticates with its
+JWT, joins the English quick-match queue, waits for a second player, then sends a harmless
+selection update once per second. The test measures:
 
+- Guest authentication success
 - WebSocket upgrade success
 - time from queue join to match start
 - pick event relay latency
@@ -87,6 +94,7 @@ k6 run tests/load/pvp.js
 
 The scripts start with conservative regression thresholds:
 
+- Guest authentication success: 100%
 - WebSocket handshake errors: zero
 - at least 95% of virtual users reach a match
 - p95 match-start latency below 15 seconds (queueing includes waiting for a peer)
