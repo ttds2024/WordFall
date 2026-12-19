@@ -224,11 +224,29 @@
           </button>
         </div>
         <div class="menu-links">
+          <button id="how-to-play-button" type="button" data-i18n="howToPlay"></button>
           <button id="open-shop" type="button" hidden>◆ <span>Магазин / Shop</span></button>
           <!-- Shown when the game has a backend to keep scores in. -->
           <button id="menu-settings" type="button" data-i18n="settings"></button>
         </div>
       </section>
+      <dialog id="how-to-play-dialog" class="how-to-play-dialog" aria-labelledby="how-to-play-title">
+        <div class="how-to-play-header">
+          <h2 id="how-to-play-title" data-i18n="howToPlay"></h2>
+          <button id="how-to-play-close" class="icon-button" type="button" aria-label="Close">×</button>
+        </div>
+        <p data-i18n="howToPlayIntro"></p>
+        <ol class="how-to-play-rules">
+          <li data-i18n="howToPlaySelect"></li>
+          <li data-i18n="howToPlayBuild"></li>
+          <li data-i18n="howToPlaySubmit"></li>
+          <li data-i18n="howToPlayScore"></li>
+          <li data-i18n="howToPlayJoker"></li>
+          <li data-i18n="howToPlayHazards"></li>
+        </ol>
+        <p class="how-to-play-tip" data-i18n="howToPlayControls"></p>
+        <button id="how-to-play-done" class="primary" type="button" data-i18n="done"></button>
+      </dialog>
       <dialog id="settings" class="settings-dialog">
         <form method="dialog">
           <button id="settings-close" class="icon-button settings-close" type="button" aria-label="Close settings" title="Close">
