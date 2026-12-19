@@ -2166,3 +2166,16 @@ button:active:not(:disabled) {
 .how-to-play-rules li::marker { color:var(--green); font-weight:900; }
 .how-to-play-dialog .how-to-play-tip { padding:12px; border-radius:12px; background:rgba(88,204,2,.10); color:var(--fg); }
 #how-to-play-done { display:block; width:100%; margin-top:14px; }
+
+
+.how-to-play-rules li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.how-to-play-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  object-fit: contain;
+}
