@@ -42,7 +42,7 @@ export function setupLeaderboard(
   const close = document.createElement('button');
   close.type = 'submit';
   close.value = 'close';
-  form.append(heading, tabs, columns, status, list, ownPosition, close);
+  form.append(heading, tabs, status, columns, list, ownPosition, close);
   dialog.append(form);
 
   const firstSecondaryTile = menuOptions.querySelector('#play-online, #play-daily');
