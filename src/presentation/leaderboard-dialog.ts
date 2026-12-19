@@ -132,7 +132,7 @@ export function setupLeaderboard(
 
   function render(): void {
     const label = button.querySelector('b');
-    if (label) label.textContent = t(language(), 'leaderboard');
+    if (label) label.textContent = t(language(), 'rating');
     heading.textContent = t(language(), 'leaderboard');
     renderTabs();
     renderColumns();
