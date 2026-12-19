@@ -40,9 +40,13 @@ export function setupLeaderboard(
   ownRow.className = 'leaderboard-own-row';
   ownPosition.append(ownHeading, ownRow);
   const close = document.createElement('button');
-  close.type = 'submit';
-  close.value = 'close';
-  form.append(heading, tabs, columns, status, list, ownPosition, close);
+  close.type = 'button';
+  close.className = 'icon-button settings-close';
+  close.setAttribute('aria-label', 'Close leaderboard');
+  close.title = 'Close';
+  close.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>';
+  close.addEventListener('click', () => dialog.close());
+  form.append(heading, close, tabs, status, columns, list, ownPosition);
   dialog.append(form);
 
   const firstSecondaryTile = menuOptions.querySelector('#play-online, #play-daily');
@@ -130,7 +134,6 @@ export function setupLeaderboard(
     const label = button.querySelector('b');
     if (label) label.textContent = t(language(), 'leaderboard');
     heading.textContent = t(language(), 'leaderboard');
-    close.textContent = t(language(), 'done');
     renderTabs();
     renderColumns();
   }
