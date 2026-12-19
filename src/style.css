@@ -1801,6 +1801,15 @@ button:active:not(:disabled) {
 }
 
 
+/* Leaderboard uses the same top-right close control as Settings. */
+.leaderboard {
+  position: relative;
+  padding-top: 30px;
+}
+.leaderboard h2 {
+  padding-right: 42px;
+}
+
 /* Settings close control sits in the dialog's top-right corner. */
 .settings-dialog {
   position: relative;
