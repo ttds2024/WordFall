@@ -58,8 +58,8 @@ export function setupLeaderboard(
   let requestVersion = 0;
   const modeButtons = new Map<LeaderboardMode, HTMLButtonElement>();
   const labels = (): { pvp: string; daily: string } => language() === 'ru'
-    ? { pvp: 'Player vs Player', daily: 'Ежедневное испытание' }
-    : { pvp: 'Player vs Player', daily: 'Daily Challenge' };
+    ? { pvp: 'Duel', daily: 'Ежедневное испытание' }
+    : { pvp: 'Duel', daily: 'Daily Challenge' };
 
   for (const key of ['pvp', 'daily'] as const) {
     const tab = document.createElement('button');
