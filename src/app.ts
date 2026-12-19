@@ -892,7 +892,8 @@ export function startApp(
   }, true);
 
   ui.menuSettings.addEventListener('click', settingsDialog.open);
-  ui.settingsClose.addEventListener('click', () => ui.dialog.close('cancel'));
+  // Closing Settings with X applies the selected values just like confirming the dialog.
+  ui.settingsClose.addEventListener('click', () => ui.dialog.close('apply'));
   // Retry playback after a gesture only while an eligible game round is active.
   window.addEventListener('pointerdown', syncBackgroundMusic);
   window.addEventListener('keydown', syncBackgroundMusic);
