@@ -418,7 +418,6 @@ export function startApp(
     clearWord,
     collectJoker,
     defuseBomb,
-    playClick: () => sounds.play('clicked'),
     render,
     invalidateBot: (changed) => botController?.invalidate(changed),
     sendSpell: (hat, changed) =>
