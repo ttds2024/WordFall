@@ -1,10 +1,11 @@
 import clickedUrl from './audio/clicked.mp3';
 import successUrl from './audio/success.mp3';
+import purchaseUrl from './audio/purchase.mp3';
 import backgroundMusicUrl from './audio/background-music.mp3';
 
-export type SoundName = 'clicked' | 'success';
+export type SoundName = 'clicked' | 'success' | 'purchase';
 
-const URLS: Record<SoundName, string> = { clicked: clickedUrl, success: successUrl };
+const URLS: Record<SoundName, string> = { clicked: clickedUrl, success: successUrl, purchase: purchaseUrl };
 
 /**
  * The game's sound effects (src/audio), played through Web Audio so they start at once, even on
