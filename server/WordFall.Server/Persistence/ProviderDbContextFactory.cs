@@ -5,8 +5,9 @@ using WordFall.Server.Auth;
 namespace WordFall.Server.Persistence;
 
 /// <summary>
-/// Creates a context against one provider-specific database. All three database targets
-/// must be configured and distinct; a shared database is rejected rather than tolerated.
+/// Creates a context against one provider-specific database. Only the requested provider
+/// must be configured; any other configured provider targets must remain distinct.
+/// This permits a Guest-only staging server without VK/Yandex database credentials.
 /// </summary>
 public sealed class ProviderDbContextFactory(IConfiguration configuration)
 {
@@ -23,28 +24,38 @@ public sealed class ProviderDbContextFactory(IConfiguration configuration)
         if (selected == default)
             throw new ArgumentOutOfRangeException(nameof(provider), "Unsupported player provider.");
 
-        var targets = ProviderConnections.Select(x =>
+        var configuredTargets = new List<(string Provider, string Target, string ConnectionString)>();
+        foreach (var entry in ProviderConnections)
         {
-            var connectionString = configuration.GetConnectionString(x.ConnectionName);
+            var connectionString = configuration.GetConnectionString(entry.ConnectionName);
             if (string.IsNullOrWhiteSpace(connectionString))
-                throw new InvalidOperationException($"ConnectionStrings:{x.ConnectionName} must be configured.");
+                continue;
+
             var parsed = new NpgsqlConnectionStringBuilder(connectionString);
             if (string.IsNullOrWhiteSpace(parsed.Database))
-                throw new InvalidOperationException($"ConnectionStrings:{x.ConnectionName} must select a database.");
-            var host = parsed.Host ?? throw new InvalidOperationException(
-                $"ConnectionStrings:{x.ConnectionName} must select a host.");
-            if (string.IsNullOrWhiteSpace(host))
-                throw new InvalidOperationException($"ConnectionStrings:{x.ConnectionName} must select a host.");
-            return (x.Provider, Target: $"{host.ToLowerInvariant()}:{parsed.Port}/{parsed.Database.ToLowerInvariant()}",
-                ConnectionString: connectionString);
-        }).ToArray();
+                throw new InvalidOperationException(
+                    $"ConnectionStrings:{entry.ConnectionName} must select a database.");
+            if (string.IsNullOrWhiteSpace(parsed.Host))
+                throw new InvalidOperationException(
+                    $"ConnectionStrings:{entry.ConnectionName} must select a host.");
 
-        if (targets.Select(x => x.Target).Distinct(StringComparer.Ordinal).Count() != ProviderConnections.Length)
-            throw new InvalidOperationException("VK, Yandex and Guest must use three different PostgreSQL database targets.");
+            configuredTargets.Add((
+                entry.Provider,
+                $"{parsed.Host.ToLowerInvariant()}:{parsed.Port}/{parsed.Database.ToLowerInvariant()}",
+                connectionString));
+        }
 
-        var selectedConnection = targets.Single(x => x.Provider == provider).ConnectionString;
+        if (configuredTargets.Select(x => x.Target).Distinct(StringComparer.Ordinal).Count() != configuredTargets.Count)
+            throw new InvalidOperationException(
+                "Configured VK, Yandex and Guest connections must use different PostgreSQL database targets.");
+
+        var selectedTarget = configuredTargets.SingleOrDefault(x => x.Provider == provider);
+        if (selectedTarget == default)
+            throw new InvalidOperationException(
+                $"ConnectionStrings:{selected.ConnectionName} must be configured.");
+
         var options = new DbContextOptionsBuilder<ProviderDbContext>()
-            .UseNpgsql(selectedConnection)
+            .UseNpgsql(selectedTarget.ConnectionString)
             .Options;
         return new ProviderDbContext(options);
     }
