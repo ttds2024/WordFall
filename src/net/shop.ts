@@ -76,6 +76,7 @@ export interface ShopOptions {
   ready: () => Promise<void>;
   language: () => string;
   onBuyGemsClick?: () => void;
+  onRewardedAdClaimed?: () => void;
 }
 
 /** VK Games-only shop UI backed by the authoritative Gems shop API. */
@@ -90,6 +91,7 @@ export function setupShop(options: ShopOptions): void {
   const ru = () => options.language() === 'ru';
   const text = (en: string, russian: string) => ru() ? russian : en;
   let busy = false;
+  let rewardGems = 25;
 
   function setStatus(message: string, kind: 'error' | 'success' | 'muted' = 'muted'): void {
     status.textContent = message;
@@ -139,6 +141,7 @@ export function setupShop(options: ShopOptions): void {
 
   async function loadDailyRewardStatus(token: string): Promise<void> {
     const data = await request<DailyRewardStatus>('/economy/v3/rewarded-ad/status', token);
+    rewardGems = data.rewardGems;
     rewardedAdButton.disabled = busy || !data.eligible;
     rewardedAdButton.textContent = data.eligible
       ? text(`Watch ad · +${data.rewardGems} Gems`, `Посмотреть рекламу · +${data.rewardGems} Gems`)
@@ -154,7 +157,7 @@ export function setupShop(options: ShopOptions): void {
     busy = true;
     rewardedAdButton.disabled = true;
     rewardedAdButton.textContent = text('Loading ad…', 'Загружаем рекламу…');
-    setStatus(text('Watch the video to receive 10 Gems.', 'Досмотрите видео, чтобы получить 10 Gems.'));
+    setStatus(text(`Watch the video to receive ${rewardGems} Gems.`, `Досмотрите видео, чтобы получить ${rewardGems} Gems.`));
     try {
       await options.ready();
       const token = options.token();
@@ -173,7 +176,8 @@ export function setupShop(options: ShopOptions): void {
         body: JSON.stringify({ adEventId }),
       });
       balance.textContent = claim.balance.toLocaleString();
-      setStatus(text('10 Gems added to your balance!', '10 Gems начислены на ваш баланс!'), 'success');
+      options.onRewardedAdClaimed?.();
+      setStatus(text(`${claim.rewardGems} Gems added to your balance!`, `На баланс начислено ${claim.rewardGems} Gems!`), 'success');
     } catch (error) {
       const reason = error instanceof Error ? error.message : '';
       setStatus(
