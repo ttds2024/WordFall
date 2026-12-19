@@ -128,6 +128,13 @@ export class PhysicsWorld {
     if (this.tiles.delete(tile.id)) Composite.remove(this.engine.world, tile.body);
   }
 
+  /** Restores a tile that was removed by an explosion but protected by the player's shield. */
+  restore(tile: Tile): void {
+    if (this.tiles.has(tile.id)) return;
+    this.tiles.set(tile.id, tile);
+    Composite.add(this.engine.world, tile.body);
+  }
+
   all(): Tile[] {
     return [...this.tiles.values()];
   }
