@@ -114,6 +114,7 @@ export function startApp(
     ready: auth.ready,
     language: () => settings.lang,
     onBuyGemsClick: () => sounds.play('purchase'),
+    onRewardedAdClaimed: () => sounds.play('purchase'),
   });
 
   let pvpOwnedInventory: { joker: number; shield: number } | undefined;
