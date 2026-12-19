@@ -1,17 +1,15 @@
 import clickedUrl from './audio/clicked.mp3';
 import successUrl from './audio/success.mp3';
 import purchaseUrl from './audio/purchase.mp3';
-import popUrl from './audio/pop.mp3';
 import epicMusicUrl from './audio/epic.mp3';
 import backMusicUrl from './audio/back.mp3';
 
-export type SoundName = 'clicked' | 'success' | 'purchase' | 'pop';
+export type SoundName = 'clicked' | 'success' | 'purchase';
 
 const URLS: Record<SoundName, string> = {
   clicked: clickedUrl,
   success: successUrl,
   purchase: purchaseUrl,
-  pop: popUrl,
 };
 
 /**
