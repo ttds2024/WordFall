@@ -113,7 +113,7 @@ export function startApp(
     token: auth.accessToken,
     ready: auth.ready,
     language: () => settings.lang,
-    onBuyGemsClick: () => sounds.play('purchase'),
+    onGemsPurchased: () => sounds.play('purchase'),
     onRewardedAdClaimed: () => sounds.play('purchase'),
   });
 
