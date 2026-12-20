@@ -13,7 +13,11 @@ services:
       Testing__GuestOnlyMode: "true"
       DOTNET_gcServer: "0"
       Multiplayer__AllowedOrigins__0: ${ALLOWED_ORIGIN_0:-https://ttds2024.github.io}
-      ConnectionStrings__WordFallGuest: ${POSTGRES_GUEST_CONNECTION_STRING:?Set POSTGRES_GUEST_CONNECTION_STRING in server/.env.staging}
+      # This database is shared with production. Keep staging's per-process Npgsql
+      # pool bounded so load tests cannot consume the PostgreSQL instance's global
+      # connection budget. Application Name makes staging connections identifiable
+      # in pg_stat_activity.
+      ConnectionStrings__WordFallGuest: "${POSTGRES_GUEST_CONNECTION_STRING:?Set POSTGRES_GUEST_CONNECTION_STRING in server/.env.staging};Maximum Pool Size=${STAGING_DB_MAX_POOL_SIZE:-12};Application Name=WordFall-Staging"
       Authentication__Jwt__Issuer: ${JWT_ISSUER:-wordfall-staging}
       Authentication__Jwt__Audience: ${JWT_AUDIENCE:-wordfall-staging-client}
       Authentication__Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set a unique JWT_SIGNING_KEY in server/.env.staging}
