@@ -109,11 +109,13 @@ app.MapGet("/", () => "WordFall multiplayer server. Connect a WebSocket to /ws."
 app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches = lobby.MatchCount }));
 
 // VK server-to-server payment notifications; never trust the client-side order dialog result.
-app.MapPost("/payments/vk/callback", (HttpRequest request, VkPaymentsCallbackService payments,
+app.MapPost("/payments/vk/callback", async (HttpRequest request, VkPaymentsCallbackService payments,
     IConfiguration configuration, CancellationToken cancellationToken) =>
-    configuration.GetValue<bool>("Testing:GuestOnlyMode")
-        ? Results.NotFound()
-        : payments.HandleAsync(request, cancellationToken));
+{
+    if (configuration.GetValue<bool>("Testing:GuestOnlyMode"))
+        return Results.NotFound();
+    return await payments.HandleAsync(request, cancellationToken);
+});
 
 // Provider-isolated authentication API. All player sessions are JWT-backed and provider-scoped.
 app.MapPost("/auth/v2/guest", async (
