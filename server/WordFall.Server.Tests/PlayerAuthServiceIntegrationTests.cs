@@ -60,12 +60,12 @@ public sealed class PlayerAuthServiceIntegrationTests
             Assert.Equal(1, await verify.ExternalIdentities.CountAsync());
             Assert.Equal(concurrentLogins, await verify.PlayerSessions.CountAsync());
             Assert.Equal(1, await verify.GemWallets.CountAsync());
-            Assert.Equal(500, await verify.GemWallets.Select(x => x.Balance).SingleAsync());
+            Assert.Equal(500L, await verify.GemWallets.Select(x => x.Balance).SingleAsync());
             Assert.Equal(1, await verify.GemLedger.CountAsync());
 
             var inventory = await verify.PlayerInventory.OrderBy(x => x.ItemKey).ToListAsync();
             Assert.Collection(inventory,
-                item => { Assert.Equal("joker", item.ItemKey); Assert.Equal(100, item.Quantity); },
+                item => { Assert.Equal("joker", item.ItemKey); Assert.Equal(100L, item.Quantity); },
                 item => { Assert.Equal("shield", item.ItemKey); Assert.Equal(100, item.Quantity); });
             Assert.Equal(2, await verify.InventoryTransactions.CountAsync());
         }
