@@ -175,3 +175,24 @@ A reasonable initial production limit is the highest stage that passes repeatedl
 - PvP state and matchmaking are in-memory and this deployment is a single server instance.
 - This is a capacity/latency test, not a browser rendering benchmark. For client FPS and
   Matter.js performance, use browser profiling separately.
+
+
+## Guest-only mode switch
+
+The staging Compose service enables `Testing__GuestOnlyMode=true`. This is a server-side safety guard, not just a connection-string convention:
+
+- only Guest database contexts can be created;
+- only Guest JWTs can be issued or accepted;
+- VK/Yandex authentication and refresh attempts are rejected;
+- the VK payment callback returns `404`;
+- `--migrate-provider-databases` migrates only the Guest database;
+- legacy VK import commands fail fast.
+
+The setting is disabled by default. To use it in another Compose service, set:
+
+```yaml
+environment:
+  Testing__GuestOnlyMode: "true"
+```
+
+Set it to `false` (or omit it) for the normal multi-provider server. Do not enable this on the main production service: it intentionally disables VK/Yandex sessions and payment handling.
