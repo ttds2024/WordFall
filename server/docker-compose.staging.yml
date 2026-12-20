@@ -10,6 +10,7 @@ services:
     mem_limit: 256m
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      Testing__GuestOnlyMode: "true"
       DOTNET_gcServer: "0"
       Multiplayer__AllowedOrigins__0: ${ALLOWED_ORIGIN_0:-https://ttds2024.github.io}
       ConnectionStrings__WordFallGuest: ${POSTGRES_GUEST_CONNECTION_STRING:?Set POSTGRES_GUEST_CONNECTION_STRING in server/.env.staging}
