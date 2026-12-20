@@ -19,10 +19,11 @@ public sealed class Lobby(
     private readonly Dictionary<(string Provider, string Lang), IPlayer> queue = [];
     private readonly Dictionary<string, (IPlayer Host, string Lang, string Provider)> rooms = [];
     private readonly Dictionary<IPlayer, Match> matches = [];
+    private int activeMatchCount;
 
     public int MatchCount
     {
-        get { lock (gate) return matches.Values.Distinct().Count(); }
+        get { lock (gate) return activeMatchCount; }
     }
 
     public static string CleanName(string? name)
@@ -154,13 +155,15 @@ public sealed class Lobby(
         var seed = fixedSeed ?? BitConverter.ToUInt32(RandomNumberGenerator.GetBytes(4));
         var state = new MatchState(seed, lang, dictionaries.For(lang)!);
         Match match;
+        int count;
         lock (gate)
         {
             match = new Match(first, second, state, first.Provider, ratings, Finished, logger);
             matches[first] = match;
             matches[second] = match;
+            count = ++activeMatchCount;
         }
-        logger.LogInformation("Match started ({Provider}/{Lang}); {Count} running", first.Provider, lang, MatchCount);
+        logger.LogInformation("Match started ({Provider}/{Lang}); {Count} running", first.Provider, lang, count);
         match.Start();
     }
 
@@ -168,8 +171,10 @@ public sealed class Lobby(
     {
         lock (gate)
         {
-            foreach (var (player, active) in matches.ToArray())
-                if (active == match) matches.Remove(player);
+            var wasActive = false;
+            foreach (var player in match.Players)
+                wasActive |= matches.Remove(player);
+            if (wasActive) activeMatchCount--;
         }
     }
 
