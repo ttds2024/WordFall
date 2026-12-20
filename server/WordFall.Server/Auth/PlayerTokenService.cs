@@ -33,10 +33,12 @@ public sealed class PlayerTokenService
     private readonly string audience;
     private readonly SymmetricSecurityKey signingKey;
     private readonly TimeSpan lifetime;
+    private readonly bool guestOnlyMode;
     private readonly JwtSecurityTokenHandler handler = new() { MapInboundClaims = false };
 
     public PlayerTokenService(IConfiguration configuration)
     {
+        guestOnlyMode = configuration.GetValue<bool>("Testing:GuestOnlyMode");
         var section = configuration.GetSection("Authentication:Jwt");
         issuer = section["Issuer"] ?? throw new InvalidOperationException("Authentication:Jwt:Issuer is required.");
         audience = section["Audience"] ?? throw new InvalidOperationException("Authentication:Jwt:Audience is required.");
@@ -53,8 +55,8 @@ public sealed class PlayerTokenService
 
     public PlayerAccessToken Issue(string provider, string playerId, string name = "Player")
     {
-        if (!PlayerProviders.IsSupported(provider))
-            throw new ArgumentOutOfRangeException(nameof(provider), "Unsupported player provider.");
+        if (!PlayerProviders.IsSupported(provider) || (guestOnlyMode && provider != PlayerProviders.Guest))
+            throw new ArgumentOutOfRangeException(nameof(provider), "Unsupported or disabled player provider.");
         if (string.IsNullOrWhiteSpace(playerId) || playerId.Length > 128)
             throw new ArgumentException("A valid provider-local PlayerId is required.", nameof(playerId));
 
@@ -128,6 +130,7 @@ public sealed class PlayerTokenService
         playerId = principal.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "";
         name = CleanName(principal.FindFirstValue("name"));
         return PlayerProviders.IsSupported(provider) &&
+            (!guestOnlyMode || provider == PlayerProviders.Guest) &&
             !string.IsNullOrWhiteSpace(playerId) && playerId.Length <= 128;
     }
 

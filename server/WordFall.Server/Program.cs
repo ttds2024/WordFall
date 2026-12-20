@@ -8,11 +8,16 @@ var importLegacyVk = args.Contains("--import-legacy-vk", StringComparer.Ordinal)
 var importLegacyDailyVk = args.Contains("--import-legacy-daily-vk", StringComparer.Ordinal);
 var importCommands = new[] { "--migrate-provider-databases", "--import-legacy-vk", "--import-legacy-daily-vk" };
 var builder = WebApplication.CreateBuilder(args.Where(argument => !importCommands.Contains(argument, StringComparer.Ordinal)).ToArray());
+var guestOnlyMode = builder.Configuration.GetValue<bool>("Testing:GuestOnlyMode");
+if (guestOnlyMode)
+    Console.WriteLine("GUEST-ONLY MODE ENABLED: VK/Yandex authentication, tokens, databases and payments are disabled.");
 
 if (migrateProviderDatabases)
 {
     var factory = new ProviderDbContextFactory(builder.Configuration);
-    foreach (var provider in new[] { PlayerProviders.Vk, PlayerProviders.Yandex, PlayerProviders.Guest })
+    foreach (var provider in guestOnlyMode
+        ? new[] { PlayerProviders.Guest }
+        : new[] { PlayerProviders.Vk, PlayerProviders.Yandex, PlayerProviders.Guest })
     {
         await using var db = factory.Create(provider);
         await db.Database.MigrateAsync();
@@ -24,6 +29,8 @@ if (migrateProviderDatabases)
 
 if (importLegacyVk || importLegacyDailyVk)
 {
+    if (guestOnlyMode)
+        throw new InvalidOperationException("Legacy VK import is disabled when Testing:GuestOnlyMode is enabled.");
     var vkConnection = builder.Configuration.GetConnectionString("WordFallVk")
         ?? throw new InvalidOperationException("ConnectionStrings:WordFallVk is required for VK import.");
 
@@ -102,8 +109,13 @@ app.MapGet("/", () => "WordFall multiplayer server. Connect a WebSocket to /ws."
 app.MapGet("/healthz", (Lobby lobby) => Results.Ok(new { status = "ok", matches = lobby.MatchCount }));
 
 // VK server-to-server payment notifications; never trust the client-side order dialog result.
-app.MapPost("/payments/vk/callback", (HttpRequest request, VkPaymentsCallbackService payments, CancellationToken cancellationToken) =>
-    payments.HandleAsync(request, cancellationToken));
+app.MapPost("/payments/vk/callback", async (HttpRequest request, VkPaymentsCallbackService payments,
+    IConfiguration configuration, CancellationToken cancellationToken) =>
+{
+    if (configuration.GetValue<bool>("Testing:GuestOnlyMode"))
+        return Results.NotFound();
+    return await payments.HandleAsync(request, cancellationToken);
+});
 
 // Provider-isolated authentication API. All player sessions are JWT-backed and provider-scoped.
 app.MapPost("/auth/v2/guest", async (

@@ -1,0 +1,29 @@
+# Guest-only load-test server. Start with:
+# docker compose -p wordfall-staging -f server/docker-compose.staging.yml --env-file server/.env.staging up -d --build
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    cpus: 0.50
+    mem_limit: 256m
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Testing__GuestOnlyMode: "true"
+      DOTNET_gcServer: "0"
+      Multiplayer__AllowedOrigins__0: ${ALLOWED_ORIGIN_0:-https://ttds2024.github.io}
+      ConnectionStrings__WordFallGuest: ${POSTGRES_GUEST_CONNECTION_STRING:?Set POSTGRES_GUEST_CONNECTION_STRING in server/.env.staging}
+      Authentication__Jwt__Issuer: ${JWT_ISSUER:-wordfall-staging}
+      Authentication__Jwt__Audience: ${JWT_AUDIENCE:-wordfall-staging-client}
+      Authentication__Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set a unique JWT_SIGNING_KEY in server/.env.staging}
+      Authentication__Jwt__AccessTokenMinutes: ${JWT_ACCESS_TOKEN_MINUTES:-15}
+    ports:
+      - "127.0.0.1:18081:8080"
+    networks:
+      - staging-db-network
+
+networks:
+  staging-db-network:
+    external: true
+    name: wordfall-staging-db-network
