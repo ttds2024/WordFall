@@ -63,12 +63,26 @@ public sealed class ProviderRatingRepository(ProviderDbContextFactory databases)
     {
         await using var db = databases.Create(provider);
         await using var transaction = await db.Database.BeginTransactionAsync(
-            IsolationLevel.Serializable, cancellationToken);
+            IsolationLevel.ReadCommitted, cancellationToken);
 
-        var firstPlayer = await db.Players.SingleOrDefaultAsync(x => x.PlayerId == firstId, cancellationToken)
-            ?? throw new InvalidOperationException("The first player does not exist in this provider database.");
-        var secondPlayer = await db.Players.SingleOrDefaultAsync(x => x.PlayerId == secondId, cancellationToken)
-            ?? throw new InvalidOperationException("The second player does not exist in this provider database.");
+        // Player rows are stable per-account mutexes: lock both in a deterministic order
+        // before reading or creating rating rows. Matches with shared players serialize,
+        // while matches involving different players remain independent. ReadCommitted then
+        // sees the latest committed rating after waiting for the row locks.
+        var firstLockId = string.CompareOrdinal(firstId, secondId) < 0 ? firstId : secondId;
+        var secondLockId = string.Equals(firstLockId, firstId, StringComparison.Ordinal) ? secondId : firstId;
+
+        var firstLocked = await LockPlayerAsync(db, firstLockId, cancellationToken)
+            ?? throw new InvalidOperationException("A match player does not exist in this provider database.");
+        var secondLocked = await LockPlayerAsync(db, secondLockId, cancellationToken)
+            ?? throw new InvalidOperationException("A match player does not exist in this provider database.");
+
+        var firstPlayer = string.Equals(firstLockId, firstId, StringComparison.Ordinal)
+            ? firstLocked
+            : secondLocked;
+        var secondPlayer = string.Equals(firstLockId, firstId, StringComparison.Ordinal)
+            ? secondLocked
+            : firstLocked;
 
         var first = await GetOrCreateRatingAsync(db, firstPlayer, language, firstName, cancellationToken);
         var second = await GetOrCreateRatingAsync(db, secondPlayer, language, secondName, cancellationToken);
@@ -188,6 +202,17 @@ public sealed class ProviderRatingRepository(ProviderDbContextFactory databases)
             .ToListAsync(cancellationToken);
         var index = ordered.FindIndex(x => x.PlayerId == playerId);
         return index < 0 ? null : (ordered[index], index + 1);
+    }
+
+    private static async Task<PlayerEntity?> LockPlayerAsync(
+        ProviderDbContext db, string playerId, CancellationToken cancellationToken)
+    {
+        // ToListAsync executes the FOR UPDATE statement without composing a LINQ wrapper
+        // around it, preserving PostgreSQL's row-locking semantics.
+        var rows = await db.Players
+            .FromSqlInterpolated($"SELECT * FROM players WHERE player_id = {playerId} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+        return rows.SingleOrDefault();
     }
 
     private static async Task<PlayerRatingEntity> GetOrCreateRatingAsync(
