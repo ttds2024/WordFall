@@ -204,6 +204,77 @@ public sealed class MultiplayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OneAccountCanOnlyWaitInOneQueueAcrossLanguages()
+    {
+        const string playerId = "11111111111141118111111111111111";
+        using var oldSession = await Connect("guest", "Player", playerId);
+        using var currentSession = await Connect("guest", "Player", playerId);
+        using var englishOpponent = await Connect("guest", "English opponent");
+        using var russianOpponent = await Connect("guest", "Russian opponent");
+
+        await Send(oldSession, new { type = "quick", lang = "en" });
+        await Expect(oldSession, "waiting");
+
+        await Send(currentSession, new { type = "quick", lang = "ru" });
+        await Expect(currentSession, "waiting");
+
+        // The newer session replaces the old pending presence in the other language.
+        await Send(englishOpponent, new { type = "quick", lang = "en" });
+        await Expect(englishOpponent, "waiting");
+
+        await Send(russianOpponent, new { type = "quick", lang = "ru" });
+        Assert.Equal("Russian opponent",
+            (await Expect(currentSession, "start")).GetProperty("opponent").GetString());
+        Assert.Equal("Player",
+            (await Expect(russianOpponent, "start")).GetProperty("opponent").GetString());
+    }
+
+    [Fact]
+    public async Task AccountAlreadyInMatchCannotStartAnotherMatchThroughAnotherSession()
+    {
+        const string playerId = "11111111111141118111111111111111";
+        using var player = await Connect("guest", "Player", playerId);
+        using var opponent = await Connect("guest", "Opponent");
+        using var duplicateSession = await Connect("guest", "Player", playerId);
+        using var challengerOne = await Connect("guest", "Challenger one");
+        using var challengerTwo = await Connect("guest", "Challenger two");
+
+        await Send(player, new { type = "quick", lang = "en" });
+        await Expect(player, "waiting");
+        await Send(opponent, new { type = "quick", lang = "en" });
+        await Expect(player, "start");
+        await Expect(opponent, "start");
+
+        await Send(duplicateSession, new { type = "quick", lang = "ru" });
+        Assert.Equal("alreadyInMatch",
+            (await Expect(duplicateSession, "error")).GetProperty("reason").GetString());
+
+        await Send(challengerOne, new { type = "quick", lang = "ru" });
+        await Expect(challengerOne, "waiting");
+        await Send(challengerTwo, new { type = "quick", lang = "ru" });
+        await Expect(challengerOne, "start");
+        await Expect(challengerTwo, "start");
+    }
+
+    [Fact]
+    public async Task NewSessionReplacesSameAccountPrivateRoomPresence()
+    {
+        const string playerId = "11111111111141118111111111111111";
+        using var oldHostSession = await Connect("guest", "Host", playerId);
+        using var currentSession = await Connect("guest", "Host", playerId);
+        using var friend = await Connect("guest", "Friend");
+
+        await Send(oldHostSession, new { type = "create", lang = "en" });
+        var code = (await Expect(oldHostSession, "room")).GetProperty("code").GetString()!;
+
+        await Send(currentSession, new { type = "quick", lang = "ru" });
+        await Expect(currentSession, "waiting");
+
+        await Send(friend, new { type = "join", code, lang = "en" });
+        Assert.Equal("noRoom", (await Expect(friend, "error")).GetProperty("reason").GetString());
+    }
+
+    [Fact]
     public async Task PrivateRoomRejectsAnotherSessionOfTheSamePlayer()
     {
         const string playerId = "11111111111141118111111111111111";
