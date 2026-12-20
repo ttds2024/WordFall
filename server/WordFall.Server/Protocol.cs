@@ -63,6 +63,23 @@ public static class Json
     public static string Write(ServerMessage message) =>
         JsonSerializer.Serialize(message, message.GetType(), Options);
 
+    public static byte[] WriteUtf8(ServerMessage message) =>
+        JsonSerializer.SerializeToUtf8Bytes(message, message.GetType(), Options);
+
+    /// <summary>Reads a player's UTF-8 frame; null when it is not a JSON object with a type.</summary>
+    public static ClientMessage? Read(ReadOnlySpan<byte> utf8Json)
+    {
+        try
+        {
+            var message = JsonSerializer.Deserialize<ClientMessage>(utf8Json, Options);
+            return message?.Type is null ? null : message;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Reads a player's frame; null when it is not a JSON object with a type.</summary>
     public static ClientMessage? Read(string text)
     {

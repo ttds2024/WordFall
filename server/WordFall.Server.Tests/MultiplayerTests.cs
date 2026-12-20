@@ -312,6 +312,23 @@ public sealed class MultiplayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UnauthenticatedWebSocketIsClosedAfterHandshakeTimeout()
+    {
+        var client = factory.Server.CreateWebSocketClient();
+        using var socket = await client.ConnectAsync(new Uri(factory.Server.BaseAddress, "ws"), CancellationToken.None);
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var buffer = new byte[8192];
+        while (true)
+        {
+            var received = await socket.ReceiveAsync(buffer, timeout.Token);
+            if (received.MessageType != WebSocketMessageType.Close) continue;
+            Assert.Equal(WebSocketCloseStatus.PolicyViolation, socket.CloseStatus);
+            break;
+        }
+    }
+
+    [Fact]
     public async Task InvalidJwtIsClosedBeforePlayerCanEnterLobby()
     {
         var client = factory.Server.CreateWebSocketClient();
