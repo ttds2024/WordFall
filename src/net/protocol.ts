@@ -91,8 +91,9 @@ export type ServerMessage =
 
 /** taken: the other player got there first; used: already found; full: joker stock limit reached. */
 export type RejectReason = 'taken' | 'used' | 'invalid' | 'full';
-/** noRoom: no room; language: wrong language; provider: room belongs to another identity provider. */
-export type ErrorReason = 'noRoom' | 'language' | 'provider' | 'badRequest' | 'unauthorized' | 'ratingUnavailable' | 'selfMatch';
+/** noRoom: no room; language: wrong language; provider: room belongs to another identity provider;
+ * alreadyInMatch: this provider-scoped account is already in an active match. */
+export type ErrorReason = 'noRoom' | 'language' | 'provider' | 'badRequest' | 'unauthorized' | 'ratingUnavailable' | 'selfMatch' | 'alreadyInMatch';
 
 /** Codes of private rooms: 4 letters, without look-alikes (no I, L, O). */
 export const ROOM_CODE = /^[A-HJKMNP-Z]{4}$/;
@@ -195,7 +196,8 @@ export function isServerMessage(value: unknown): value is ServerMessage {
         value.reason === 'badRequest' ||
         value.reason === 'unauthorized' ||
         value.reason === 'ratingUnavailable' ||
-        value.reason === 'selfMatch'
+        value.reason === 'selfMatch' ||
+        value.reason === 'alreadyInMatch'
       );
     default:
       return false;
