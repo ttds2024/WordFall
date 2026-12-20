@@ -34,6 +34,10 @@ describe('parseServerMessage', () => {
     ).toBeUndefined();
     expect(parseServerMessage('{"type":"pick","tiles":[1,"2"]}')).toBeUndefined();
     expect(parseServerMessage('{"type":"error","reason":"unexpected"}')).toBeUndefined();
+    expect(parseServerMessage('{"type":"error","reason":"alreadyInMatch"}')).toEqual({
+      type: 'error',
+      reason: 'alreadyInMatch',
+    });
   });
 
   it('ignores anything else', () => {
