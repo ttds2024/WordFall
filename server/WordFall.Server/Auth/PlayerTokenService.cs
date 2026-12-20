@@ -97,7 +97,7 @@ public sealed class PlayerTokenService
         return new PlayerAccessToken(handler.WriteToken(token), provider, playerId, expires);
     }
 
-    public TokenValidationParameters CreateValidationParameters() => validationParameters;
+    public TokenValidationParameters CreateValidationParameters() => validationParameters.Clone();
 
     public bool TryValidate(string? accessToken, out ClaimsPrincipal principal)
     {
@@ -106,7 +106,7 @@ public sealed class PlayerTokenService
 
         try
         {
-            var validated = handler.ValidateToken(accessToken, CreateValidationParameters(), out var securityToken);
+            var validated = handler.ValidateToken(accessToken, validationParameters, out var securityToken);
             if (securityToken is not JwtSecurityToken jwt ||
                 !string.Equals(jwt.Header.Alg, SecurityAlgorithms.HmacSha256, StringComparison.Ordinal) ||
                 !TryReadIdentity(validated, out _, out _, out _))
