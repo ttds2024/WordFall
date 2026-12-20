@@ -300,7 +300,8 @@ export function startApp(
       const errorKey =
         reason === 'noRoom' ? 'noRoom' :
         reason === 'language' ? 'roomLanguage' :
-        reason === 'selfMatch' ? 'selfMatch' : 'offline';
+        reason === 'selfMatch' ? 'selfMatch' :
+        reason === 'alreadyInMatch' ? 'alreadyInMatch' : 'offline';
       online.showLobby(t(settings.lang, errorKey));
     },
     start: (message) => {
