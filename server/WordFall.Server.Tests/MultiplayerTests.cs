@@ -236,8 +236,7 @@ public sealed class MultiplayerTests : IAsyncLifetime
         using var player = await Connect("guest", "Player", playerId);
         using var opponent = await Connect("guest", "Opponent");
         using var duplicateSession = await Connect("guest", "Player", playerId);
-        using var challengerOne = await Connect("guest", "Challenger one");
-        using var challengerTwo = await Connect("guest", "Challenger two");
+        using var challenger = await Connect("guest", "Challenger");
 
         await Send(player, new { type = "quick", lang = "en" });
         await Expect(player, "waiting");
@@ -249,11 +248,27 @@ public sealed class MultiplayerTests : IAsyncLifetime
         Assert.Equal("alreadyInMatch",
             (await Expect(duplicateSession, "error")).GetProperty("reason").GetString());
 
-        await Send(challengerOne, new { type = "quick", lang = "ru" });
-        await Expect(challengerOne, "waiting");
-        await Send(challengerTwo, new { type = "quick", lang = "ru" });
-        await Expect(challengerOne, "start");
-        await Expect(challengerTwo, "start");
+        await opponent.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
+        await Expect(player, "end");
+
+        using var client = factory.CreateClient();
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        var matchCount = -1;
+        while (matchCount != 0 && DateTime.UtcNow < deadline)
+        {
+            using var response = await client.GetAsync("/healthz");
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            matchCount = document.RootElement.GetProperty("matches").GetInt32();
+            if (matchCount != 0) await Task.Delay(25);
+        }
+        Assert.Equal(0, matchCount);
+
+        // Once the first match has completed, the same account can queue again.
+        await Send(duplicateSession, new { type = "quick", lang = "ru" });
+        await Expect(duplicateSession, "waiting");
+        await Send(challenger, new { type = "quick", lang = "ru" });
+        await Expect(duplicateSession, "start");
+        await Expect(challenger, "start");
     }
 
     [Fact]
