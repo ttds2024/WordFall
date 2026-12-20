@@ -144,19 +144,24 @@ public sealed class PlayerAuthService(
 
         await using var db = databases.Create(provider);
         await using var transaction = await db.Database.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable, cancellationToken);
+            System.Data.IsolationLevel.ReadCommitted, cancellationToken);
 
         var now = DateTimeOffset.UtcNow;
+        var tokenHash = Hash(refreshToken);
         var oldSession = await db.PlayerSessions
-            .Include(x => x.Player)
-            .SingleOrDefaultAsync(x => x.TokenHash == Hash(refreshToken), cancellationToken);
+            .FromSqlInterpolated($"SELECT * FROM player_sessions WHERE token_hash = {tokenHash} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
         if (oldSession is null || oldSession.RevokedAtUtc is not null || oldSession.ExpiresAtUtc <= now)
             return null;
 
+        var player = await db.Players
+            .FromSqlInterpolated($"SELECT * FROM players WHERE player_id = {oldSession.PlayerId} FOR UPDATE")
+            .SingleAsync(cancellationToken);
+        oldSession.Player = player;
         oldSession.RevokedAtUtc = now;
         if (provider == PlayerProviders.Vk)
-            await EnsureVkStarterPackAsync(db, oldSession.Player, now, cancellationToken);
-        var result = await CreateSessionAsync(db, provider, oldSession.Player, cancellationToken);
+            await EnsureVkStarterPackAsync(db, player, now, cancellationToken);
+        var result = await CreateSessionAsync(db, provider, player, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return result;
     }
