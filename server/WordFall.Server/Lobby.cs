@@ -6,6 +6,7 @@ namespace WordFall.Server;
 
 /// <summary>
 /// Provider-isolated matchmaking: each provider has independent queues and private rooms.
+/// A provider/player identity may have only one pending lobby presence or active match.
 /// </summary>
 public sealed class Lobby(
     Dictionaries dictionaries,
@@ -21,6 +22,8 @@ public sealed class Lobby(
     private readonly Dictionary<IPlayer, (string Provider, string Lang)> queuedByPlayer = [];
     private readonly Dictionary<string, (IPlayer Host, string Lang, string Provider)> rooms = [];
     private readonly Dictionary<IPlayer, string> roomCodeByHost = [];
+    private readonly Dictionary<(string Provider, string PlayerId), IPlayer> pendingByIdentity = [];
+    private readonly Dictionary<(string Provider, string PlayerId), Match> activePlayers = [];
     private readonly ConcurrentDictionary<IPlayer, Match> matches = new();
     private int activeMatchCount;
 
@@ -77,111 +80,173 @@ public sealed class Lobby(
     {
         if (!CheckLanguage(player, message.Lang)) return;
         var key = (player.Provider, message.Lang!);
-        IPlayer? opponent;
+        Match? match = null;
+        var alreadyInMatch = false;
+
         lock (gate)
         {
             Forget(player);
-            if (!queue.Remove(key, out opponent))
+            if (!TryClaimPending(player))
+            {
+                alreadyInMatch = true;
+            }
+            else if (!queue.Remove(key, out var opponent))
             {
                 queue[key] = player;
                 queuedByPlayer[player] = key;
-                opponent = null;
             }
             else
             {
-                queuedByPlayer.Remove(opponent);
-                if (string.Equals(opponent.PlayerId, player.PlayerId, StringComparison.Ordinal))
-                {
-                    // A second browser/session for the same account is not a valid opponent.
-                    // Keep the newest search active instead of ending matchmaking with an error.
-                    queue[key] = player;
-                    queuedByPlayer[player] = key;
-                    opponent = null;
-                }
+                // Removing the queue entry also releases the opponent's pending identity.
+                Forget(opponent);
+                match = CreateMatchLocked(opponent, player, message.Lang!);
             }
         }
-        if (opponent is null) player.Send(new WaitingMessage());
-        else StartMatch(opponent, player, message.Lang!);
+
+        if (alreadyInMatch)
+            player.Send(new ErrorMessage("alreadyInMatch"));
+        else if (match is null)
+            player.Send(new WaitingMessage());
+        else
+            match.Start();
     }
 
     private void Create(IPlayer player, ClientMessage message)
     {
         if (!CheckLanguage(player, message.Lang)) return;
-        string code;
+        string? code = null;
+        var alreadyInMatch = false;
         lock (gate)
         {
             Forget(player);
-            do code = NewCode(); while (rooms.ContainsKey(code));
-            rooms[code] = (player, message.Lang!, player.Provider);
-            roomCodeByHost[player] = code;
+            if (!TryClaimPending(player))
+            {
+                alreadyInMatch = true;
+            }
+            else
+            {
+                do code = NewCode(); while (rooms.ContainsKey(code));
+                rooms[code] = (player, message.Lang!, player.Provider);
+                roomCodeByHost[player] = code;
+            }
         }
-        player.Send(new RoomMessage(code));
+
+        if (alreadyInMatch)
+            player.Send(new ErrorMessage("alreadyInMatch"));
+        else
+            player.Send(new RoomMessage(code!));
     }
 
     private void Join(IPlayer player, ClientMessage message)
     {
         var code = (message.Code ?? "").Trim().ToUpperInvariant();
-        (IPlayer Host, string Lang, string Provider) room;
+        Match? match = null;
+        string? error = null;
+
         lock (gate)
         {
-            if (!rooms.TryGetValue(code, out room))
+            if (!rooms.TryGetValue(code, out var room))
             {
-                player.Send(new ErrorMessage("noRoom"));
-                return;
+                error = "noRoom";
             }
-            if (string.Equals(room.Host.PlayerId, player.PlayerId, StringComparison.Ordinal))
+            else if (string.Equals(room.Host.PlayerId, player.PlayerId, StringComparison.Ordinal))
             {
-                player.Send(new ErrorMessage("selfMatch"));
-                return;
+                error = "selfMatch";
             }
-            if (!string.Equals(player.Provider, room.Provider, StringComparison.Ordinal))
+            else if (!string.Equals(player.Provider, room.Provider, StringComparison.Ordinal))
             {
-                player.Send(new ErrorMessage("provider"));
-                return;
+                error = "provider";
             }
-            if (message.Lang is not null && message.Lang != room.Lang)
+            else if (message.Lang is not null && message.Lang != room.Lang)
             {
-                player.Send(new ErrorMessage("language"));
-                return;
+                error = "language";
             }
-            Forget(player);
-            rooms.Remove(code);
-            roomCodeByHost.Remove(room.Host);
+            else
+            {
+                Forget(player);
+                if (!TryClaimPending(player))
+                {
+                    error = "alreadyInMatch";
+                }
+                else
+                {
+                    rooms.Remove(code);
+                    roomCodeByHost.Remove(room.Host);
+                    Forget(room.Host);
+                    match = CreateMatchLocked(room.Host, player, room.Lang);
+                }
+            }
         }
-        StartMatch(room.Host, player, room.Lang);
+
+        if (error is not null)
+            player.Send(new ErrorMessage(error));
+        else
+            match!.Start();
     }
 
-    private void StartMatch(IPlayer first, IPlayer second, string lang)
+    // Must be called while holding gate so queue/room transitions and active reservations
+    // are atomic with respect to other sessions belonging to the same account.
+    private Match CreateMatchLocked(IPlayer first, IPlayer second, string lang)
     {
         if (!string.Equals(first.Provider, second.Provider, StringComparison.Ordinal))
             throw new InvalidOperationException("Cross-provider matches are forbidden.");
         if (string.Equals(first.PlayerId, second.PlayerId, StringComparison.Ordinal))
             throw new InvalidOperationException("A player cannot match against another session of the same account.");
 
+        var firstIdentity = IdentityOf(first);
+        var secondIdentity = IdentityOf(second);
+        if (activePlayers.ContainsKey(firstIdentity) || activePlayers.ContainsKey(secondIdentity))
+            throw new InvalidOperationException("A player account already has an active match.");
+
         var seed = fixedSeed ?? BitConverter.ToUInt32(RandomNumberGenerator.GetBytes(4));
         var state = new MatchState(seed, lang, dictionaries.For(lang)!);
-        Match match;
-        int count;
-        lock (gate)
-        {
-            match = new Match(first, second, state, first.Provider, ratings, Finished, logger);
-            matches[first] = match;
-            matches[second] = match;
-            count = Interlocked.Increment(ref activeMatchCount);
-        }
+        var match = new Match(first, second, state, first.Provider, ratings, Finished, logger);
+
+        pendingByIdentity.Remove(firstIdentity);
+        pendingByIdentity.Remove(secondIdentity);
+        activePlayers[firstIdentity] = match;
+        activePlayers[secondIdentity] = match;
+        matches[first] = match;
+        matches[second] = match;
+        var count = Interlocked.Increment(ref activeMatchCount);
         logger.LogInformation("Match started ({Provider}/{Lang}); {Count} running", first.Provider, lang, count);
-        match.Start();
+        return match;
+    }
+
+    // Must be called while holding gate. A newer session replaces an older queued player
+    // or room host, but it cannot take over an identity reserved by an active match.
+    private bool TryClaimPending(IPlayer player)
+    {
+        var identity = IdentityOf(player);
+        if (activePlayers.ContainsKey(identity)) return false;
+
+        if (pendingByIdentity.TryGetValue(identity, out var previous) &&
+            !ReferenceEquals(previous, player))
+            Forget(previous);
+
+        pendingByIdentity[identity] = player;
+        return true;
     }
 
     private void Finished(Match match)
     {
-        foreach (var player in match.Players)
-            matches.TryRemove(player, out _);
+        int count;
+        lock (gate)
+        {
+            foreach (var player in match.Players)
+            {
+                matches.TryRemove(player, out _);
+                var identity = IdentityOf(player);
+                if (activePlayers.TryGetValue(identity, out var active) && ReferenceEquals(active, match))
+                    activePlayers.Remove(identity);
+            }
 
-        // Match invokes this callback exactly once after timeout or player leave.
-        // Disconnected() may already have removed both player entries, so the counter
-        // must not depend on whether TryRemove finds an entry here.
-        var count = Interlocked.Decrement(ref activeMatchCount);
+            // Match invokes this callback exactly once after timeout or player leave.
+            // Disconnected() may already have removed both player entries, so the counter
+            // must not depend on whether TryRemove finds an entry here.
+            count = Interlocked.Decrement(ref activeMatchCount);
+        }
+
         if (count < 0)
             logger.LogCritical("Active match counter became negative after match completion.");
     }
@@ -206,7 +271,14 @@ public sealed class Lobby(
 
         if (roomCodeByHost.Remove(player, out var roomCode))
             rooms.Remove(roomCode);
+
+        var identity = IdentityOf(player);
+        if (pendingByIdentity.TryGetValue(identity, out var pending) && ReferenceEquals(pending, player))
+            pendingByIdentity.Remove(identity);
     }
+
+    private static (string Provider, string PlayerId) IdentityOf(IPlayer player) =>
+        (player.Provider, player.PlayerId);
 
     private static string NewCode() =>
         string.Create(4, 0, (span, _) =>
