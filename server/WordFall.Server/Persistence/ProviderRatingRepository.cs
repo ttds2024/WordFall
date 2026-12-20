@@ -210,7 +210,7 @@ public sealed class ProviderRatingRepository(ProviderDbContextFactory databases)
         // ToListAsync executes the FOR UPDATE statement without composing a LINQ wrapper
         // around it, preserving PostgreSQL's row-locking semantics.
         var rows = await db.Players
-            .FromSqlInterpolated($"SELECT * FROM players WHERE player_id = {playerId} FOR UPDATE")
+            .FromSqlInterpolated($"SELECT * FROM players WHERE player_id = {playerId} FOR NO KEY UPDATE")
             .ToListAsync(cancellationToken);
         return rows.SingleOrDefault();
     }
