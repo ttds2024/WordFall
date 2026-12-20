@@ -207,7 +207,7 @@ public sealed class ProviderRatingRepository(ProviderDbContextFactory databases)
     private static async Task<PlayerEntity?> LockPlayerAsync(
         ProviderDbContext db, string playerId, CancellationToken cancellationToken)
     {
-        // ToListAsync executes the FOR UPDATE statement without composing a LINQ wrapper
+        // ToListAsync executes the row-lock statement without composing a LINQ wrapper
         // around it, preserving PostgreSQL's row-locking semantics.
         var rows = await db.Players
             .FromSqlInterpolated($"SELECT * FROM players WHERE player_id = {playerId} FOR NO KEY UPDATE")
