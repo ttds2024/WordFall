@@ -34,6 +34,7 @@ public sealed class PlayerTokenService
     private readonly SymmetricSecurityKey signingKey;
     private readonly TimeSpan lifetime;
     private readonly bool guestOnlyMode;
+    private readonly TokenValidationParameters validationParameters;
     private readonly JwtSecurityTokenHandler handler = new() { MapInboundClaims = false };
 
     public PlayerTokenService(IConfiguration configuration)
@@ -51,6 +52,21 @@ public sealed class PlayerTokenService
         if (minutes is < 1 or > 60)
             throw new InvalidOperationException("JWT access-token lifetime must be between 1 and 60 minutes.");
         lifetime = TimeSpan.FromMinutes(minutes);
+        validationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = issuer,
+            ValidateAudience = true,
+            ValidAudience = audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = signingKey,
+            RequireSignedTokens = true,
+            RequireExpirationTime = true,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            NameClaimType = JwtRegisteredClaimNames.Sub
+        };
     }
 
     public PlayerAccessToken Issue(string provider, string playerId, string name = "Player")
@@ -81,21 +97,7 @@ public sealed class PlayerTokenService
         return new PlayerAccessToken(handler.WriteToken(token), provider, playerId, expires);
     }
 
-    public TokenValidationParameters CreateValidationParameters() => new()
-    {
-        ValidateIssuer = true,
-        ValidIssuer = issuer,
-        ValidateAudience = true,
-        ValidAudience = audience,
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = signingKey,
-        RequireSignedTokens = true,
-        RequireExpirationTime = true,
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.FromSeconds(30),
-        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
-        NameClaimType = JwtRegisteredClaimNames.Sub
-    };
+    public TokenValidationParameters CreateValidationParameters() => validationParameters.Clone();
 
     public bool TryValidate(string? accessToken, out ClaimsPrincipal principal)
     {
@@ -104,7 +106,7 @@ public sealed class PlayerTokenService
 
         try
         {
-            var validated = handler.ValidateToken(accessToken, CreateValidationParameters(), out var securityToken);
+            var validated = handler.ValidateToken(accessToken, validationParameters, out var securityToken);
             if (securityToken is not JwtSecurityToken jwt ||
                 !string.Equals(jwt.Header.Alg, SecurityAlgorithms.HmacSha256, StringComparison.Ordinal) ||
                 !TryReadIdentity(validated, out _, out _, out _))

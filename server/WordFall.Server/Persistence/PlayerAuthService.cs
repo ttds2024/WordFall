@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using WordFall.Server.Auth;
 
 namespace WordFall.Server.Persistence;
@@ -32,9 +33,32 @@ public sealed class PlayerAuthService(
         if (string.IsNullOrWhiteSpace(subject) || subject.Length > 512)
             throw new ArgumentException("A verified provider subject is required.", nameof(subject));
 
+        var subjectHash = Hash(subject);
+        const int maxAttempts = 3;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await AuthenticateExternalAttemptAsync(
+                    provider, subjectHash, displayName, cancellationToken);
+            }
+            catch (DbUpdateException exception) when (
+                attempt < maxAttempts && IsExternalIdentityConflict(exception))
+            {
+                // Two first-time logins for the same provider account can both observe
+                // no identity. The unique index selects the winner; retry the complete
+                // operation with a fresh DbContext so the loser reuses that player.
+                var delayMs = 10 * attempt + Random.Shared.Next(0, 20);
+                await Task.Delay(TimeSpan.FromMilliseconds(delayMs), cancellationToken);
+            }
+        }
+    }
+
+    private async Task<PlayerAuthResult> AuthenticateExternalAttemptAsync(
+        string provider, string subjectHash, string? displayName, CancellationToken cancellationToken)
+    {
         await using var db = databases.Create(provider);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var subjectHash = Hash(subject);
         var identity = await db.ExternalIdentities
             .Include(x => x.Player)
             .SingleOrDefaultAsync(x => x.ProviderSubjectHash == subjectHash, cancellationToken);
@@ -61,7 +85,12 @@ public sealed class PlayerAuthService(
         }
         else
         {
-            player = identity.Player;
+            // Serialize VK starter-pack backfill per player. Without this row lock,
+            // simultaneous logins can both observe missing ledger keys and race to
+            // insert the same wallet/inventory records.
+            player = await db.Players
+                .FromSqlInterpolated($"SELECT * FROM players WHERE player_id = {identity.PlayerId} FOR UPDATE")
+                .SingleAsync(cancellationToken);
             player.DisplayName = CleanDisplayName(displayName, player.DisplayName);
             player.UpdatedAtUtc = now;
         }
@@ -74,11 +103,23 @@ public sealed class PlayerAuthService(
         return result;
     }
 
+    private static bool IsExternalIdentityConflict(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException postgres &&
+                postgres.SqlState == PostgresErrorCodes.UniqueViolation &&
+                postgres.ConstraintName == "ix_player_identities_provider_subject_hash")
+                return true;
+        }
+
+        return false;
+    }
+
     public async Task<PlayerAuthResult> CreateGuestAsync(string? displayName, CancellationToken cancellationToken)
     {
         const string provider = PlayerProviders.Guest;
         await using var db = databases.Create(provider);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var now = DateTimeOffset.UtcNow;
         var player = new PlayerEntity
         {
@@ -88,9 +129,10 @@ public sealed class PlayerAuthService(
             UpdatedAtUtc = now
         };
         db.Players.Add(player);
-        var result = await CreateSessionAsync(db, provider, player, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return result;
+
+        // A single SaveChangesAsync is already atomic for relational providers.
+        // Avoid opening an explicit transaction around this one save on every Guest login.
+        return await CreateSessionAsync(db, provider, player, cancellationToken);
     }
 
     public async Task<PlayerAuthResult?> RefreshAsync(
@@ -102,19 +144,24 @@ public sealed class PlayerAuthService(
 
         await using var db = databases.Create(provider);
         await using var transaction = await db.Database.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable, cancellationToken);
+            System.Data.IsolationLevel.ReadCommitted, cancellationToken);
 
         var now = DateTimeOffset.UtcNow;
+        var tokenHash = Hash(refreshToken);
         var oldSession = await db.PlayerSessions
-            .Include(x => x.Player)
-            .SingleOrDefaultAsync(x => x.TokenHash == Hash(refreshToken), cancellationToken);
+            .FromSqlInterpolated($"SELECT * FROM player_sessions WHERE token_hash = {tokenHash} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
         if (oldSession is null || oldSession.RevokedAtUtc is not null || oldSession.ExpiresAtUtc <= now)
             return null;
 
+        var player = await db.Players
+            .FromSqlInterpolated($"SELECT * FROM players WHERE player_id = {oldSession.PlayerId} FOR UPDATE")
+            .SingleAsync(cancellationToken);
+        oldSession.Player = player;
         oldSession.RevokedAtUtc = now;
         if (provider == PlayerProviders.Vk)
-            await EnsureVkStarterPackAsync(db, oldSession.Player, now, cancellationToken);
-        var result = await CreateSessionAsync(db, provider, oldSession.Player, cancellationToken);
+            await EnsureVkStarterPackAsync(db, player, now, cancellationToken);
+        var result = await CreateSessionAsync(db, provider, player, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return result;
     }
@@ -132,8 +179,9 @@ public sealed class PlayerAuthService(
 
         await using var db = databases.Create(provider);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var player = await db.Players.SingleOrDefaultAsync(
-            x => x.PlayerId == playerId, cancellationToken);
+        var player = await db.Players
+            .FromSqlInterpolated($"SELECT * FROM players WHERE player_id = {playerId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
         if (player is null)
             throw new InvalidOperationException("The authenticated VK player does not exist.");
 
