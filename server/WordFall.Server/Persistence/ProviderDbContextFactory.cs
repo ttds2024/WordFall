@@ -11,6 +11,7 @@ namespace WordFall.Server.Persistence;
 /// </summary>
 public sealed class ProviderDbContextFactory(IConfiguration configuration)
 {
+    private bool GuestOnlyMode => configuration.GetValue<bool>("Testing:GuestOnlyMode");
     private static readonly (string Provider, string ConnectionName)[] ProviderConnections =
     [
         (PlayerProviders.Vk, "WordFallVk"),
@@ -20,6 +21,10 @@ public sealed class ProviderDbContextFactory(IConfiguration configuration)
 
     public ProviderDbContext Create(string provider)
     {
+        if (GuestOnlyMode && provider != PlayerProviders.Guest)
+            throw new InvalidOperationException(
+                $"Provider '{provider}' is disabled because Testing:GuestOnlyMode is enabled.");
+
         var selected = ProviderConnections.SingleOrDefault(x => x.Provider == provider);
         if (selected == default)
             throw new ArgumentOutOfRangeException(nameof(provider), "Unsupported player provider.");
