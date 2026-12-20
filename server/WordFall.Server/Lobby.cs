@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using WordFall.Server.Persistence;
 
@@ -17,14 +18,13 @@ public sealed class Lobby(
 
     private readonly System.Threading.Lock gate = new();
     private readonly Dictionary<(string Provider, string Lang), IPlayer> queue = [];
+    private readonly Dictionary<IPlayer, (string Provider, string Lang)> queuedByPlayer = [];
     private readonly Dictionary<string, (IPlayer Host, string Lang, string Provider)> rooms = [];
-    private readonly Dictionary<IPlayer, Match> matches = [];
+    private readonly Dictionary<IPlayer, string> roomCodeByHost = [];
+    private readonly ConcurrentDictionary<IPlayer, Match> matches = new();
     private int activeMatchCount;
 
-    public int MatchCount
-    {
-        get { lock (gate) return activeMatchCount; }
-    }
+    public int MatchCount => Volatile.Read(ref activeMatchCount);
 
     public static string CleanName(string? name)
     {
@@ -38,9 +38,7 @@ public sealed class Lobby(
             player.Avatar = string.Equals(player.Provider, "vk", StringComparison.Ordinal)
                 ? CleanVkAvatar(message.Avatar)
                 : null;
-        Match? match;
-        lock (gate) matches.TryGetValue(player, out match);
-        if (match is not null)
+        if (matches.TryGetValue(player, out var match))
         {
             match.Handle(player, message);
             return;
@@ -86,14 +84,20 @@ public sealed class Lobby(
             if (!queue.Remove(key, out opponent))
             {
                 queue[key] = player;
+                queuedByPlayer[player] = key;
                 opponent = null;
             }
-            else if (string.Equals(opponent.PlayerId, player.PlayerId, StringComparison.Ordinal))
+            else
             {
-                // A second browser/session for the same account is not a valid opponent.
-                // Keep the newest search active instead of ending matchmaking with an error.
-                queue[key] = player;
-                opponent = null;
+                queuedByPlayer.Remove(opponent);
+                if (string.Equals(opponent.PlayerId, player.PlayerId, StringComparison.Ordinal))
+                {
+                    // A second browser/session for the same account is not a valid opponent.
+                    // Keep the newest search active instead of ending matchmaking with an error.
+                    queue[key] = player;
+                    queuedByPlayer[player] = key;
+                    opponent = null;
+                }
             }
         }
         if (opponent is null) player.Send(new WaitingMessage());
@@ -109,6 +113,7 @@ public sealed class Lobby(
             Forget(player);
             do code = NewCode(); while (rooms.ContainsKey(code));
             rooms[code] = (player, message.Lang!, player.Provider);
+            roomCodeByHost[player] = code;
         }
         player.Send(new RoomMessage(code));
     }
@@ -141,6 +146,7 @@ public sealed class Lobby(
             }
             Forget(player);
             rooms.Remove(code);
+            roomCodeByHost.Remove(room.Host);
         }
         StartMatch(room.Host, player, room.Lang);
     }
@@ -161,7 +167,7 @@ public sealed class Lobby(
             match = new Match(first, second, state, first.Provider, ratings, Finished, logger);
             matches[first] = match;
             matches[second] = match;
-            count = ++activeMatchCount;
+            count = Interlocked.Increment(ref activeMatchCount);
         }
         logger.LogInformation("Match started ({Provider}/{Lang}); {Count} running", first.Provider, lang, count);
         match.Start();
@@ -169,13 +175,15 @@ public sealed class Lobby(
 
     private void Finished(Match match)
     {
-        lock (gate)
-        {
-            var wasActive = false;
-            foreach (var player in match.Players)
-                wasActive |= matches.Remove(player);
-            if (wasActive) activeMatchCount--;
-        }
+        foreach (var player in match.Players)
+            matches.TryRemove(player, out _);
+
+        // Match invokes this callback exactly once after timeout or player leave.
+        // Disconnected() may already have removed both player entries, so the counter
+        // must not depend on whether TryRemove finds an entry here.
+        var count = Interlocked.Decrement(ref activeMatchCount);
+        if (count < 0)
+            logger.LogCritical("Active match counter became negative after match completion.");
     }
 
     public void Disconnected(IPlayer player)
@@ -184,17 +192,20 @@ public sealed class Lobby(
         lock (gate)
         {
             Forget(player);
-            matches.Remove(player, out match);
+            matches.TryRemove(player, out match);
         }
         match?.Leave(player);
     }
 
     private void Forget(IPlayer player)
     {
-        foreach (var (key, waiting) in queue.ToArray())
-            if (waiting == player) queue.Remove(key);
-        foreach (var (code, room) in rooms.ToArray())
-            if (room.Host == player) rooms.Remove(code);
+        if (queuedByPlayer.Remove(player, out var queueKey) &&
+            queue.TryGetValue(queueKey, out var waiting) &&
+            ReferenceEquals(waiting, player))
+            queue.Remove(queueKey);
+
+        if (roomCodeByHost.Remove(player, out var roomCode))
+            rooms.Remove(roomCode);
     }
 
     private static string NewCode() =>
