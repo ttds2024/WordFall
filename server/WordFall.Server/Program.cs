@@ -131,6 +131,7 @@ app.MapPost("/auth/v2/vk/launch", async (
     PlayerAuthService auth, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
+    if (guestOnlyMode) return (IResult)Results.NotFound();
     var identity = await vk.VerifyAsync(request.LaunchParams ?? "", cancellationToken);
     if (identity is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, identity.UserId,
@@ -143,6 +144,7 @@ app.MapPost("/auth/v2/vk", async (
     PlayerAuthService auth, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
+    if (guestOnlyMode) return (IResult)Results.NotFound();
     var profile = await vk.VerifyAsync(request.AccessToken ?? "", cancellationToken);
     if (profile is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, profile.UserId,
@@ -155,6 +157,7 @@ app.MapPost("/auth/v2/yandex", async (
     PlayerAuthService auth, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
+    if (guestOnlyMode) return (IResult)Results.NotFound();
     var profile = await yandex.VerifyAsync(request.AccessToken ?? "", cancellationToken);
     if (profile is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Yandex, profile.UserId,
@@ -166,7 +169,10 @@ app.MapPost("/auth/v2/refresh", async (
     HttpContext context, RefreshAuthRequest request, PlayerAuthService auth, CancellationToken cancellationToken) =>
 {
     context.Response.Headers["Cache-Control"] = "no-store";
-    var result = await auth.RefreshAsync(request.Provider ?? "", request.RefreshToken ?? "", cancellationToken);
+    var requestedProvider = request.Provider ?? "";
+    if (guestOnlyMode && requestedProvider != PlayerProviders.Guest)
+        return (IResult)Results.NotFound();
+    var result = await auth.RefreshAsync(requestedProvider, request.RefreshToken ?? "", cancellationToken);
     if (result is null) return (IResult)Results.Unauthorized();
     return (IResult)Results.Ok(result);
 });
