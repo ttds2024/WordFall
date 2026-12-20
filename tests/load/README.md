@@ -183,7 +183,7 @@ The staging Compose service enables `Testing__GuestOnlyMode=true`. This is a ser
 
 - only Guest database contexts can be created;
 - only Guest JWTs can be issued or accepted;
-- VK/Yandex authentication and refresh attempts are rejected;
+- VK/Yandex login routes return `404` before contacting external identity services; non-Guest refresh requests return `404`;
 - the VK payment callback returns `404`;
 - `--migrate-provider-databases` migrates only the Guest database;
 - legacy VK import commands fail fast.
