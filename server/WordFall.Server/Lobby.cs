@@ -108,7 +108,7 @@ public sealed class Lobby(
         else if (match is null)
             player.Send(new WaitingMessage());
         else
-            match.Start();
+            StartMatch(match, player.Provider, message.Lang!);
     }
 
     private void Create(IPlayer player, ClientMessage message)
@@ -142,6 +142,7 @@ public sealed class Lobby(
         var code = (message.Code ?? "").Trim().ToUpperInvariant();
         Match? match = null;
         string? error = null;
+        string? startedLang = null;
 
         lock (gate)
         {
@@ -173,6 +174,7 @@ public sealed class Lobby(
                     rooms.Remove(code);
                     roomCodeByHost.Remove(room.Host);
                     Forget(room.Host);
+                    startedLang = room.Lang;
                     match = CreateMatchLocked(room.Host, player, room.Lang);
                 }
             }
@@ -181,7 +183,13 @@ public sealed class Lobby(
         if (error is not null)
             player.Send(new ErrorMessage(error));
         else
-            match!.Start();
+            StartMatch(match!, player.Provider, startedLang!);
+    }
+
+    private void StartMatch(Match match, string provider, string lang)
+    {
+        logger.LogInformation("Match started ({Provider}/{Lang}); {Count} running", provider, lang, MatchCount);
+        match.Start();
     }
 
     // Must be called while holding gate so queue/room transitions and active reservations
@@ -208,8 +216,7 @@ public sealed class Lobby(
         activePlayers[secondIdentity] = match;
         matches[first] = match;
         matches[second] = match;
-        var count = Interlocked.Increment(ref activeMatchCount);
-        logger.LogInformation("Match started ({Provider}/{Lang}); {Count} running", first.Provider, lang, count);
+        Interlocked.Increment(ref activeMatchCount);
         return match;
     }
 
