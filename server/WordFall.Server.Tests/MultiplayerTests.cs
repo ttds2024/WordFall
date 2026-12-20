@@ -90,6 +90,46 @@ public sealed class MultiplayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MatchCountReturnsToZeroWhenBothPlayersDisconnectDuringRatingPersistence()
+    {
+        var ratings = Assert.IsType<InMemoryProviderRatingRepository>(
+            factory.Services.GetRequiredService<IProviderRatingRepository>());
+        ratings.MatchPersistenceDelay = TimeSpan.FromMilliseconds(500);
+
+        using var alice = await Connect("guest", "Alice");
+        using var bob = await Connect("guest", "Bob");
+        await Send(alice, new { type = "quick", lang = "en" });
+        await Expect(alice, "waiting");
+        await Send(bob, new { type = "quick", lang = "en" });
+        await Expect(alice, "start");
+        await Expect(bob, "start");
+
+        using var client = factory.CreateClient();
+        async Task<int> ReadMatchCountAsync()
+        {
+            using var response = await client.GetAsync("/healthz");
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return document.RootElement.GetProperty("matches").GetInt32();
+        }
+
+        Assert.Equal(1, await ReadMatchCountAsync());
+
+        await Task.WhenAll(
+            alice.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None),
+            bob.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None));
+
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        var matchCount = await ReadMatchCountAsync();
+        while (matchCount != 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(25);
+            matchCount = await ReadMatchCountAsync();
+        }
+
+        Assert.Equal(0, matchCount);
+    }
+
+    [Fact]
     public async Task QuickMatchPlaysARoundAndPersistsProviderRating()
     {
         const string aliceId = "11111111111141118111111111111111";
@@ -303,16 +343,21 @@ internal sealed class InMemoryProviderRatingRepository : IProviderRatingReposito
     private readonly Dictionary<(string Provider, string Language, string Player), RatingEntry> ratings = [];
     private readonly HashSet<(string Provider, string Match)> matches = [];
 
-    public Task<RatingUpdate> RecordMatchAsync(
+    public TimeSpan MatchPersistenceDelay { get; set; }
+
+    public async Task<RatingUpdate> RecordMatchAsync(
         string provider, string language, string matchId, string firstId, string firstName,
         string secondId, string secondName, int winnerSeat, CancellationToken cancellationToken = default)
     {
+        if (MatchPersistenceDelay > TimeSpan.Zero)
+            await Task.Delay(MatchPersistenceDelay, cancellationToken);
+
         lock (gate)
         {
             var first = Get(provider, language, firstId, firstName);
             var second = Get(provider, language, secondId, secondName);
             if (!matches.Add((provider, matchId)))
-                return Task.FromResult(new RatingUpdate(first, 0, second, 0));
+                return new RatingUpdate(first, 0, second, 0);
 
             var delta = winnerSeat is 0 or 1
                 ? (int)Math.Round(32 * ((winnerSeat == 0 ? 1d : 0d) -
@@ -333,7 +378,7 @@ internal sealed class InMemoryProviderRatingRepository : IProviderRatingReposito
             };
             ratings[(provider, language, firstId)] = first;
             ratings[(provider, language, secondId)] = second;
-            return Task.FromResult(new RatingUpdate(first, delta, second, -delta));
+            return new RatingUpdate(first, delta, second, -delta);
         }
     }
 
