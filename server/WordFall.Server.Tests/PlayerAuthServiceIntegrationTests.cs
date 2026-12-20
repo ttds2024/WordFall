@@ -68,6 +68,18 @@ public sealed class PlayerAuthServiceIntegrationTests
                 item => { Assert.Equal("joker", item.ItemKey); Assert.Equal(100L, item.Quantity); },
                 item => { Assert.Equal("shield", item.ItemKey); Assert.Equal(100, item.Quantity); });
             Assert.Equal(2, await verify.InventoryTransactions.CountAsync());
+
+            // Rotating the same refresh token concurrently must have a single winner.
+            var refreshToken = results[0].RefreshToken;
+            var refreshResults = await Task.WhenAll(
+                auth.RefreshAsync(PlayerProviders.Vk, refreshToken, CancellationToken.None),
+                auth.RefreshAsync(PlayerProviders.Vk, refreshToken, CancellationToken.None));
+            Assert.Single(refreshResults.Where(result => result is not null));
+
+            var oldSession = await verify.PlayerSessions.SingleAsync(
+                session => session.TokenHash == Convert.ToHexString(
+                    SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken))));
+            Assert.NotNull(oldSession.RevokedAtUtc);
         }
         finally
         {
