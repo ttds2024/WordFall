@@ -15,7 +15,7 @@ public interface IPlayer
 /// <summary>A live two-player round whose Elo ledger is persisted in the provider's own database.</summary>
 public sealed class Match
 {
-    private readonly object gate = new();
+    private readonly System.Threading.Lock gate = new();
     private readonly MatchState state;
     private readonly IPlayer[] players;
     private readonly Stopwatch clock = Stopwatch.StartNew();

@@ -15,7 +15,7 @@ public sealed class Lobby(
     private const string CodeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ";
     public const int MaxNameLength = 24;
 
-    private readonly object gate = new();
+    private readonly System.Threading.Lock gate = new();
     private readonly Dictionary<(string Provider, string Lang), IPlayer> queue = [];
     private readonly Dictionary<string, (IPlayer Host, string Lang, string Provider)> rooms = [];
     private readonly Dictionary<IPlayer, Match> matches = [];
