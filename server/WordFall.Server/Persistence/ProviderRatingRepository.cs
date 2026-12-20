@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using WordFall.Server;
 using WordFall.Server.Auth;
 
@@ -10,6 +11,8 @@ public sealed class ProviderRatingRepository(ProviderDbContextFactory databases)
 {
     private const int InitialRating = 1500;
     private const int KFactor = 32;
+
+    private const int MaxTransactionAttempts = 5;
 
     public async Task<RatingUpdate> RecordMatchAsync(
         string provider, string language, string matchId,
@@ -24,8 +27,43 @@ public sealed class ProviderRatingRepository(ProviderDbContextFactory databases)
         if (firstId == secondId)
             throw new ArgumentException("A match must contain two distinct players.");
 
+        for (var attempt = 1; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                return await RecordMatchAttemptAsync(provider, language, matchId,
+                    firstId, firstName, secondId, secondName, winnerSeat, cancellationToken);
+            }
+            catch (Exception exception) when (
+                attempt < MaxTransactionAttempts && IsRetryableTransactionFailure(exception))
+            {
+                // PostgreSQL requires retrying the complete transaction, including all reads
+                // and Elo calculations. The next attempt creates a fresh DbContext below.
+                var exponentialDelayMs = 25 * (1 << (attempt - 1));
+                await Task.Delay(
+                    TimeSpan.FromMilliseconds(exponentialDelayMs + Random.Shared.Next(0, 26)),
+                    cancellationToken);
+            }
+            catch (DbUpdateException exception) when (IsCompletedMatchDuplicate(exception))
+            {
+                // A concurrent duplicate MatchId may win the unique-key race before the
+                // Serializable read detects it. The losing transaction is rolled back by
+                // disposal; return the already committed ratings without applying Elo twice.
+                return await GetAlreadyCompletedResultAsync(
+                    provider, language, matchId, firstId, secondId, cancellationToken);
+            }
+        }
+    }
+
+    private async Task<RatingUpdate> RecordMatchAttemptAsync(
+        string provider, string language, string matchId,
+        string firstId, string firstName, string secondId, string secondName,
+        int winnerSeat, CancellationToken cancellationToken)
+    {
         await using var db = databases.Create(provider);
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, cancellationToken);
 
         var firstPlayer = await db.Players.SingleOrDefaultAsync(x => x.PlayerId == firstId, cancellationToken)
             ?? throw new InvalidOperationException("The first player does not exist in this provider database.");
@@ -72,6 +110,52 @@ public sealed class ProviderRatingRepository(ProviderDbContextFactory databases)
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new RatingUpdate(ToEntry(first), firstDelta, ToEntry(second), -firstDelta);
+    }
+
+    private async Task<RatingUpdate> GetAlreadyCompletedResultAsync(
+        string provider, string language, string matchId,
+        string firstId, string secondId, CancellationToken cancellationToken)
+    {
+        await using var db = databases.Create(provider);
+        var completed = await db.CompletedMatches.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.MatchId == matchId, cancellationToken)
+            ?? throw new InvalidOperationException(
+                "A completed-match uniqueness conflict occurred, but the match record could not be found.");
+
+        if (completed.Language != language ||
+            completed.FirstPlayerId != firstId ||
+            completed.SecondPlayerId != secondId)
+            throw new InvalidOperationException("The match ID is already associated with a different match.");
+
+        var first = await db.PlayerRatings.AsNoTracking().SingleAsync(
+            x => x.PlayerId == firstId && x.Language == language, cancellationToken);
+        var second = await db.PlayerRatings.AsNoTracking().SingleAsync(
+            x => x.PlayerId == secondId && x.Language == language, cancellationToken);
+        return new RatingUpdate(ToEntry(first), 0, ToEntry(second), 0);
+    }
+
+    private static bool IsRetryableTransactionFailure(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException postgres &&
+                postgres.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsCompletedMatchDuplicate(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException postgres)
+                return postgres.SqlState == PostgresErrorCodes.UniqueViolation &&
+                    postgres.ConstraintName == "completed_matches_pkey";
+        }
+
+        return false;
     }
 
     public async Task<IReadOnlyList<RatingEntry>> GetLeaderboardAsync(
