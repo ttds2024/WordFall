@@ -193,8 +193,14 @@ export class GameHud {
   private renderGameTitle(lang: Language): void {
     const title = t(lang, 'title');
     const fragment = document.createDocumentFragment();
+    let firstRussianOIsText = false;
     for (const character of title) {
-      if (character.toLowerCase() === 'o' || character.toLowerCase() === 'о') {
+      const isRussianO = character.toLowerCase() === 'о';
+      if (lang === 'ru' && isRussianO && !firstRussianOIsText) {
+        // Keep the first Cyrillic O as a regular letter; the following O remains the pumpkin mark.
+        fragment.append(document.createTextNode(character));
+        firstRussianOIsText = true;
+      } else if (character.toLowerCase() === 'o' || isRussianO) {
         const pumpkin = document.createElement('img');
         pumpkin.className = 'menu-title-pumpkin';
         pumpkin.src = titlePumpkinUrl;
