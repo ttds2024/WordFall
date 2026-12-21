@@ -57,8 +57,8 @@ export async function fetchPlayerInventory(token: string): Promise<{ joker: numb
   };
 }
 
-/** Spend one owned PvP item through the authenticated, idempotent inventory endpoint. */
-export async function spendShopInventoryItem(
+/** Spend one item from the authenticated player's inventory through the idempotent endpoint. */
+export async function spendPlayerInventoryItem(
   token: string,
   itemKey: 'joker' | 'shield',
   idempotencyKey: string,
