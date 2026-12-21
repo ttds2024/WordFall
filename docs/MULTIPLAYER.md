@@ -168,6 +168,42 @@ open the game's settings and add the server's domain (`wss://your-server`) to th
 explaining that it is the multiplayer server. Add the game's page origin on Yandex Games to
 `AllowedOrigins` too.
 
+### Staging load-test server
+
+The guest-only load-test stack is defined in `server/docker-compose.staging.yml`. It keeps
+conservative resource limits by default so it cannot consume the whole VPS:
+
+- `STAGING_SERVER_CPUS` (default: `1.00`) controls the server container's CPU quota.
+- `STAGING_SERVER_MEMORY` (default: `256m`) controls its memory limit.
+- `STAGING_DOTNET_GC_SERVER` (default: `0`) selects .NET Server GC when set to `1`.
+- `STAGING_DB_MAX_POOL_SIZE` (default: `12`) controls the staging process's Npgsql pool size.
+
+Set these variables in the untracked `server/.env.staging` file before recreating the container.
+For example, on a larger host with enough headroom for the operating system and PostgreSQL:
+
+```dotenv
+STAGING_SERVER_CPUS=8.0
+STAGING_SERVER_MEMORY=8g
+STAGING_DOTNET_GC_SERVER=1
+STAGING_DB_MAX_POOL_SIZE=12
+```
+
+These are example limits, not a capacity guarantee. Leave memory and CPU headroom for PostgreSQL
+and the host. Do not raise the database pool just because the game-server CPU or memory limit
+was raised: first check PostgreSQL's `max_connections`, active connections, and the connection
+budget used by production workloads.
+
+Apply the settings from the repository root:
+
+```sh
+docker compose -p wordfall-staging -f server/docker-compose.staging.yml --env-file server/.env.staging up -d --build server
+docker compose -p wordfall-staging -f server/docker-compose.staging.yml --env-file server/.env.staging ps
+```
+
+The staging server uses the same in-process lobby and match ownership model as production.
+Run only one instance of this load-test server; multiple replicas require distributed matchmaking
+and match ownership, which are not implemented yet.
+
 ## Player ratings and leaderboard
 
 PvP matches update a persistent Elo rating. New guest profiles start at **1500**; the K-factor is **32**. A win gains rating points and the opponent loses the same amount; a draw leaves both ratings unchanged. Leaving or disconnecting during a match counts as a loss. The server applies each match result once, after its authoritative timer/leave decision.
