@@ -1253,6 +1253,19 @@ dialog .primary {
   display: none;
 }
 
+.daily-best-summary {
+  margin: -10px 0 -12px;
+  max-width: min(330px, calc(100vw - 40px));
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+.daily-best-summary[hidden] {
+  display: none;
+}
+
 /* Menu links. */
 .menu-links {
   display: flex;
