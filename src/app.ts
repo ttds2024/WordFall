@@ -820,7 +820,7 @@ export function startApp(
     jokers = message.stars;
     const word = message.word.toUpperCase();
     if (message.by === 'you') {
-      if (resolution.items.includes(HAND_JOKER)) void spendPlayerInventoryItem('joker');
+      if (resolution.items.includes(HAND_JOKER)) void persistConsumedInventoryItem('joker');
       for (const item of resolution.items) {
         if (isTile(item)) item.selected = false;
       }
