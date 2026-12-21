@@ -164,6 +164,8 @@ public sealed class MultiplayerTests : IAsyncLifetime
         }
 
         Assert.Equal(0, matchCount);
+        Assert.Contains(logProvider.Messages, message =>
+            message.Contains("session outbox is closed", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(logProvider.Messages, message =>
             message.Contains("outbound queue is full", StringComparison.OrdinalIgnoreCase));
     }
@@ -493,7 +495,7 @@ internal sealed class CapturingLoggerProvider : ILoggerProvider
     {
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Debug;
 
         public void Log<TState>(
             LogLevel logLevel,
