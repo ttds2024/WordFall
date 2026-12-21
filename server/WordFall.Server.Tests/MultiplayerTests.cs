@@ -33,7 +33,11 @@ public sealed class MultiplayerTests : IAsyncLifetime
         File.WriteAllText(Path.Combine(dataPath, "words_ru.txt"), "слово\n");
         factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.ConfigureLogging(logging => logging.AddProvider(logProvider));
+            builder.ConfigureLogging(logging =>
+            {
+                logging.SetMinimumLevel(LogLevel.Debug);
+                logging.AddProvider(logProvider);
+            });
             builder.UseSetting("Multiplayer:DataPath", dataPath);
             builder.UseSetting("Multiplayer:Seed", Seed.ToString());
             builder.UseSetting("Multiplayer:RatingPath", Path.Combine(dataPath, "ratings.json"));
