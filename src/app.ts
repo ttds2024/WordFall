@@ -287,11 +287,10 @@ export function startApp(
   const roundResultController = new RoundResultController();
 
   function renderDailyBest(): void {
-    dailyChallengeBest.hidden = dailyBestScore === undefined;
-    if (dailyBestScore === undefined) return;
-    dailyChallengeBest.textContent = dailyBestScore === null
-      ? t(settings.lang, 'dailyBestEmpty')
-      : `${t(settings.lang, 'dailyBestLabel')}: ${dailyBestScore.toLocaleString()}`;
+    dailyChallengeBest.hidden = dailyBestScore == null;
+    if (dailyBestScore == null) return;
+    dailyChallengeBest.textContent =
+      `${t(settings.lang, 'dailyBestLabel')}: ${dailyBestScore.toLocaleString()}`;
   }
 
   async function refreshDailyChallengeBest(): Promise<void> {
