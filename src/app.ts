@@ -727,7 +727,7 @@ export function startApp(
       showToast(t(settings.lang, 'oneJoker'), 'bad');
       return;
     }
-    if (jokers === 0 && roundController.round.kind !== 'bot') {
+    if (jokers === 0) {
       showToast(t(settings.lang, 'noJokers'), 'bad');
       return;
     }
