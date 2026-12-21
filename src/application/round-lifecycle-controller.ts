@@ -10,6 +10,10 @@ export interface RoundStart {
   language?: Language;
   /** Server-authoritative PvP duration; keeps the HUD countdown aligned with match completion. */
   durationMs?: number;
+  /** Daily Challenge starts with the player's currently owned Joker quantity. */
+  initialJokers?: number;
+  /** Daily Challenge starts with the player's currently owned Shield quantity. */
+  initialShields?: number;
 }
 
 export interface RoundLifecycleOptions {
@@ -46,7 +50,7 @@ export class RoundLifecycleController {
     const o = this.options;
     if (kind !== 'pvp') o.leaveServer();
     o.words.reset();
-    o.setJokers(kind === 'daily' ? 0 : 5);
+    o.setJokers(kind === 'daily' ? (start?.initialJokers ?? 0) : 5);
     o.bot.stop();
     o.resetRivalScore();
     o.bot.start(kind === 'bot');
