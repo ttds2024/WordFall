@@ -1,5 +1,5 @@
 import type { Language } from '../i18n';
-import { saveSettings, type BackgroundImage, type Settings } from '../settings';
+import { saveSettings, type Settings } from '../settings';
 
 export interface SettingsDialogOptions {
   dialog: HTMLDialogElement;
@@ -7,7 +7,6 @@ export interface SettingsDialogOptions {
   storage: Storage | undefined;
   onLanguageChange: (language: Language) => void;
   onSoundChange: (enabled: boolean) => void;
-  onBackgroundImageChange: (backgroundImage: BackgroundImage) => void;
 }
 
 /** Owns reading and applying the settings dialog; application-specific effects are injected. */
@@ -20,8 +19,6 @@ export class SettingsDialogController {
     const form = dialog.querySelector('form')!;
     (form.elements.namedItem('lang') as HTMLSelectElement).value = settings.lang;
     (form.elements.namedItem('sound') as HTMLSelectElement).value = String(settings.sound);
-    (form.elements.namedItem('backgroundImage') as HTMLSelectElement).value =
-      settings.backgroundImage;
     dialog.showModal();
   };
 
@@ -32,7 +29,6 @@ export class SettingsDialogController {
       storage,
       onLanguageChange,
       onSoundChange,
-      onBackgroundImageChange,
     } = this.options;
     // Settings are committed only by the explicit OK form submission.
     // X, Escape, backdrop dismissal, and any other close path must discard edits.
@@ -47,12 +43,6 @@ export class SettingsDialogController {
     if (sound !== settings.sound) {
       settings.sound = sound;
       onSoundChange(sound);
-    }
-    const backgroundImage = (form.elements.namedItem('backgroundImage') as HTMLSelectElement)
-      .value as BackgroundImage;
-    if (backgroundImage !== settings.backgroundImage) {
-      settings.backgroundImage = backgroundImage;
-      onBackgroundImageChange(backgroundImage);
     }
     saveSettings(settings, storage);
   };
