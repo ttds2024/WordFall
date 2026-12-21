@@ -48,12 +48,12 @@ async function request<T>(path: string, token: string, init?: RequestInit): Prom
   return (await response.json()) as T;
 }
 
-/** Read the authenticated player's persistent Joker and Shield inventory. */
-export async function fetchShopInventory(token: string): Promise<{ joker: number; shield: number }> {
-  const data = await request<ShopResponse>('/economy/v3/shop', token);
+/** Read Joker and Shield quantities from the authenticated provider's inventory. */
+export async function fetchPlayerInventory(token: string): Promise<{ joker: number; shield: number }> {
+  const items = await request<{ itemKey: string; quantity: number }[]>('/economy/v2/inventory', token);
   return {
-    joker: data.items.find((item) => item.itemKey === 'joker')?.ownedQuantity ?? 0,
-    shield: data.items.find((item) => item.itemKey === 'shield')?.ownedQuantity ?? 0,
+    joker: items.find((item) => item.itemKey === 'joker')?.quantity ?? 0,
+    shield: items.find((item) => item.itemKey === 'shield')?.quantity ?? 0,
   };
 }
 
