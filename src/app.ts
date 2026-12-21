@@ -31,10 +31,14 @@ import { Game } from './game/game';
 import type { ServerMessage } from './net/protocol';
 import { FLOAT_MS, bumpScore, floatPosition, pointsText, showScoreFloat, showShieldFloat } from './score-float';
 import type { Tile } from './game/physics';
-import { loadSettings, saveSettings, type Settings } from './settings';
+import { loadSettings, saveSettings, type BackgroundImage, type Settings } from './settings';
 import { Sounds } from './sound';
 import { t, type Language } from './i18n';
 import badUrl from './images/bad.png';
+import back1Url from './images/back1.jpg';
+import back2Url from './images/back2.jpg';
+import back4Url from './images/back4.jpg';
+import back5Url from './images/back5.jpg';
 
 const TOAST_MS = 1400;
 /** A joker from the player's stock in the word being built; it is not a tile on the field. */
@@ -42,6 +46,19 @@ const HAND_JOKER = { letter: JOKER, kind: 'joker' } as const;
 type WordItem = Tile | typeof HAND_JOKER;
 const MAX_JOKERS = 5;
 const GAME_THEME = 'halloween' as const;
+const BACKGROUND_IMAGE_URLS: Record<BackgroundImage, string> = {
+  back1: back1Url,
+  back2: back2Url,
+  back4: back4Url,
+  back5: back5Url,
+};
+
+function applyBackgroundImage(backgroundImage: BackgroundImage): void {
+  document.documentElement.style.setProperty(
+    '--scene-background-image',
+    `url("${BACKGROUND_IMAGE_URLS[backgroundImage]}")`,
+  );
+}
 
 function isTile(item: WordItem): item is Tile {
   return item !== HAND_JOKER;
@@ -68,9 +85,10 @@ export function startApp(
     }
   })();
   const settings: Settings = loadSettings(
-    { lang: defaultLanguage, sound: true },
+    { lang: defaultLanguage, sound: true, backgroundImage: 'back1' },
     storage,
   );
+  applyBackgroundImage(settings.backgroundImage);
 
   const ui = getAppElements();
   const howToPlayDialog = document.querySelector<HTMLDialogElement>('#how-to-play-dialog')!;
@@ -879,6 +897,7 @@ export function startApp(
       syncBackgroundMusic();
       updateSoundButton();
     },
+    onBackgroundImageChange: applyBackgroundImage,
   });
 
   // One delegated handler covers every UI button. Capture runs before a button's
