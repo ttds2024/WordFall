@@ -36,14 +36,14 @@ html {
 body {
   background:
     var(--shade),
-    url('./images/big.jpg') center / cover no-repeat,
+    var(--scene-background-image, url('./images/big.jpg')) center / cover no-repeat,
     var(--bg);
 }
 
 :root[data-device='mobile'] body {
   background:
     var(--shade),
-    url('./images/small.jpeg') center / cover no-repeat,
+    var(--scene-background-image, url('./images/small.jpeg')) center / cover no-repeat,
     var(--bg);
 }
 
