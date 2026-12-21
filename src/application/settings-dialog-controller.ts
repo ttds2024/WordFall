@@ -34,7 +34,9 @@ export class SettingsDialogController {
       onSoundChange,
       onBackgroundImageChange,
     } = this.options;
-    if (dialog.returnValue === 'cancel') return;
+    // Settings are committed only by the explicit OK form submission.
+    // X, Escape, backdrop dismissal, and any other close path must discard edits.
+    if (dialog.returnValue !== 'apply') return;
     const form = dialog.querySelector('form')!;
     const lang = (form.elements.namedItem('lang') as HTMLSelectElement).value as Language;
     if (lang !== settings.lang) {
