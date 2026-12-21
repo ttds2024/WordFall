@@ -89,7 +89,6 @@ export function startApp(
   const settings: Settings = loadSettings(
     { lang: defaultLanguage, sound: true },
     storage,
-    storage,
   );
   applyBackgroundImage(randomBackgroundImage());
 
