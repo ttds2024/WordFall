@@ -814,7 +814,7 @@ dialog .primary {
   padding: 0;
   border: 0;
   border-bottom: 0;
-  font-size: clamp(256px, 36vw, 368px);
+  font-size: clamp(512px, 72vw, 736px);
   font-weight: 900;
   transform: translateY(-28px);
   letter-spacing: 0.02em;
@@ -884,10 +884,6 @@ dialog .primary {
   color: var(--yellow);
   font-size: 16px;
   font-variant-numeric: tabular-nums;
-}
-
-#menu-title .menu-title-pumpkin:first-of-type {
-  display: none;
 }
 
 .menu-title-pumpkin {
