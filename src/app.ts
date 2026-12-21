@@ -1,7 +1,7 @@
 import { setupAuth } from './auth/ui';
-import { fetchShopInventory, setupShop, spendShopInventoryItem } from './net/shop';
+import { fetchPlayerInventory, setupShop, spendShopInventoryItem } from './net/shop';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
-import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
+import { fetchDailyChallenge, fetchDailyLeaderboard, submitDailyScore } from './net/daily-challenge';
 import { fetchLeaderboard } from './net/leaderboard';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
@@ -91,6 +91,7 @@ export function startApp(
   applyBackgroundImage(settings.backgroundImage);
 
   const ui = getAppElements();
+  const dailyChallengeBest = document.querySelector<HTMLElement>('#daily-challenge-best')!;
   const howToPlayDialog = document.querySelector<HTMLDialogElement>('#how-to-play-dialog')!;
   document.querySelector<HTMLButtonElement>('#how-to-play-button')!.addEventListener('click', () => howToPlayDialog.showModal());
   document.querySelector<HTMLButtonElement>('#how-to-play-close')!.addEventListener('click', () => howToPlayDialog.close());
@@ -135,43 +136,41 @@ export function startApp(
     onRewardedAdClaimed: () => sounds.play('purchase'),
   });
 
-  let pvpOwnedInventory: { joker: number; shield: number } | undefined;
-  let pvpInventoryRevision = 0;
+  let ownedInventory: { joker: number; shield: number } | undefined;
+  let inventoryRevision = 0;
 
-  function renderPvpOwnedInventory(): void {
-    hud.renderOwnedInventory(pvpOwnedInventory?.joker, pvpOwnedInventory?.shield);
+  function renderOwnedInventory(): void {
+    hud.renderOwnedInventory(ownedInventory?.joker, ownedInventory?.shield);
   }
 
-  async function refreshPvpOwnedInventory(): Promise<void> {
-    const revision = pvpInventoryRevision;
-    pvpOwnedInventory = undefined;
-    renderPvpOwnedInventory();
+  async function refreshOwnedInventory(): Promise<void> {
+    const revision = inventoryRevision;
+    ownedInventory = undefined;
+    renderOwnedInventory();
     try {
       await auth.ready();
-      if (auth.provider() !== 'vk') return;
       const token = auth.accessToken();
       if (!token) return;
-      const inventory = await fetchShopInventory(token);
+      const inventory = await fetchPlayerInventory(token);
       // Do not overwrite a more recent local decrement if a Joker/Shield was used
       // while this inventory request was in flight.
-      if (revision !== pvpInventoryRevision) return;
-      pvpOwnedInventory = inventory;
-      renderPvpOwnedInventory();
+      if (revision !== inventoryRevision) return;
+      ownedInventory = inventory;
+      renderOwnedInventory();
     } catch (error) {
-      console.warn('Could not load PvP Shop inventory', error);
+      console.warn('Could not load player inventory', error);
     }
   }
 
-  /** Persists a successfully consumed PvP item in the authenticated VK player's Shop inventory. */
-  async function spendPvpInventoryItem(itemKey: 'joker' | 'shield'): Promise<void> {
+  /** Persists one consumed item in the authenticated player's provider-scoped inventory. */
+  async function spendPlayerInventoryItem(itemKey: 'joker' | 'shield'): Promise<void> {
     try {
       await auth.ready();
-      if (auth.provider() !== 'vk') return;
       const token = auth.accessToken();
-      if (!token) throw new Error('Missing VK session token');
+      if (!token) throw new Error('Missing player session token');
 
       // Reuse the same key for a retry: the server ledger makes an uncertain response safe.
-      const idempotencyKey = `pvp:${crypto.randomUUID()}`;
+      const idempotencyKey = `round-item:${crypto.randomUUID()}`;
       try {
         await spendShopInventoryItem(token, itemKey, idempotencyKey);
       } catch (error) {
@@ -179,16 +178,16 @@ export function startApp(
             ['INSUFFICIENT', 'SESSION', 'UNAVAILABLE'].includes(error.message)) throw error;
         await spendShopInventoryItem(token, itemKey, idempotencyKey);
       }
-      pvpInventoryRevision++;
-      if (pvpOwnedInventory) {
-        pvpOwnedInventory = {
-          ...pvpOwnedInventory,
-          [itemKey]: Math.max(0, pvpOwnedInventory[itemKey] - 1),
+      inventoryRevision++;
+      if (ownedInventory) {
+        ownedInventory = {
+          ...ownedInventory,
+          [itemKey]: Math.max(0, ownedInventory[itemKey] - 1),
         };
-        renderPvpOwnedInventory();
+        renderOwnedInventory();
       }
     } catch (error) {
-      console.error(`Could not persist PvP ${itemKey} consumption`, error);
+      console.error(`Could not persist ${itemKey} consumption`, error);
       showToast(t(settings.lang, 'inventorySyncFailed'), 'bad');
     }
   }
@@ -252,6 +251,7 @@ export function startApp(
   }
 
   void refreshMenuPlayer();
+  void refreshDailyChallengeBest();
   const leaderboard = setupLeaderboard(
     () => settings.lang,
     auth.accessToken,
@@ -282,7 +282,28 @@ export function startApp(
   let onlineRivalName = '';
   let onlineRivalAvatar: string | undefined;
   let dailyChallengeDate = '';
+  let dailyBestScore: number | null | undefined;
   const roundResultController = new RoundResultController();
+
+  function renderDailyBest(): void {
+    dailyChallengeBest.hidden = dailyBestScore === undefined;
+    if (dailyBestScore === undefined) return;
+    dailyChallengeBest.textContent = dailyBestScore === null
+      ? t(settings.lang, 'dailyBestEmpty')
+      : `${t(settings.lang, 'dailyBestLabel')}: ${dailyBestScore.toLocaleString()}`;
+  }
+
+  async function refreshDailyChallengeBest(): Promise<void> {
+    try {
+      await auth.ready();
+      const challenge = await fetchDailyChallenge(settings.lang);
+      const leaderboard = await fetchDailyLeaderboard(challenge.date, settings.lang, auth.accessToken());
+      dailyBestScore = leaderboard.player?.score ?? null;
+    } catch {
+      dailyBestScore = undefined;
+    }
+    renderDailyBest();
+  }
   // Online on a shared field: the other player's name and the picks last shown to the other player.
   let sentPicks = '';
   let opponentPickSeqs: number[] = [];
@@ -334,7 +355,7 @@ export function startApp(
         durationMs: message.durationMs,
       });
       jokers = message.stars;
-      void refreshPvpOwnedInventory();
+      void refreshOwnedInventory();
       render();
     },
     pick: (tiles) => {
@@ -413,7 +434,6 @@ export function startApp(
     addToWord: (tile) => tracker.add(tile),
     removeFromWord: (tiles) => tracker.remove(tiles),
     protectFromExplosion: (tiles) => {
-      if (roundController.round?.kind === 'daily') return [];
       const selected = tiles.filter((tile) => tracker.includes(tile));
       // Physics removes every tile in the blast before the shield callback runs; restore the
       // selected letters so the shield protects them both in the word and on the field.
@@ -422,7 +442,9 @@ export function startApp(
       if (selected.length === 0 || (!unlimitedShields && shields <= 0)) return [];
       if (!unlimitedShields) {
         shields--;
-        if (roundController.round?.kind === 'pvp') void spendPvpInventoryItem('shield');
+        if (roundController.round?.kind === 'pvp' || roundController.round?.kind === 'daily') {
+          void spendPlayerInventoryItem('shield');
+        }
       }
       hud.renderShields(shields, settings.lang, unlimitedShields);
       const at = floatPosition(
@@ -564,22 +586,40 @@ export function startApp(
     try {
       await auth.ready();
       const challenge = await fetchDailyChallenge(settings.lang);
+      const token = auth.accessToken();
+      if (!token) throw new Error('Missing player session token');
+
+      // Daily Challenge uses the player's real provider-scoped inventory, not a fixed loadout.
+      const inventory = await fetchPlayerInventory(token);
+      try {
+        const leaderboard = await fetchDailyLeaderboard(challenge.date, settings.lang, token);
+        dailyBestScore = leaderboard.player?.score ?? null;
+      } catch {
+        // The challenge remains playable if the leaderboard service is temporarily unavailable.
+      }
+      renderDailyBest();
+
       dailyChallengeDate = challenge.date;
       resultDialog.close();
-      startRound('daily', { seed: challenge.seed, delay: 0 });
+      startRound('daily', {
+        seed: challenge.seed,
+        delay: 0,
+        initialJokers: inventory.joker,
+        initialShields: inventory.shield,
+      });
     } catch (error) {
       console.error('Failed to start Daily Challenge:', error);
-      showToast(t(settings.lang, 'offline'), 'bad');
+      showToast(t(settings.lang, 'inventorySyncFailed'), 'bad');
     }
   }
 
   function startRound(kind: RoundKind, start?: RoundStart): void {
     bombDefusers = 5;
-    shields = kind === 'daily' ? 0 : 5;
+    shields = start?.initialShields ?? (kind === 'daily' ? 0 : 5);
     if (kind !== 'pvp') {
-      pvpOwnedInventory = undefined;
-      pvpInventoryRevision++;
-      renderPvpOwnedInventory();
+      ownedInventory = undefined;
+      inventoryRevision++;
+      renderOwnedInventory();
     }
     roundLifecycle.start(kind, start);
     syncBackgroundMusic();
@@ -604,7 +644,11 @@ export function startApp(
         language: settings.lang,
         date: dailyChallengeDate,
       }, auth.accessToken()))
-        .then(() => showToast(t(settings.lang, 'dailyScoreSaved'), 'good'))
+        .then((saved) => {
+          dailyBestScore = saved.score;
+          renderDailyBest();
+          showToast(t(settings.lang, 'dailyScoreSaved'), 'good');
+        })
         .catch(() => showToast(t(settings.lang, 'leaderboardFailed'), 'bad'));
     }
     roundLifecycle.end(title);
@@ -678,7 +722,7 @@ export function startApp(
 
   /** The joker button (or *): puts a star from the stock into the word, at most one per word. */
   function useJoker(): void {
-    if (!roundController.round || roundController.round.kind === 'daily' || !ui.menu.hidden) return;
+    if (!roundController.round || !ui.menu.hidden) return;
     if (tracker.includes(HAND_JOKER)) {
       showToast(t(settings.lang, 'oneJoker'), 'bad');
       return;
@@ -705,7 +749,10 @@ export function startApp(
       return;
     }
 
-    if (outcome.items.includes(HAND_JOKER) && roundController.round?.kind !== 'bot') jokers--;
+    if (outcome.items.includes(HAND_JOKER) && roundController.round?.kind !== 'bot') {
+      jokers--;
+      if (roundController.round?.kind === 'daily') void spendPlayerInventoryItem('joker');
+    }
     const tiles = outcome.items.filter(isTile);
     const at = floatPosition(
       tiles.map((tile) => tile.body.position),
@@ -771,7 +818,7 @@ export function startApp(
     jokers = message.stars;
     const word = message.word.toUpperCase();
     if (message.by === 'you') {
-      if (resolution.items.includes(HAND_JOKER)) void spendPvpInventoryItem('joker');
+      if (resolution.items.includes(HAND_JOKER)) void spendPlayerInventoryItem('joker');
       for (const item of resolution.items) {
         if (isTile(item)) item.selected = false;
       }
@@ -857,14 +904,15 @@ export function startApp(
     hud.renderScanner(botMode || activeRound?.kind === 'pvp', settings.lang);
     hud.renderBombDefusers(bombDefusers);
     hud.renderShields(shields, settings.lang, botMode);
-    ui.jokerButton.hidden = Boolean(dailyMode);
-    ui.shieldCounter.hidden = Boolean(dailyMode);
+    ui.jokerButton.hidden = false;
+    ui.shieldCounter.hidden = false;
     sendPicks();
   }
 
   function translate(): void {
     hud.translate(settings.lang, () => {});
     leaderboard.render();
+    renderDailyBest();
   }
 
   const dictionaryLoader = new DictionaryLoader(fetchDictionary);
