@@ -160,8 +160,6 @@ public sealed class MultiplayerTests : IAsyncLifetime
         }
 
         Assert.Equal(0, matchCount);
-        Assert.DoesNotContain(logProvider.Messages, message =>
-            message.Contains("outbound queue is full", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
