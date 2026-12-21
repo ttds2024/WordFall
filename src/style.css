@@ -979,8 +979,37 @@ dialog .primary {
 }
 
 /* Switchable PvP / Daily Challenge leaderboard. */
+.leaderboard {
+  width: min(420px, calc(100vw - 32px));
+  height: min(680px, calc(100dvh - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+
 .leaderboard form {
+  height: 100%;
+  min-height: 0;
   gap: 12px;
+}
+
+.leaderboard .online-status {
+  min-height: 1.4em;
+  flex: 0 0 1.4em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard .online-status:empty {
+  display: block;
+  visibility: hidden;
+}
+
+.leaderboard form > ol {
+  min-height: 0;
+  flex: 1 1 0;
+  max-height: none;
 }
 
 .leaderboard-switch {
@@ -1123,8 +1152,16 @@ dialog .primary {
   background: var(--panel);
 }
 
+.leaderboard-own-position {
+  height: 78px;
+  min-height: 78px;
+  flex: 0 0 78px;
+  overflow: hidden;
+}
+
 .leaderboard-own-position[hidden] {
-  display: none;
+  display: block;
+  visibility: hidden;
 }
 
 .leaderboard-own-position h3 {
