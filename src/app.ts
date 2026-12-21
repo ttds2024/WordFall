@@ -436,11 +436,11 @@ export function startApp(
     removeFromWord: (tiles) => tracker.remove(tiles),
     protectFromExplosion: (tiles) => {
       const selected = tiles.filter((tile) => tracker.includes(tile));
-      // Physics removes every tile in the blast before the shield callback runs; restore the
-      // selected letters so the shield protects them both in the word and on the field.
-      game.restoreTiles(selected);
       const unlimitedShields = roundController.round?.kind === 'bot';
       if (selected.length === 0 || (!unlimitedShields && shields <= 0)) return [];
+      // Physics removes every tile in the blast before the shield callback runs. Only restore
+      // selected letters after confirming that a shield charge is available.
+      game.restoreTiles(selected);
       if (!unlimitedShields) {
         shields--;
         if (roundController.round?.kind === 'pvp' || roundController.round?.kind === 'daily') {
