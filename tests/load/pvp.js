@@ -139,15 +139,27 @@ export default function () {
             word: 'zzz',
           }));
         }, 5000);
+
+        // The server marks the match over when durationMs elapses, before the
+        // asynchronous rating write completes and the "end" message is sent.
+        // Stop generating gameplay traffic slightly before that deadline so
+        // persistence latency cannot inflate the delivery-ratio denominator.
+        const durationMs = Number(message.durationMs);
+        if (Number.isFinite(durationMs) && durationMs > 0) {
+          socket.setTimeout(() => {
+            matchEnded = true;
+            if (pickTimer) socket.clearInterval(pickTimer);
+            if (claimTimer) socket.clearInterval(claimTimer);
+          }, Math.max(0, durationMs - 250));
+        }
       } else if (message.type === 'pick' && message.tiles && message.tiles.length > 0) {
         receivedPickCount += 1;
         pickMessagesReceived.add(1);
         const elapsed = (Date.now() % 2000000000 - message.tiles[0] + 2000000000) % 2000000000;
         pickRelayLatency.add(elapsed);
       } else if (message.type === 'end') {
-        // MatchState.RoundMs is 100 seconds. Stop generating traffic as soon as the
-        // authoritative server ends the match; otherwise the remaining session time
-        // inflates sent picks that can no longer be relayed.
+        // Stop immediately when the server confirms the match has ended. The
+        // duration timer above normally stops traffic earlier, before rating persistence.
         matchEnded = true;
         if (pickTimer) socket.clearInterval(pickTimer);
         if (claimTimer) socket.clearInterval(claimTimer);
