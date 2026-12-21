@@ -11,7 +11,7 @@ const runtimePlatform = detectRuntimePlatform();
 const platformAdapter = createPlatformAdapter(runtimePlatform);
 document.documentElement.dataset.platform = platform;
 document.documentElement.dataset.runtimePlatform = runtimePlatform;
-// Chooses the background picture: tall for phones and tablets, wide for computers.
+// The app selects one of the bundled background pictures on startup and for each new round.
 document.documentElement.dataset.device = isMobile(
   platform,
   navigator.userAgent,

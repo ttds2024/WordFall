@@ -31,14 +31,15 @@ import { Game } from './game/game';
 import type { ServerMessage } from './net/protocol';
 import { FLOAT_MS, bumpScore, floatPosition, pointsText, showScoreFloat, showShieldFloat } from './score-float';
 import type { Tile } from './game/physics';
-import { loadSettings, saveSettings, type BackgroundImage, type Settings } from './settings';
+import { loadSettings, randomBackgroundImage, saveSettings, type BackgroundImage, type Settings } from './settings';
 import { Sounds } from './sound';
 import { t, type Language } from './i18n';
 import badUrl from './images/bad.png';
-import back1Url from './images/back1.jpg';
-import back2Url from './images/back2.jpg';
-import back4Url from './images/back4.jpg';
-import back5Url from './images/back5.jpg';
+import back1Url from './images/back_1.jpg';
+import back2Url from './images/back_2.jpg';
+import back3Url from './images/back_3.jpg';
+import back4Url from './images/back_4.jpg';
+import back5Url from './images/back_5.jpg';
 
 const TOAST_MS = 1400;
 /** A joker from the player's stock in the word being built; it is not a tile on the field. */
@@ -47,10 +48,11 @@ type WordItem = Tile | typeof HAND_JOKER;
 const MAX_JOKERS = 5;
 const GAME_THEME = 'halloween' as const;
 const BACKGROUND_IMAGE_URLS: Record<BackgroundImage, string> = {
-  back1: back1Url,
-  back2: back2Url,
-  back4: back4Url,
-  back5: back5Url,
+  back_1: back1Url,
+  back_2: back2Url,
+  back_3: back3Url,
+  back_4: back4Url,
+  back_5: back5Url,
 };
 
 function applyBackgroundImage(backgroundImage: BackgroundImage): void {
@@ -85,10 +87,10 @@ export function startApp(
     }
   })();
   const settings: Settings = loadSettings(
-    { lang: defaultLanguage, sound: true, backgroundImage: 'back1' },
+    { lang: defaultLanguage, sound: true },
     storage,
   );
-  applyBackgroundImage(settings.backgroundImage);
+  applyBackgroundImage(randomBackgroundImage());
 
   const ui = getAppElements();
   const dailyChallengeBest = document.querySelector<HTMLElement>('#daily-challenge-best')!;
@@ -614,6 +616,7 @@ export function startApp(
   }
 
   function startRound(kind: RoundKind, start?: RoundStart): void {
+    applyBackgroundImage(randomBackgroundImage());
     bombDefusers = 5;
     shields = kind === 'bot' ? 0 : (start?.initialShields ?? (kind === 'daily' ? 0 : 5));
     if (kind !== 'pvp') {
@@ -947,7 +950,6 @@ export function startApp(
       syncBackgroundMusic();
       updateSoundButton();
     },
-    onBackgroundImageChange: applyBackgroundImage,
   });
 
   // One delegated handler covers every UI button. Capture runs before a button's

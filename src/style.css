@@ -32,18 +32,18 @@ html {
   background: var(--bg);
 }
 
-/* Background picture: wide for computers, tall for phones and tablets (only one is downloaded). */
+/* The current randomly selected picture fills the game background on every device. */
 body {
   background:
     var(--shade),
-    var(--scene-background-image, url('./images/big.jpg')) center / cover no-repeat,
+    var(--scene-background-image, url('./images/back_1.jpg')) center / cover no-repeat,
     var(--bg);
 }
 
 :root[data-device='mobile'] body {
   background:
     var(--shade),
-    var(--scene-background-image, url('./images/small.jpeg')) center / cover no-repeat,
+    var(--scene-background-image, url('./images/back_1.jpg')) center / cover no-repeat,
     var(--bg);
 }
 
