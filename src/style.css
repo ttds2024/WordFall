@@ -983,26 +983,76 @@ dialog .primary {
   gap: 12px;
 }
 
-.leaderboard-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
+.leaderboard-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  width: min(100%, 320px);
+  min-height: 46px;
+  margin: 0 auto;
+  padding: 4px;
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--bg);
+  cursor: grab;
+  touch-action: pan-y;
+  outline: none;
+  user-select: none;
 }
 
-.leaderboard-tab {
-  flex: 1 1 0;
+.leaderboard-switch:active {
+  cursor: grabbing;
+}
+
+.leaderboard-switch::before {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border: 2px solid var(--green-edge);
+  border-radius: 999px;
+  background: var(--green);
+  content: '';
+  pointer-events: none;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.leaderboard-switch[data-value='daily']::before {
+  transform: translateX(100%);
+}
+
+.leaderboard-switch-label {
+  position: relative;
+  z-index: 1;
   min-width: 0;
-  padding: 8px 10px;
+  padding: 7px 8px;
+  color: var(--muted);
   font-size: 13px;
+  font-weight: 900;
   line-height: 1.25;
-  white-space: normal;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-.leaderboard-tab[aria-pressed='true'] {
-  border-color: var(--green);
-  background: var(--panel);
-  box-shadow: 0 var(--edge) 0 var(--green-edge);
+.leaderboard-switch[data-value='pvp'] .leaderboard-switch-label:first-child,
+.leaderboard-switch[data-value='daily'] .leaderboard-switch-label:last-child {
+  color: var(--bg);
+}
+
+.leaderboard-switch:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaderboard-switch::before {
+    transition: none;
+  }
 }
 
 .leaderboard-columns,
