@@ -55,7 +55,7 @@ describe('RoundLifecycleController', () => {
     ]);
   });
 
-  it('starts Daily Challenge with the Joker quantity from the player's inventory', () => {
+  it("starts Daily Challenge with the Joker quantity from the player's inventory", () => {
     const { controller, rounds, events } = setup();
     controller.start('daily', { seed: 99, delay: 0, initialJokers: 7, initialShields: 3 });
     expect(rounds.round?.kind).toBe('daily');
