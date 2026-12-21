@@ -20,12 +20,20 @@ export class SettingsDialogController {
     const form = dialog.querySelector('form')!;
     (form.elements.namedItem('lang') as HTMLSelectElement).value = settings.lang;
     (form.elements.namedItem('sound') as HTMLSelectElement).value = String(settings.sound);
-    (form.elements.namedItem('backgroundImage') as HTMLSelectElement).value = settings.backgroundImage;
+    (form.elements.namedItem('backgroundImage') as HTMLSelectElement).value =
+      settings.backgroundImage;
     dialog.showModal();
   };
 
   readonly apply = (): void => {
-    const { dialog, settings, storage, onLanguageChange, onSoundChange, onBackgroundImageChange } = this.options;
+    const {
+      dialog,
+      settings,
+      storage,
+      onLanguageChange,
+      onSoundChange,
+      onBackgroundImageChange,
+    } = this.options;
     if (dialog.returnValue === 'cancel') return;
     const form = dialog.querySelector('form')!;
     const lang = (form.elements.namedItem('lang') as HTMLSelectElement).value as Language;
