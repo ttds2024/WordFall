@@ -77,6 +77,7 @@ export default function () {
   let pickTimer;
   let claimTimer;
   let matched = false;
+  let matchEnded = false;
   let receivedStart = false;
   let claimId = 0;
   let sentPickCount = 0;
@@ -119,6 +120,7 @@ export default function () {
         started.add(true);
         startLatency.add(Date.now() - connectedAt);
         pickTimer = socket.setInterval(() => {
+          if (matchEnded) return;
           const sentAtToken = Date.now() % 2000000000;
           socket.send(JSON.stringify({ type: 'pick', tiles: [sentAtToken] }));
           sentPickCount += 1;
@@ -127,6 +129,7 @@ export default function () {
         // Deliberately invalid tile IDs exercise authoritative rejection without
         // changing scores, consuming tiles, or touching persistent ratings.
         claimTimer = socket.setInterval(() => {
+          if (matchEnded) return;
           lastClaimSentAt = Date.now();
           claimId += 1;
           socket.send(JSON.stringify({
@@ -141,6 +144,15 @@ export default function () {
         pickMessagesReceived.add(1);
         const elapsed = (Date.now() % 2000000000 - message.tiles[0] + 2000000000) % 2000000000;
         pickRelayLatency.add(elapsed);
+      } else if (message.type === 'end') {
+        // MatchState.RoundMs is 100 seconds. Stop generating traffic as soon as the
+        // authoritative server ends the match; otherwise the remaining session time
+        // inflates sent picks that can no longer be relayed.
+        matchEnded = true;
+        if (pickTimer) socket.clearInterval(pickTimer);
+        if (claimTimer) socket.clearInterval(claimTimer);
+        intentionalClose = true;
+        socket.close();
       } else if (message.type === 'rejected' && lastClaimSentAt > 0) {
         rejectedClaims.add(1);
         rejectedClaimRoundTrip.add(Date.now() - lastClaimSentAt);
