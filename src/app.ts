@@ -1,5 +1,5 @@
 import { setupAuth } from './auth/ui';
-import { fetchPlayerInventory, setupShop, spendShopInventoryItem } from './net/shop';
+import { fetchPlayerInventory, setupShop, spendPlayerInventoryItem } from './net/shop';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
 import { fetchDailyChallenge, fetchDailyLeaderboard, submitDailyScore } from './net/daily-challenge';
 import { fetchLeaderboard } from './net/leaderboard';
@@ -172,11 +172,11 @@ export function startApp(
       // Reuse the same key for a retry: the server ledger makes an uncertain response safe.
       const idempotencyKey = `round-item:${crypto.randomUUID()}`;
       try {
-        await spendShopInventoryItem(token, itemKey, idempotencyKey);
+        await spendPlayerInventoryItem(token, itemKey, idempotencyKey);
       } catch (error) {
         if (error instanceof Error &&
             ['INSUFFICIENT', 'SESSION', 'UNAVAILABLE'].includes(error.message)) throw error;
-        await spendShopInventoryItem(token, itemKey, idempotencyKey);
+        await spendPlayerInventoryItem(token, itemKey, idempotencyKey);
       }
       inventoryRevision++;
       if (ownedInventory) {
@@ -294,6 +294,7 @@ export function startApp(
   }
 
   async function refreshDailyChallengeBest(): Promise<void> {
+    dailyBestScore = undefined;
     try {
       await auth.ready();
       const challenge = await fetchDailyChallenge(settings.lang);
@@ -609,7 +610,7 @@ export function startApp(
       });
     } catch (error) {
       console.error('Failed to start Daily Challenge:', error);
-      showToast(t(settings.lang, 'inventorySyncFailed'), 'bad');
+      showToast(t(settings.lang, 'offline'), 'bad');
     }
   }
 
@@ -899,7 +900,6 @@ export function startApp(
       );
     }
     const botMode = activeRound?.kind === 'bot';
-    const dailyMode = activeRound?.kind === 'daily';
     hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang, botMode);
     hud.renderScanner(botMode || activeRound?.kind === 'pvp', settings.lang);
     hud.renderBombDefusers(bombDefusers);
@@ -939,6 +939,7 @@ export function startApp(
       game.reset(lang);
       translate();
       void loadWords();
+      void refreshDailyChallengeBest();
     },
     onSoundChange(enabled) {
       sounds.enabled = enabled;
