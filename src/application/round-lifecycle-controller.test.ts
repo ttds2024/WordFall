@@ -43,7 +43,7 @@ describe('RoundLifecycleController', () => {
     expect(events).toEqual([
       'server.leave',
       'words.reset',
-      'jokers:5',
+      'jokers:0',
       'bot.stop',
       'rival.reset',
       'bot.start:true',
@@ -55,11 +55,11 @@ describe('RoundLifecycleController', () => {
     ]);
   });
 
-  it('starts Daily Challenge without jokers', () => {
+  it("starts Daily Challenge with the Joker quantity from the player's inventory", () => {
     const { controller, rounds, events } = setup();
-    controller.start('daily', { seed: 99, delay: 0 });
+    controller.start('daily', { seed: 99, delay: 0, initialJokers: 7, initialShields: 3 });
     expect(rounds.round?.kind).toBe('daily');
-    expect(events).toContain('jokers:0');
+    expect(events).toContain('jokers:7');
     expect(events).not.toContain('jokers:5');
   });
 
