@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics.Metrics;
 using System.Net.WebSockets;
 using System.Threading.Channels;
 using WordFall.Server.Auth;
@@ -15,9 +16,15 @@ public sealed class PlayerSession(
     public const int MaxMessageBytes = 4096;
     private const int MaxQueued = 256;
     private static readonly TimeSpan AuthenticationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly Meter OutboxMeter = new("WordFall.Server.WebSockets");
+    private static readonly Counter<long> ClosedOutboxSends =
+        OutboxMeter.CreateCounter<long>("wordfall.websocket.outbox.closed");
+    private static readonly Counter<long> FullOutboxSends =
+        OutboxMeter.CreateCounter<long>("wordfall.websocket.outbox.full");
 
     private readonly Channel<byte[]> outbox = Channel.CreateBounded<byte[]>(
         new BoundedChannelOptions(MaxQueued) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
+    private int outboxCompleted;
 
     public string Name { get; set; } = "";
     public string? Avatar { get; set; }
@@ -28,6 +35,16 @@ public sealed class PlayerSession(
     {
         if (outbox.Writer.TryWrite(Json.WriteUtf8(message))) return;
 
+        // RunAsync marks the outbox complete before completing the channel. This lets
+        // us distinguish the normal disconnect race from genuine backpressure.
+        if (Volatile.Read(ref outboxCompleted) != 0)
+        {
+            ClosedOutboxSends.Add(1);
+            logger.LogDebug("Ignoring outbound WebSocket message because the session outbox is closed");
+            return;
+        }
+
+        FullOutboxSends.Add(1);
         logger.LogWarning("Closing a slow WebSocket player because its outbound queue is full");
         if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
             socket.Abort();
@@ -51,6 +68,7 @@ public sealed class PlayerSession(
         finally
         {
             if (!string.IsNullOrEmpty(PlayerId)) lobby.Disconnected(this);
+            Interlocked.Exchange(ref outboxCompleted, 1);
             outbox.Writer.TryComplete();
             ArrayPool<byte>.Shared.Return(buffer);
         }
