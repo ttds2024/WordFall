@@ -77,6 +77,7 @@ export default function () {
   let pickTimer;
   let claimTimer;
   let matched = false;
+  let matchEnded = false;
   let receivedStart = false;
   let claimId = 0;
   let sentPickCount = 0;
@@ -119,6 +120,7 @@ export default function () {
         started.add(true);
         startLatency.add(Date.now() - connectedAt);
         pickTimer = socket.setInterval(() => {
+          if (matchEnded) return;
           const sentAtToken = Date.now() % 2000000000;
           socket.send(JSON.stringify({ type: 'pick', tiles: [sentAtToken] }));
           sentPickCount += 1;
@@ -127,6 +129,7 @@ export default function () {
         // Deliberately invalid tile IDs exercise authoritative rejection without
         // changing scores, consuming tiles, or touching persistent ratings.
         claimTimer = socket.setInterval(() => {
+          if (matchEnded) return;
           lastClaimSentAt = Date.now();
           claimId += 1;
           socket.send(JSON.stringify({
@@ -136,11 +139,32 @@ export default function () {
             word: 'zzz',
           }));
         }, 5000);
+
+        // The server marks the match over when durationMs elapses, before the
+        // asynchronous rating write completes and the "end" message is sent.
+        // Stop generating gameplay traffic slightly before that deadline so
+        // persistence latency cannot inflate the delivery-ratio denominator.
+        const durationMs = Number(message.durationMs);
+        if (Number.isFinite(durationMs) && durationMs > 0) {
+          socket.setTimeout(() => {
+            matchEnded = true;
+            if (pickTimer) socket.clearInterval(pickTimer);
+            if (claimTimer) socket.clearInterval(claimTimer);
+          }, Math.max(0, durationMs - 250));
+        }
       } else if (message.type === 'pick' && message.tiles && message.tiles.length > 0) {
         receivedPickCount += 1;
         pickMessagesReceived.add(1);
         const elapsed = (Date.now() % 2000000000 - message.tiles[0] + 2000000000) % 2000000000;
         pickRelayLatency.add(elapsed);
+      } else if (message.type === 'end') {
+        // Stop immediately when the server confirms the match has ended. The
+        // duration timer above normally stops traffic earlier, before rating persistence.
+        matchEnded = true;
+        if (pickTimer) socket.clearInterval(pickTimer);
+        if (claimTimer) socket.clearInterval(claimTimer);
+        intentionalClose = true;
+        socket.close();
       } else if (message.type === 'rejected' && lastClaimSentAt > 0) {
         rejectedClaims.add(1);
         rejectedClaimRoundTrip.add(Date.now() - lastClaimSentAt);
