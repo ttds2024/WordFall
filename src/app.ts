@@ -435,19 +435,17 @@ export function startApp(
     addToWord: (tile) => tracker.add(tile),
     removeFromWord: (tiles) => tracker.remove(tiles),
     protectFromExplosion: (tiles) => {
+      if (roundController.round?.kind === 'bot') return [];
       const selected = tiles.filter((tile) => tracker.includes(tile));
-      const unlimitedShields = roundController.round?.kind === 'bot';
-      if (selected.length === 0 || (!unlimitedShields && shields <= 0)) return [];
+      if (selected.length === 0 || shields <= 0) return [];
       // Physics removes every tile in the blast before the shield callback runs. Only restore
       // selected letters after confirming that a shield charge is available.
       game.restoreTiles(selected);
-      if (!unlimitedShields) {
-        shields--;
-        if (roundController.round?.kind === 'pvp' || roundController.round?.kind === 'daily') {
-          void persistConsumedInventoryItem('shield');
-        }
+      shields--;
+      if (roundController.round?.kind === 'pvp' || roundController.round?.kind === 'daily') {
+        void persistConsumedInventoryItem('shield');
       }
-      hud.renderShields(shields, settings.lang, unlimitedShields);
+      hud.renderShields(shields, settings.lang);
       const at = floatPosition(
         selected.map((tile) => tile.body.position),
         ui.fieldWrap.clientWidth,
@@ -617,7 +615,7 @@ export function startApp(
 
   function startRound(kind: RoundKind, start?: RoundStart): void {
     bombDefusers = 5;
-    shields = start?.initialShields ?? (kind === 'daily' ? 0 : 5);
+    shields = kind === 'bot' ? 0 : (start?.initialShields ?? (kind === 'daily' ? 0 : 5));
     if (kind !== 'pvp') {
       ownedInventory = undefined;
       inventoryRevision++;
@@ -693,9 +691,9 @@ export function startApp(
 
   /** A tapped star leaves the field and joins the player's stock; with a full stock it stays. */
   function collectJoker(tile: Tile): void {
-    if (roundController.round?.kind === 'daily') return;
-    const unlimitedJokers = roundController.round?.kind === 'bot';
-    if (!unlimitedJokers && jokers >= MAX_JOKERS) {
+    const kind = roundController.round?.kind;
+    if (kind === 'daily' || kind === 'bot') return;
+    if (jokers >= MAX_JOKERS) {
       showToast(t(settings.lang, 'jokersFull'), 'bad');
       return;
     }
@@ -705,7 +703,7 @@ export function startApp(
       return;
     }
     game.removeTiles([tile]);
-    if (!unlimitedJokers) jokers++;
+    jokers++;
     sounds.play('clicked');
     bumpScore(ui.jokerButton);
     render();
@@ -724,7 +722,7 @@ export function startApp(
 
   /** The joker button (or *): puts a star from the stock into the word, at most one per word. */
   function useJoker(): void {
-    if (!roundController.round || !ui.menu.hidden) return;
+    if (!roundController.round || roundController.round.kind === 'bot' || !ui.menu.hidden) return;
     if (tracker.includes(HAND_JOKER)) {
       showToast(t(settings.lang, 'oneJoker'), 'bad');
       return;
@@ -901,12 +899,14 @@ export function startApp(
       );
     }
     const botMode = activeRound?.kind === 'bot';
-    hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang, botMode);
+    hud.renderJokers(jokers, tracker.includes(HAND_JOKER), settings.lang);
     hud.renderScanner(botMode || activeRound?.kind === 'pvp', settings.lang);
     hud.renderBombDefusers(bombDefusers);
-    hud.renderShields(shields, settings.lang, botMode);
-    ui.jokerButton.hidden = false;
-    ui.shieldCounter.hidden = false;
+    hud.renderShields(shields, settings.lang);
+    const jokerSlot = ui.jokerButton.closest<HTMLElement>('.powerup-slot');
+    const shieldSlot = ui.shieldCounter.closest<HTMLElement>('.powerup-slot');
+    if (jokerSlot) jokerSlot.hidden = botMode;
+    if (shieldSlot) shieldSlot.hidden = botMode;
     sendPicks();
   }
 
