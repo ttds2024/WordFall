@@ -32,7 +32,7 @@ html {
   background: var(--bg);
 }
 
-/* Background picture: wide for computers, tall for phones and tablets (only one is downloaded). */
+/* The current randomly selected picture fills the game background on every device. */
 body {
   background:
     var(--shade),
