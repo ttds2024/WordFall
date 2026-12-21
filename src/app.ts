@@ -163,7 +163,7 @@ export function startApp(
   }
 
   /** Persists one consumed item in the authenticated player's provider-scoped inventory. */
-  async function spendPlayerInventoryItem(itemKey: 'joker' | 'shield'): Promise<void> {
+  async function persistConsumedInventoryItem(itemKey: 'joker' | 'shield'): Promise<void> {
     try {
       await auth.ready();
       const token = auth.accessToken();
@@ -251,7 +251,6 @@ export function startApp(
   }
 
   void refreshMenuPlayer();
-  void refreshDailyChallengeBest();
   const leaderboard = setupLeaderboard(
     () => settings.lang,
     auth.accessToken,
@@ -305,6 +304,7 @@ export function startApp(
     }
     renderDailyBest();
   }
+  void refreshDailyChallengeBest();
   // Online on a shared field: the other player's name and the picks last shown to the other player.
   let sentPicks = '';
   let opponentPickSeqs: number[] = [];
@@ -444,7 +444,7 @@ export function startApp(
       if (!unlimitedShields) {
         shields--;
         if (roundController.round?.kind === 'pvp' || roundController.round?.kind === 'daily') {
-          void spendPlayerInventoryItem('shield');
+          void persistConsumedInventoryItem('shield');
         }
       }
       hud.renderShields(shields, settings.lang, unlimitedShields);
@@ -592,6 +592,7 @@ export function startApp(
 
       // Daily Challenge uses the player's real provider-scoped inventory, not a fixed loadout.
       const inventory = await fetchPlayerInventory(token);
+      dailyBestScore = undefined;
       try {
         const leaderboard = await fetchDailyLeaderboard(challenge.date, settings.lang, token);
         dailyBestScore = leaderboard.player?.score ?? null;
@@ -752,7 +753,7 @@ export function startApp(
 
     if (outcome.items.includes(HAND_JOKER) && roundController.round?.kind !== 'bot') {
       jokers--;
-      if (roundController.round?.kind === 'daily') void spendPlayerInventoryItem('joker');
+      if (roundController.round?.kind === 'daily') void persistConsumedInventoryItem('joker');
     }
     const tiles = outcome.items.filter(isTile);
     const at = floatPosition(
