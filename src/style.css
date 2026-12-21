@@ -1834,6 +1834,9 @@ button:active:not(:disabled) {
   width: 20px;
   height: 20px;
 }
+.settings-dialog .settings-actions {
+  margin-top: 18px;
+}
 
 
 /* Keep the sound and exit controls together at the right edge of the bottom dock. */
