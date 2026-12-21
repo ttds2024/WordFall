@@ -43,7 +43,7 @@ describe('RoundLifecycleController', () => {
     expect(events).toEqual([
       'server.leave',
       'words.reset',
-      'jokers:5',
+      'jokers:0',
       'bot.stop',
       'rival.reset',
       'bot.start:true',
