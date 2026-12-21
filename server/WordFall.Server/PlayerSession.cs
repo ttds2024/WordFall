@@ -24,7 +24,9 @@ public sealed class PlayerSession(
 
     private readonly Channel<byte[]> outbox = Channel.CreateBounded<byte[]>(
         new BoundedChannelOptions(MaxQueued) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
-    private int outboxCompleted;
+    private readonly System.Threading.Lock outboxGate = new();
+    private bool outboxCompleted;
+    private bool outboxOverflowed;
 
     public string Name { get; set; } = "";
     public string? Avatar { get; set; }
@@ -33,17 +35,28 @@ public sealed class PlayerSession(
 
     public void Send(ServerMessage message)
     {
-        if (outbox.Writer.TryWrite(Json.WriteUtf8(message))) return;
-
-        // RunAsync marks the outbox complete before completing the channel. This lets
-        // us distinguish the normal disconnect race from genuine backpressure.
-        if (Volatile.Read(ref outboxCompleted) != 0)
+        var overflowed = false;
+        lock (outboxGate)
         {
-            ClosedOutboxSends.Add(1);
-            logger.LogDebug("Ignoring outbound WebSocket message because the session outbox is closed");
-            return;
+            // Completion and writes share this gate, so a failed TryWrite on a completed
+            // channel cannot be mistaken for backpressure.
+            if (outboxCompleted)
+            {
+                ClosedOutboxSends.Add(1);
+                logger.LogDebug("Ignoring outbound WebSocket message because the session outbox is closed");
+                return;
+            }
+
+            // A full queue is handled once per session; later sends must not spam logs
+            // or repeatedly abort the same socket.
+            if (outboxOverflowed) return;
+            if (outbox.Writer.TryWrite(Json.WriteUtf8(message))) return;
+
+            outboxOverflowed = true;
+            overflowed = true;
         }
 
+        if (!overflowed) return;
         FullOutboxSends.Add(1);
         logger.LogWarning("Closing a slow WebSocket player because its outbound queue is full");
         if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
@@ -68,8 +81,11 @@ public sealed class PlayerSession(
         finally
         {
             if (!string.IsNullOrEmpty(PlayerId)) lobby.Disconnected(this);
-            Interlocked.Exchange(ref outboxCompleted, 1);
-            outbox.Writer.TryComplete();
+            lock (outboxGate)
+            {
+                outboxCompleted = true;
+                outbox.Writer.TryComplete();
+            }
             ArrayPool<byte>.Shared.Return(buffer);
         }
         await writer;

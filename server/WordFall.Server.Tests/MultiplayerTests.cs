@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using WordFall.Server;
 using WordFall.Server.Auth;
 using WordFall.Server.Persistence;
@@ -17,6 +19,7 @@ public sealed class MultiplayerTests : IAsyncLifetime
 {
     private const uint Seed = 987654321;
     private readonly string dataPath = Directory.CreateTempSubdirectory("wordfall-").FullName;
+    private readonly CapturingLoggerProvider logProvider = new();
     private readonly WebApplicationFactory<Program> factory;
     private readonly int[] seqs;
     private readonly string word;
@@ -30,6 +33,7 @@ public sealed class MultiplayerTests : IAsyncLifetime
         File.WriteAllText(Path.Combine(dataPath, "words_ru.txt"), "слово\n");
         factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
+            builder.ConfigureLogging(logging => logging.AddProvider(logProvider));
             builder.UseSetting("Multiplayer:DataPath", dataPath);
             builder.UseSetting("Multiplayer:Seed", Seed.ToString());
             builder.UseSetting("Multiplayer:RatingPath", Path.Combine(dataPath, "ratings.json"));
@@ -127,6 +131,41 @@ public sealed class MultiplayerTests : IAsyncLifetime
         }
 
         Assert.Equal(0, matchCount);
+    }
+
+    [Fact]
+    public async Task DisconnectingBothPlayersDuringMatchCompletionDoesNotOverflowOutbox()
+    {
+        var ratings = Assert.IsType<InMemoryProviderRatingRepository>(
+            factory.Services.GetRequiredService<IProviderRatingRepository>());
+        ratings.MatchPersistenceDelay = TimeSpan.FromMilliseconds(500);
+
+        using var alice = await Connect("guest", "Alice");
+        using var bob = await Connect("guest", "Bob");
+        await Send(alice, new { type = "quick", lang = "en" });
+        await Expect(alice, "waiting");
+        await Send(bob, new { type = "quick", lang = "en" });
+        await Expect(alice, "start");
+        await Expect(bob, "start");
+
+        await Task.WhenAll(
+            alice.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None),
+            bob.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None));
+
+        using var client = factory.CreateClient();
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        var matchCount = -1;
+        while (matchCount != 0 && DateTime.UtcNow < deadline)
+        {
+            using var response = await client.GetAsync("/healthz");
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            matchCount = document.RootElement.GetProperty("matches").GetInt32();
+            if (matchCount != 0) await Task.Delay(25);
+        }
+
+        Assert.Equal(0, matchCount);
+        Assert.DoesNotContain(logProvider.Messages, message =>
+            message.Contains("outbound queue is full", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -437,6 +476,34 @@ public sealed class MultiplayerTests : IAsyncLifetime
     {
         var response = await factory.CreateClient().GetAsync("/healthz");
         Assert.True(response.IsSuccessStatusCode);
+    }
+}
+
+internal sealed class CapturingLoggerProvider : ILoggerProvider
+{
+    private readonly ConcurrentQueue<string> messages = new();
+
+    public IReadOnlyCollection<string> Messages => messages.ToArray();
+
+    public ILogger CreateLogger(string categoryName) => new CapturingLogger(messages);
+
+    public void Dispose() { }
+
+    private sealed class CapturingLogger(ConcurrentQueue<string> messages) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel)) messages.Enqueue(formatter(state, exception));
+        }
     }
 }
 
