@@ -27,7 +27,13 @@ export function setupLeaderboard(
   form.method = 'dialog';
   const heading = document.createElement('h2');
   const tabs = document.createElement('div');
-  tabs.className = 'leaderboard-tabs';
+  tabs.className = 'leaderboard-switch';
+  tabs.setAttribute('role', 'slider');
+  tabs.setAttribute('tabindex', '0');
+  tabs.setAttribute('aria-orientation', 'horizontal');
+  tabs.setAttribute('aria-valuemin', '0');
+  tabs.setAttribute('aria-valuemax', '1');
+  tabs.setAttribute('aria-valuestep', '1');
   const status = document.createElement('p');
   status.className = 'online-status';
   const columns = document.createElement('div');
@@ -60,34 +66,58 @@ export function setupLeaderboard(
 
   let mode: LeaderboardMode = 'pvp';
   let requestVersion = 0;
-  const modeButtons = new Map<LeaderboardMode, HTMLButtonElement>();
-  const labels = (): { pvp: string; daily: string } => language() === 'ru'
-    ? { pvp: 'Играть против игрока', daily: 'Ежедневное испытание' }
-    : { pvp: 'Play vs player', daily: 'Daily Challenge' };
+  const pvpLabel = document.createElement('span');
+  const dailyLabel = document.createElement('span');
+  pvpLabel.className = 'leaderboard-switch-label';
+  dailyLabel.className = 'leaderboard-switch-label';
+  tabs.append(pvpLabel, dailyLabel);
 
-  for (const key of ['pvp', 'daily'] as const) {
-    const tab = document.createElement('button');
-    tab.type = 'button';
-    tab.className = 'leaderboard-tab';
-    tab.addEventListener('click', () => {
-      if (mode === key) return;
-      mode = key;
-      renderTabs();
-      void loadLeaderboard();
-    });
-    modeButtons.set(key, tab);
-    tabs.append(tab);
-  }
+  const labels = (): { pvp: string; daily: string } => language() === 'ru'
+    ? { pvp: 'PvP', daily: 'Испытание' }
+    : { pvp: 'PvP', daily: 'Challenge' };
 
   function renderTabs(): void {
     const text = labels();
-    modeButtons.get('pvp')!.textContent = text.pvp;
-    modeButtons.get('daily')!.textContent = text.daily;
-    for (const key of ['pvp', 'daily'] as const) {
-      modeButtons.get(key)!.setAttribute('aria-pressed', String(mode === key));
-    }
+    pvpLabel.textContent = text.pvp;
+    dailyLabel.textContent = text.daily;
+    tabs.dataset.value = mode;
+    tabs.setAttribute('aria-valuenow', mode === 'pvp' ? '0' : '1');
+    tabs.setAttribute('aria-valuetext', mode === 'pvp' ? text.pvp : text.daily);
+    tabs.setAttribute('aria-label', language() === 'ru' ? 'Тип рейтинга' : 'Leaderboard type');
     ownHeading.textContent = language() === 'ru' ? 'Ваше место' : 'Your position';
   }
+
+  function setMode(next: LeaderboardMode): void {
+    if (mode === next) return;
+    mode = next;
+    renderTabs();
+    void loadLeaderboard();
+  }
+
+  function selectModeAt(clientX: number): void {
+    const bounds = tabs.getBoundingClientRect();
+    if (bounds.width <= 0) return;
+    setMode(clientX >= bounds.left + bounds.width / 2 ? 'daily' : 'pvp');
+  }
+
+  tabs.addEventListener('pointerdown', (event: PointerEvent) => {
+    event.preventDefault();
+    tabs.setPointerCapture(event.pointerId);
+    selectModeAt(event.clientX);
+  });
+  tabs.addEventListener('pointermove', (event: PointerEvent) => {
+    if (event.buttons !== 0) selectModeAt(event.clientX);
+  });
+  tabs.addEventListener('keydown', (event: KeyboardEvent) => {
+    const next = event.key === 'ArrowRight' || event.key === 'End'
+      ? 'daily'
+      : event.key === 'ArrowLeft' || event.key === 'Home'
+        ? 'pvp'
+        : undefined;
+    if (!next) return;
+    event.preventDefault();
+    setMode(next);
+  });
 
   function renderColumns(): void {
     columns.replaceChildren();
