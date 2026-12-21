@@ -1266,6 +1266,10 @@ dialog .primary {
   display: none;
 }
 
+.powerup-slot[hidden] {
+  display: none !important;
+}
+
 /* Menu links. */
 .menu-links {
   display: flex;
