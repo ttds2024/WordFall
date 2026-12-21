@@ -10,8 +10,12 @@ const SESSION_SECONDS = Number(__ENV.SESSION_SECONDS || 30);
 const PICK_INTERVAL_MS = Number(__ENV.PICK_INTERVAL_MS || 1000);
 
 const authSuccess = new Rate('guest_auth_success');
+const authHttpStatus = new Counter('guest_auth_http_status');
+const authFailures = new Counter('guest_auth_failures');
+const authDuration = new Trend('guest_auth_duration', true);
 const started = new Rate('matches_started');
-const connectionErrors = new Counter('websocket_connection_errors');
+const websocketProtocolErrors = new Counter('websocket_protocol_errors');
+const websocketConnectionErrors = new Counter('websocket_connection_errors');
 const unexpectedWebSocketCloses = new Counter('unexpected_websocket_closes');
 const pickMessagesSent = new Counter('pick_messages_sent');
 const pickMessagesReceived = new Counter('pick_messages_received');
@@ -33,6 +37,8 @@ export const options = {
   },
   thresholds: {
     guest_auth_success: ['rate==1'],
+    guest_auth_failures: ['count==0'],
+    websocket_protocol_errors: ['count==0'],
     websocket_connection_errors: ['count==0'],
     unexpected_websocket_closes: ['count==0'],
     pick_messages_sent: ['count>0'],
@@ -54,6 +60,10 @@ export default function () {
     JSON.stringify({ name: guestName }),
     { headers: { 'Content-Type': 'application/json' }, tags: { endpoint: 'guest-auth' } },
   );
+  const authStatus = String(authResponse.status || 0);
+  authHttpStatus.add(1, { status: authStatus });
+  authDuration.add(authResponse.timings.duration);
+
   const authenticated = check(authResponse, {
     'guest authentication returns HTTP 200': (r) => r.status === 200,
     'guest authentication returns an access token': (r) => {
@@ -66,7 +76,11 @@ export default function () {
   });
   authSuccess.add(authenticated);
   if (!authenticated) {
-    connectionErrors.add(1);
+    const errorCode = String(authResponse.error_code || 0);
+    authFailures.add(1, { status: authStatus, error_code: errorCode });
+    console.error(
+      `Guest auth failed: VU=${__VU} status=${authStatus} error_code=${errorCode} error=${authResponse.error || 'none'}`,
+    );
     started.add(false);
     return;
   }
@@ -110,7 +124,7 @@ export default function () {
       try {
         message = JSON.parse(raw);
       } catch {
-        connectionErrors.add(1);
+        websocketProtocolErrors.add(1);
         return;
       }
 
@@ -170,7 +184,7 @@ export default function () {
         rejectedClaimRoundTrip.add(Date.now() - lastClaimSentAt);
         lastClaimSentAt = 0;
       } else if (message.type === 'error') {
-        connectionErrors.add(1);
+        websocketProtocolErrors.add(1);
       }
     });
 
@@ -180,7 +194,7 @@ export default function () {
     socket.on('error', (error) => {
       const reason = error && typeof error.error === 'function' ? error.error() : '';
       if (reason === 'websocket: close sent') return;
-      connectionErrors.add(1);
+      websocketConnectionErrors.add(1);
       recordUnexpectedClose();
     });
     socket.setTimeout(() => {
