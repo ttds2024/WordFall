@@ -13,7 +13,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Testing__GuestOnlyMode: "true"
-      DOTNET_gcServer: "0"
+      DOTNET_gcServer: ${STAGING_DOTNET_GC_SERVER:-0}
       Multiplayer__AllowedOrigins__0: ${ALLOWED_ORIGIN_0:-https://ttds2024.github.io}
       # This database is shared with production. Keep the per-process Npgsql
       # pool bounded and raise it only after checking PostgreSQL's global
