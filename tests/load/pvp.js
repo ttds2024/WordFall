@@ -12,8 +12,12 @@ const PICK_INTERVAL_MS = Number(__ENV.PICK_INTERVAL_MS || 1000);
 const authSuccess = new Rate('guest_auth_success');
 const started = new Rate('matches_started');
 const connectionErrors = new Counter('websocket_connection_errors');
+const unexpectedWebSocketCloses = new Counter('unexpected_websocket_closes');
+const pickMessagesSent = new Counter('pick_messages_sent');
+const pickMessagesReceived = new Counter('pick_messages_received');
 const startLatency = new Trend('match_start_latency', true);
 const pickRelayLatency = new Trend('pick_relay_latency', true);
+const pickRelayDeliveryRatio = new Trend('pick_relay_delivery_ratio');
 const rejectedClaimRoundTrip = new Trend('rejected_claim_round_trip', true);
 const receivedMessages = new Counter('websocket_messages_received');
 const rejectedClaims = new Counter('invalid_word_claims_rejected');
@@ -30,6 +34,10 @@ export const options = {
   thresholds: {
     guest_auth_success: ['rate==1'],
     websocket_connection_errors: ['count==0'],
+    unexpected_websocket_closes: ['count==0'],
+    pick_messages_sent: ['count>0'],
+    pick_messages_received: ['count>0'],
+    pick_relay_delivery_ratio: ['p(5)>0.95'],
     matches_started: ['rate>0.95'],
     match_start_latency: ['p(95)<15000'],
     pick_relay_latency: ['p(95)<500'],
@@ -71,6 +79,16 @@ export default function () {
   let matched = false;
   let receivedStart = false;
   let claimId = 0;
+  let sentPickCount = 0;
+  let receivedPickCount = 0;
+  let intentionalClose = false;
+  let unexpectedCloseRecorded = false;
+
+  const recordUnexpectedClose = () => {
+    if (intentionalClose || unexpectedCloseRecorded) return;
+    unexpectedCloseRecorded = true;
+    unexpectedWebSocketCloses.add(1);
+  };
 
   const response = ws.connect(WS_URL, {
     headers: { Origin: __ENV.ORIGIN || 'https://ttds2024.github.io' },
@@ -103,6 +121,8 @@ export default function () {
         pickTimer = socket.setInterval(() => {
           const sentAtToken = Date.now() % 2000000000;
           socket.send(JSON.stringify({ type: 'pick', tiles: [sentAtToken] }));
+          sentPickCount += 1;
+          pickMessagesSent.add(1);
         }, PICK_INTERVAL_MS);
         // Deliberately invalid tile IDs exercise authoritative rejection without
         // changing scores, consuming tiles, or touching persistent ratings.
@@ -117,6 +137,8 @@ export default function () {
           }));
         }, 5000);
       } else if (message.type === 'pick' && message.tiles && message.tiles.length > 0) {
+        receivedPickCount += 1;
+        pickMessagesReceived.add(1);
         const elapsed = (Date.now() % 2000000000 - message.tiles[0] + 2000000000) % 2000000000;
         pickRelayLatency.add(elapsed);
       } else if (message.type === 'rejected' && lastClaimSentAt > 0) {
@@ -128,13 +150,26 @@ export default function () {
       }
     });
 
-    socket.on('error', () => connectionErrors.add(1));
+    // A server-side abort can surface as an error instead of a normal close event.
+    // Count each unexpectedly terminated session once, even if both events fire.
+    socket.on('close', recordUnexpectedClose);
+    socket.on('error', (error) => {
+      const reason = error && typeof error.error === 'function' ? error.error() : '';
+      if (reason === 'websocket: close sent') return;
+      connectionErrors.add(1);
+      recordUnexpectedClose();
+    });
     socket.setTimeout(() => {
+      intentionalClose = true;
       if (pickTimer) socket.clearInterval(pickTimer);
       if (claimTimer) socket.clearInterval(claimTimer);
       socket.close();
     }, SESSION_SECONDS * 1000);
   });
+
+  // Each VU receives the other player's relayed picks. The per-session ratio
+  // makes missing relays visible even when the remaining messages are fast.
+  pickRelayDeliveryRatio.add(sentPickCount > 0 ? receivedPickCount / sentPickCount : 0);
 
   check(response, {
     'WebSocket upgrade returns 101': (r) => r && r.status === 101,
