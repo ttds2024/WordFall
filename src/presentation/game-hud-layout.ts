@@ -390,7 +390,6 @@ export function setupGameHudLayout(): void {
       text-align: center;
       white-space: nowrap;
     }
-    .powerup-slot .shield-counter b::before { content: 'x'; }
     .powerup-slot .bad-defuser-counter {
       position: relative;
       inset: auto;
@@ -439,7 +438,6 @@ export function setupGameHudLayout(): void {
       line-height: 1;
       text-align: center;
     }
-    .powerup-slot .joker-count::before { content: 'x'; }
     .powerup-slot .scanner-button {
       display: flex;
       align-items: center;
