@@ -1,7 +1,7 @@
 import { setupAuth } from './auth/ui';
 import { fetchPlayerInventory, setupShop, spendPlayerInventoryItem } from './net/shop';
 import { setupLeaderboard } from './presentation/leaderboard-dialog';
-import { fetchDailyChallenge, fetchDailyLeaderboard, submitDailyScore } from './net/daily-challenge';
+import { fetchDailyChallenge, submitDailyScore } from './net/daily-challenge';
 import { fetchLeaderboard } from './net/leaderboard';
 import { BotController } from './application/bot-controller';
 import { SettingsDialogController } from './application/settings-dialog-controller';
