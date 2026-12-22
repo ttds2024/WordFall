@@ -2,6 +2,7 @@ import { t, type Language } from '../i18n';
 import { serverUrl } from '../net/match';
 import { fetchLeaderboard } from '../net/leaderboard';
 import { fetchDailyChallenge, fetchDailyLeaderboard } from '../net/daily-challenge';
+import trophyIconUrl from '../images/trophy.png';
 
 type LeaderboardMode = 'pvp' | 'daily';
 
@@ -18,8 +19,13 @@ export function setupLeaderboard(
   button.type = 'button';
   button.id = 'menu-leaderboard';
   button.className = 'menu-tile leaderboard-tile';
-  button.innerHTML =
-    '<img class="menu-tile-icon" src="./src/images/trophy.png" alt="" aria-hidden="true" /><b></b>';
+  const trophyIcon = document.createElement('img');
+  trophyIcon.className = 'menu-tile-icon';
+  trophyIcon.src = trophyIconUrl;
+  trophyIcon.alt = '';
+  trophyIcon.setAttribute('aria-hidden', 'true');
+  const buttonLabel = document.createElement('b');
+  button.append(trophyIcon, buttonLabel);
 
   const dialog = document.createElement('dialog');
   dialog.className = 'online leaderboard';
