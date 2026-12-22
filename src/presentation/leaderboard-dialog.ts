@@ -19,7 +19,7 @@ export function setupLeaderboard(
   button.id = 'menu-leaderboard';
   button.className = 'menu-tile leaderboard-tile';
   button.innerHTML =
-    '<img class="menu-tile-icon" src="./src/images/menu-rating.svg" alt="" aria-hidden="true" /><b></b>';
+    '<img class="menu-tile-icon" src="./src/images/trophy.png" alt="" aria-hidden="true" /><b></b>';
 
   const dialog = document.createElement('dialog');
   dialog.className = 'online leaderboard';
