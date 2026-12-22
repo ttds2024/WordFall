@@ -1996,7 +1996,7 @@ button:active:not(:disabled) {
 .shop-dialog{width:min(680px,calc(100vw - 28px));max-width:680px;max-height:min(760px,calc(100dvh - 24px));overflow:hidden;padding:20px;border:1px solid rgba(255,255,255,.13);border-radius:24px;color:var(--fg);background:linear-gradient(160deg,#263b45,#17262d 70%);box-shadow:0 24px 80px rgba(0,0,0,.55)}
 .shop-dialog::backdrop{background:rgba(3,10,14,.78);backdrop-filter:blur(7px)}
 .shop-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.shop-eyebrow{margin:0 0 5px;color:#8fa3ad;font-size:10px;letter-spacing:.18em}.shop-header h2{margin:0;font-size:clamp(25px,6vw,34px);font-weight:900}.shop-close{width:38px;height:38px;padding:0;font-size:26px;line-height:1}
-.shop-wallet{display:flex;align-items:center;gap:12px;margin:20px 0 12px;padding:15px 18px;border:1px solid rgba(255,200,0,.28);border-radius:16px;background:linear-gradient(110deg,rgba(255,200,0,.14),rgba(255,200,0,.04))}.shop-gem-icon{color:#ffd34e;font-size:32px}.shop-wallet span:nth-child(2){display:flex;flex-direction:column;gap:1px}.shop-wallet small{color:var(--muted);font-size:10px;letter-spacing:.12em}.shop-wallet b{color:#fff;font-size:27px;font-variant-numeric:tabular-nums}.shop-wallet strong{margin-left:auto;color:#ffd34e;font-size:12px;letter-spacing:.12em}
+.shop-wallet{display:flex;align-items:center;gap:12px;margin:20px 0 12px;padding:15px 18px;border:1px solid rgba(255,200,0,.28);border-radius:16px;background:linear-gradient(110deg,rgba(255,200,0,.14),rgba(255,200,0,.04))}.shop-gem-icon{color:#ffd34e;font-size:32px}.shop-wallet-summary{display:flex;align-items:baseline;gap:8px;min-width:0}.shop-wallet small{color:var(--muted);font-size:12px;letter-spacing:.02em;white-space:nowrap}.shop-wallet b{color:#fff;font-size:27px;font-variant-numeric:tabular-nums}.shop-wallet strong{margin-left:auto;color:#ffd34e;font-size:12px;letter-spacing:.12em}
 .shop-status{min-height:20px;margin:8px 2px 12px;color:var(--muted);font-size:13px}.shop-status[data-kind=error]{color:#ff8585}.shop-status[data-kind=success]{color:#8fe36c}.shop-products{display:grid;gap:12px}.shop-product{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:13px;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:18px;background:rgba(255,255,255,.045)}.shop-product-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:15px;background:rgba(255,200,0,.12);color:#ffd34e;font-size:30px}.shop-product-shield .shop-product-icon{background:rgba(28,176,246,.13);color:#75cfff}.shop-product-details{min-width:0}.shop-product-details h3{margin:0 0 3px;font-size:17px}.shop-product-details p{margin:0 0 7px;color:var(--muted);font-size:12px;line-height:1.35}.shop-product-price{color:#ffd34e;font-size:13px}.shop-buy{min-width:88px;padding:10px 12px;white-space:nowrap;font-size:13px}.shop-footnote{margin:17px 0 0;color:var(--muted);text-align:center;font-size:11px}.menu-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#open-shop{border-color:#c49b32;color:#ffe08a}
 @media(max-width:420px){.shop-dialog{padding:17px;border-radius:20px}.shop-product{grid-template-columns:46px minmax(0,1fr);gap:10px;padding:11px}.shop-product-icon{width:44px;height:44px;font-size:25px}.shop-buy{grid-column:2;justify-self:start;min-width:110px}}
 
@@ -2017,10 +2017,14 @@ button:active:not(:disabled) {
 #shop-gem-products .shop-product-price{font-size:12px;white-space:nowrap}
 #shop-gem-products .shop-buy{width:100%;min-width:0;padding:9px 6px}
 #shop-products{gap:8px}
-#shop-products .shop-product{grid-template-columns:58px minmax(0,1fr) minmax(100px,auto) auto;padding:10px 12px}
+#shop-products .shop-product{grid-template-columns:84px minmax(0,1fr) minmax(100px,auto) auto;grid-template-areas:"visual details meta controls";padding:10px 12px}
+#shop-products .shop-product-visual{grid-area:visual;display:flex;align-items:center;gap:6px;min-width:0}
+#shop-products .shop-product-icon{flex:0 0 54px}
+#shop-products .shop-product-details{grid-area:details}
 .shop-product-meta{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;padding-left:12px;border-left:1px solid rgba(255,255,255,.16)}
-.shop-product-meta .shop-owned-count{margin:0 0 2px;white-space:nowrap}
-.shop-product-meta .shop-product-price{white-space:nowrap}
+#shop-products .shop-product-meta{grid-area:meta}
+#shop-products .shop-product-meta .shop-product-price{white-space:nowrap}
+#shop-products .shop-quantity-controls{grid-area:controls}
 .shop-section{margin-top:14px}
 .shop-status{margin:5px 2px 8px;min-height:16px}
 .shop-wallet{margin:14px 0 8px;padding:11px 16px}
@@ -2038,11 +2042,13 @@ button:active:not(:disabled) {
   #shop-gem-products .shop-product-details h3{font-size:12px}
   #shop-gem-products .shop-product-price{font-size:11px}
   #shop-gem-products .shop-buy{font-size:11px;padding:7px 3px}
-  #shop-products .shop-product{grid-template-columns:38px minmax(0,1fr) minmax(70px,auto) auto;gap:7px;padding:8px}
-  #shop-products .shop-product-icon{width:36px;height:36px;font-size:21px}
-  #shop-products .shop-product-meta{padding-left:7px;gap:3px}
-  #shop-products .shop-product-meta .shop-owned-count{font-size:10px}
-  #shop-products .shop-product-meta .shop-product-price{font-size:11px}
+  #shop-products .shop-product{grid-template-columns:60px minmax(0,1fr) 68px;grid-template-areas:"visual details controls" "visual meta controls";gap:7px;padding:8px}
+  #shop-products .shop-product-visual{gap:4px}
+  #shop-products .shop-product-icon{flex-basis:36px;width:36px;height:36px;font-size:21px}
+  #shop-products .shop-owned-count{min-width:20px;height:19px;padding:0 1px;border-width:1px;font-size:10px}
+  #shop-products .shop-product-meta{padding-left:0;border-left:0;gap:3px;flex-direction:row;align-items:center;flex-wrap:wrap}
+  #shop-products .shop-product-meta .shop-product-price{font-size:11px;white-space:normal}
+  #shop-products .shop-quantity-controls{gap:8px}
   #shop-products .shop-buy{min-width:68px;justify-self:stretch;padding:8px 5px;font-size:11px}
   #shop-products .shop-product-details h3{font-size:14px}
   #shop-products .shop-product-details p{font-size:10px;margin-bottom:3px}
@@ -2058,20 +2064,18 @@ button:active:not(:disabled) {
 }
 
 
-/* Owned inventory count badge beside each Shop item icon. */
-#shop-products .shop-product-icon {
-  position: relative;
-}
+/* Owned inventory count sits beside the Joker / Shield icon. */
 #shop-products .shop-owned-count {
-  position: absolute;
-  right: -7px;
-  bottom: -7px;
+  position: static;
   display: grid;
+  flex: 0 0 auto;
+  box-sizing: border-box;
   place-items: center;
-  min-width: 22px;
+  min-width: 24px;
   height: 22px;
-  padding: 0 5px;
-  border: 2px solid #263b45;
+  margin: 0;
+  padding: 0 2px;
+  border: 1px solid #263b45;
   border-radius: 999px;
   background: var(--yellow);
   color: #17262d;
@@ -2079,15 +2083,6 @@ button:active:not(:disabled) {
   line-height: 1;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-}
-@media (max-width: 480px) {
-  #shop-products .shop-owned-count {
-    right: -6px;
-    bottom: -6px;
-    min-width: 19px;
-    height: 19px;
-    font-size: 10px;
-  }
 }
 
 
@@ -2203,11 +2198,11 @@ button:active:not(:disabled) {
 
 
 /* Compact +/- quantity controls for the owned Joker and Shield inventory. */
-.shop-quantity-controls{display:flex;align-items:center;gap:6px}
+.shop-quantity-controls{display:flex;align-items:center;gap:12px}
 .shop-adjust{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:rgba(255,255,255,.08);color:var(--fg);font-size:23px;font-weight:900;line-height:1}
 .shop-adjust.shop-increase{border-color:var(--green);background:var(--green);color:#14232a}
 .shop-adjust:disabled{opacity:.35;cursor:not-allowed}
-@media(max-width:480px){.shop-quantity-controls{gap:4px}.shop-adjust{width:30px;height:30px;font-size:21px}}
+@media(max-width:480px){.shop-quantity-controls{gap:8px}.shop-adjust{width:30px;height:30px;font-size:21px}}
 
 
 /* Center dialog titles independently of their close controls. */

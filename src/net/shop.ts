@@ -247,8 +247,11 @@ export function setupShop(options: ShopOptions): void {
       const isJoker = item.itemKey === 'joker';
       const card = document.createElement('article');
       card.className = `shop-product shop-product-${item.itemKey}`;
+      const visual = document.createElement('div');
+      visual.className = 'shop-product-visual';
       const icon = document.createElement('div');
       icon.className = 'shop-product-icon';
+      icon.setAttribute('aria-hidden', 'true');
       if (isJoker) {
         icon.textContent = '★';
       } else {
@@ -261,9 +264,9 @@ export function setupShop(options: ShopOptions): void {
       const owned = document.createElement('span');
       owned.className = 'shop-owned-count';
       owned.textContent = String(item.ownedQuantity);
+      owned.setAttribute('role', 'img');
       owned.setAttribute('aria-label', text(`Owned: ${item.ownedQuantity}`, `В наличии: ${item.ownedQuantity}`));
-      icon.append(owned);
-      icon.setAttribute('aria-hidden', 'true');
+      visual.append(icon, owned);
       const details = document.createElement('div');
       details.className = 'shop-product-details';
       const title = document.createElement('h3');
@@ -274,7 +277,7 @@ export function setupShop(options: ShopOptions): void {
         : text('Protects your selected letters from a bomb blast.', 'Защищает выбранные буквы от взрыва тыквы.');
       const price = document.createElement('b');
       price.className = 'shop-product-price';
-      price.textContent = `${text('Cost', 'Стоимость')}: ◆ ${item.priceGems} ${text('Gem', 'Gem')}`;
+      price.textContent = `${text('Cost', 'Стоимость')}: ${item.priceGems} ${text('Gem', 'Gem')}`;
       const meta = document.createElement('div');
       meta.className = 'shop-product-meta';
       meta.append(price);
@@ -296,7 +299,7 @@ export function setupShop(options: ShopOptions): void {
       increase.addEventListener('click', () => void purchase(item.itemKey));
       controls.append(decrease, increase);
       details.append(title, description);
-      card.append(icon, details, meta, controls);
+      card.append(visual, details, meta, controls);
       products.append(card);
     }
     if (data.items.length === 0) {
