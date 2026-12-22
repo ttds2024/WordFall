@@ -1199,6 +1199,41 @@ export function setupGameHudLayout(): void {
       transform: translateY(-50%);
       z-index: 1;
     }
+    /* Daily Challenge: distribute the four bottom actions evenly across the full dock. */
+    #app[data-mode='daily'] .powerup-dock {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      justify-items: center;
+      align-items: center;
+      justify-content: stretch;
+      gap: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    #app[data-mode='daily'] .powerup-dock .powerup-slot {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      flex: none;
+      justify-content: center;
+    }
+    #app[data-mode='daily'] .powerup-dock #joker-slot,
+    #app[data-mode='daily'] .powerup-dock #shield-slot {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+    }
+    #app[data-mode='daily'] .powerup-dock #joker-button,
+    #app[data-mode='daily'] .powerup-dock #shield-counter {
+      margin-inline: auto;
+    }
+    #app[data-mode='daily'] .powerup-dock #sound-slot,
+    #app[data-mode='daily'] .powerup-dock #menu-slot {
+      justify-content: center;
+    }
+
     @media (max-width: 599px) {
       #app[data-mode='daily'] .powerup-dock #joker-slot,
       #app[data-mode='daily'] .powerup-dock #shield-slot {
