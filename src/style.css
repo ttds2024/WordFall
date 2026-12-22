@@ -1313,9 +1313,9 @@ dialog .primary {
 }
 
 .menu-options #menu-leaderboard {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: var(--bg);
+  background: #7886d9;
+  border-color: #7886d9;
+  color: #ffffff;
 }
 
 .menu-options #play-online {
