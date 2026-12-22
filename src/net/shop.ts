@@ -286,6 +286,7 @@ export function setupShop(options: ShopOptions): void {
       title.textContent = isJoker ? text('Joker', 'Джокер') : text('Shield', 'Щит');
       const owned = document.createElement('p');
       owned.className = 'shop-owned-count';
+      owned.dataset.quantity = String(item.ownedQuantity);
       owned.textContent = ownedQuantityLabel(item.itemKey, item.ownedQuantity);
       const description = document.createElement('p');
       description.textContent = isJoker
@@ -371,7 +372,7 @@ export function setupShop(options: ShopOptions): void {
       });
       products.querySelectorAll<HTMLButtonElement>('.shop-decrease').forEach((button, index) => {
         const item = products.children[index] as HTMLElement | undefined;
-        button.disabled = Number(item?.querySelector('.shop-owned-count')?.textContent ?? 0) <= 0;
+        button.disabled = Number(item?.querySelector<HTMLElement>('.shop-owned-count')?.dataset.quantity ?? 0) <= 0;
       });
     }
   }
@@ -430,7 +431,7 @@ export function setupShop(options: ShopOptions): void {
       });
       products.querySelectorAll<HTMLButtonElement>('.shop-decrease').forEach((button, index) => {
         const item = products.children[index] as HTMLElement | undefined;
-        button.disabled = Number(item?.querySelector('.shop-owned-count')?.textContent ?? 0) <= 0;
+        button.disabled = Number(item?.querySelector<HTMLElement>('.shop-owned-count')?.dataset.quantity ?? 0) <= 0;
       });
     }
   }
