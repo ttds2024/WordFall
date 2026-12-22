@@ -127,7 +127,7 @@ export function startApp(
   const sounds = new Sounds();
   sounds.enabled = settings.sound;
   updateSoundButton();
-  const auth = setupAuth(() => settings.lang, vkPlayerName);
+  const auth = setupAuth(() => settings.lang, vkPlayerName, vkPlayerAvatar);
   setupShop({
     button: document.querySelector<HTMLButtonElement>('#open-shop')!,
     dialog: document.querySelector<HTMLDialogElement>('#shop-dialog')!,
