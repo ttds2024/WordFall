@@ -1352,11 +1352,11 @@ dialog .primary {
   opacity: 0.85;
 }
 
-/* Play vs AI is the blue square tile alongside the other game modes. */
+/* Play vs AI gets a calm teal accent to stand out as the primary action. */
 .menu-options #play-bot {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: var(--bg);
+  background: #35b99a;
+  border-color: #35b99a;
+  color: #ffffff;
 }
 
 .menu-options [hidden] {
