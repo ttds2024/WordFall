@@ -591,6 +591,8 @@ export function startApp(
 
       // Daily Challenge uses the player's real provider-scoped inventory, not a fixed loadout.
       const inventory = await fetchPlayerInventory(token);
+      ownedInventory = inventory;
+      renderOwnedInventory();
       dailyBestScore = undefined;
       try {
         const leaderboard = await fetchDailyLeaderboard(challenge.date, settings.lang, token);
@@ -618,7 +620,9 @@ export function startApp(
     applyBackgroundImage(randomBackgroundImage());
     bombDefusers = 5;
     shields = kind === 'bot' ? 0 : (start?.initialShields ?? (kind === 'daily' ? 0 : 5));
-    if (kind !== 'pvp') {
+    // Keep the authoritative Shop stock visible in PvP and Daily Challenge.
+    // Bot / solo rounds use their own round-local stock instead.
+    if (kind !== 'pvp' && kind !== 'daily') {
       ownedInventory = undefined;
       inventoryRevision++;
       renderOwnedInventory();
