@@ -1151,7 +1151,87 @@ export function setupGameHudLayout(): void {
       }
     }
 
-
+    /* Daily Challenge owns finite Joker / Shield stock: keep each count legible beside its icon. */
+    #app[data-mode='daily'] .powerup-dock #joker-slot,
+    #app[data-mode='daily'] .powerup-dock #shield-slot {
+      flex: 0 0 76px;
+      min-width: 76px;
+      max-width: 76px;
+    }
+    #app[data-mode='daily'] .powerup-dock #joker-button,
+    #app[data-mode='daily'] .powerup-dock #shield-counter {
+      position: relative;
+      flex: 0 0 72px;
+      width: 72px;
+      min-width: 72px;
+      height: 44px;
+      min-height: 44px;
+    }
+    #app[data-mode='daily'] .powerup-dock #joker-button .joker-star,
+    #app[data-mode='daily'] .powerup-dock #shield-counter .shield-icon {
+      position: absolute;
+      top: 50%;
+      right: auto;
+      bottom: auto;
+      left: 7px;
+      width: 27px;
+      height: 27px;
+      transform: translateY(-50%);
+    }
+    #app[data-mode='daily'] .powerup-dock #joker-button .joker-count,
+    #app[data-mode='daily'] .powerup-dock #shield-counter #shield-count {
+      position: absolute;
+      top: 50%;
+      right: 4px;
+      bottom: auto;
+      left: auto;
+      display: grid;
+      place-items: center;
+      box-sizing: border-box;
+      min-width: 25px;
+      width: auto;
+      height: 25px;
+      padding: 0 4px;
+      border-radius: 13px;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 25px;
+      text-align: center;
+      white-space: nowrap;
+      transform: translateY(-50%);
+      z-index: 1;
+    }
+    @media (max-width: 599px) {
+      #app[data-mode='daily'] .powerup-dock #joker-slot,
+      #app[data-mode='daily'] .powerup-dock #shield-slot {
+        flex-basis: 70px;
+        min-width: 70px;
+        max-width: 70px;
+      }
+      #app[data-mode='daily'] .powerup-dock #joker-button,
+      #app[data-mode='daily'] .powerup-dock #shield-counter {
+        flex-basis: 66px;
+        width: 66px;
+        min-width: 66px;
+        height: 40px;
+        min-height: 40px;
+      }
+      #app[data-mode='daily'] .powerup-dock #joker-button .joker-star,
+      #app[data-mode='daily'] .powerup-dock #shield-counter .shield-icon {
+        left: 6px;
+        width: 24px;
+        height: 24px;
+      }
+      #app[data-mode='daily'] .powerup-dock #joker-button .joker-count,
+      #app[data-mode='daily'] .powerup-dock #shield-counter #shield-count {
+        right: 3px;
+        min-width: 23px;
+        height: 23px;
+        padding: 0 3px;
+        font-size: 11px;
+        line-height: 23px;
+      }
+    }
 
   `;
   document.head.append(style);
