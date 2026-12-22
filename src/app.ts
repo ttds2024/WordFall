@@ -91,7 +91,6 @@ export function startApp(
   applyBackgroundImage(randomBackgroundImage());
 
   const ui = getAppElements();
-  const dailyChallengeBest = document.querySelector<HTMLElement>('#daily-challenge-best')!;
   const howToPlayDialog = document.querySelector<HTMLDialogElement>('#how-to-play-dialog')!;
   document.querySelector<HTMLButtonElement>('#how-to-play-button')!.addEventListener('click', () => howToPlayDialog.showModal());
   document.querySelector<HTMLButtonElement>('#how-to-play-close')!.addEventListener('click', () => howToPlayDialog.close());
@@ -281,29 +280,8 @@ export function startApp(
   let onlineRivalName = '';
   let onlineRivalAvatar: string | undefined;
   let dailyChallengeDate = '';
-  let dailyBestScore: number | null | undefined;
   const roundResultController = new RoundResultController();
 
-  function renderDailyBest(): void {
-    dailyChallengeBest.hidden = dailyBestScore == null;
-    if (dailyBestScore == null) return;
-    dailyChallengeBest.textContent =
-      `${t(settings.lang, 'dailyBestLabel')}: ${dailyBestScore.toLocaleString()}`;
-  }
-
-  async function refreshDailyChallengeBest(): Promise<void> {
-    dailyBestScore = undefined;
-    try {
-      await auth.ready();
-      const challenge = await fetchDailyChallenge(settings.lang);
-      const leaderboard = await fetchDailyLeaderboard(challenge.date, settings.lang, auth.accessToken());
-      dailyBestScore = leaderboard.player?.score ?? null;
-    } catch {
-      dailyBestScore = undefined;
-    }
-    renderDailyBest();
-  }
-  void refreshDailyChallengeBest();
   // Online on a shared field: the other player's name and the picks last shown to the other player.
   let sentPicks = '';
   let opponentPickSeqs: number[] = [];
@@ -591,15 +569,6 @@ export function startApp(
       const inventory = await fetchPlayerInventory(token);
       ownedInventory = inventory;
       renderOwnedInventory();
-      dailyBestScore = undefined;
-      try {
-        const leaderboard = await fetchDailyLeaderboard(challenge.date, settings.lang, token);
-        dailyBestScore = leaderboard.player?.score ?? null;
-      } catch {
-        // The challenge remains playable if the leaderboard service is temporarily unavailable.
-      }
-      renderDailyBest();
-
       dailyChallengeDate = challenge.date;
       resultDialog.close();
       startRound('daily', {
@@ -648,11 +617,7 @@ export function startApp(
         language: settings.lang,
         date: dailyChallengeDate,
       }, auth.accessToken()))
-        .then((saved) => {
-          dailyBestScore = saved.score;
-          renderDailyBest();
-          showToast(t(settings.lang, 'dailyScoreSaved'), 'good');
-        })
+        .then(() => showToast(t(settings.lang, 'dailyScoreSaved'), 'good'))
         .catch(() => showToast(t(settings.lang, 'leaderboardFailed'), 'bad'));
     }
     roundLifecycle.end(title);
@@ -917,7 +882,6 @@ export function startApp(
   function translate(): void {
     hud.translate(settings.lang, () => {});
     leaderboard.render();
-    renderDailyBest();
   }
 
   const dictionaryLoader = new DictionaryLoader(fetchDictionary);
@@ -944,7 +908,6 @@ export function startApp(
       game.reset(lang);
       translate();
       void loadWords();
-      void refreshDailyChallengeBest();
     },
     onSoundChange(enabled) {
       sounds.enabled = enabled;
