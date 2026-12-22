@@ -9,6 +9,7 @@ export interface DailyChallenge {
 export interface DailyScore {
   playerId: string;
   name: string;
+  avatarUrl?: string | null;
   score: number;
   language: Language;
   date: string;
