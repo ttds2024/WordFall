@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace WordFall.Server.Auth;
 
-public sealed record YandexVerifiedProfile(string UserId, string Name);
+public sealed record YandexVerifiedProfile(string UserId, string Name, string? AvatarUrl);
 
 /// <summary>Verifies a Yandex OAuth token server-to-server and extracts the stable account ID.</summary>
 public sealed class YandexIdentityService(HttpClient http)
@@ -26,7 +26,13 @@ public sealed class YandexIdentityService(HttpClient http)
 
         var name = ReadString(root, "display_name") ?? ReadString(root, "real_name") ??
             ReadString(root, "login") ?? "Yandex Player";
-        return new YandexVerifiedProfile(userId, name);
+        var avatarId = ReadString(root, "default_avatar_id");
+        var avatarIsEmpty = root.TryGetProperty("is_avatar_empty", out var emptyValue) &&
+            emptyValue.ValueKind == JsonValueKind.True;
+        var avatarUrl = !avatarIsEmpty && !string.IsNullOrWhiteSpace(avatarId)
+            ? $"https://avatars.yandex.net/get-yapic/{Uri.EscapeDataString(avatarId)}/islands-68"
+            : null;
+        return new YandexVerifiedProfile(userId, name, avatarUrl);
     }
 
     private static string? ReadString(JsonElement element, string property) =>
