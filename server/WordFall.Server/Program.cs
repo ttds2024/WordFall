@@ -135,7 +135,7 @@ app.MapPost("/auth/v2/vk/launch", async (
     var identity = await vk.VerifyAsync(request.LaunchParams ?? "", cancellationToken);
     if (identity is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, identity.UserId,
-        "VK Player", cancellationToken);
+        request.Name ?? "VK Player", cancellationToken, request.AvatarUrl);
     return (IResult)Results.Ok(result);
 });
 
@@ -148,7 +148,7 @@ app.MapPost("/auth/v2/vk", async (
     var profile = await vk.VerifyAsync(request.AccessToken ?? "", cancellationToken);
     if (profile is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Vk, profile.UserId,
-        profile.Name, cancellationToken);
+        profile.Name, cancellationToken, profile.AvatarUrl);
     return (IResult)Results.Ok(result);
 });
 
@@ -161,7 +161,7 @@ app.MapPost("/auth/v2/yandex", async (
     var profile = await yandex.VerifyAsync(request.AccessToken ?? "", cancellationToken);
     if (profile is null) return (IResult)Results.Unauthorized();
     var result = await auth.AuthenticateExternalAsync(PlayerProviders.Yandex, profile.UserId,
-        profile.Name, cancellationToken);
+        profile.Name, cancellationToken, profile.AvatarUrl);
     return (IResult)Results.Ok(result);
 });
 
@@ -175,6 +175,23 @@ app.MapPost("/auth/v2/refresh", async (
     var result = await auth.RefreshAsync(requestedProvider, request.RefreshToken ?? "", cancellationToken);
     if (result is null) return (IResult)Results.Unauthorized();
     return (IResult)Results.Ok(result);
+});
+
+app.MapPost("/profile/v2/avatar", async (
+    HttpContext context, AvatarUpdateRequest request, PlayerTokenService tokens,
+    PlayerAuthService auth, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+    var authorization = context.Request.Headers.Authorization.ToString();
+    if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+        !tokens.TryValidate(authorization["Bearer ".Length..].Trim(), out var principal) ||
+        !tokens.TryReadIdentity(principal, out var provider, out var playerId))
+        return (IResult)Results.Unauthorized();
+
+    var updated = await auth.UpdateAvatarAsync(provider, playerId, request.AvatarUrl, cancellationToken);
+    return updated
+        ? (IResult)Results.Ok(new { success = true })
+        : (IResult)Results.BadRequest(new { error = "A trusted HTTPS profile image URL is required." });
 });
 
 app.MapGet("/daily-challenge/today", (HttpRequest request) =>
@@ -205,12 +222,13 @@ app.MapGet("/leaderboard", async (
     var ownPosition = await ratings.GetLeaderboardPositionAsync(provider, language, playerId, cancellationToken);
     var responseEntries = entries.Select(p => new
     {
-        p.Name, p.Rating, p.Wins, p.Losses, p.Draws,
+        p.Name, p.AvatarUrl, p.Rating, p.Wins, p.Losses, p.Draws,
         IsYou = string.Equals(p.PlayerId, playerId, StringComparison.Ordinal),
     });
     var player = ownPosition is { } position ? new
     {
         position.Entry.Name,
+        position.Entry.AvatarUrl,
         position.Entry.Rating,
         position.Entry.Wins,
         position.Entry.Losses,
@@ -507,6 +525,7 @@ app.MapGet("/daily-challenge/v2/leaderboard", async (
         {
             own.Entry.PlayerId,
             own.Entry.Name,
+            own.Entry.AvatarUrl,
             own.Entry.Score,
             own.Entry.Language,
             own.Entry.Date,
@@ -551,13 +570,14 @@ app.Run();
 
 public sealed record GuestAuthRequest(string? Name);
 public sealed record VkAuthRequest(string? AccessToken);
-public sealed record VkLaunchAuthRequest(string? LaunchParams);
+public sealed record VkLaunchAuthRequest(string? LaunchParams, string? Name, string? AvatarUrl);
 public sealed record YandexAuthRequest(string? AccessToken);
 public sealed record RefreshAuthRequest(string? Provider, string? RefreshToken);
 public sealed record SpendItemRequest(string? ItemKey, int Quantity, string? IdempotencyKey);
 public sealed record VkShopPurchaseRequest(string? ItemKey, string? IdempotencyKey);
 public sealed record VkShopSellRequest(string? ItemKey, string? IdempotencyKey);
 public sealed record RewardedAdClaimRequest(string? AdEventId);
+public sealed record AvatarUpdateRequest(string? AvatarUrl);
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>
 public partial class Program;
