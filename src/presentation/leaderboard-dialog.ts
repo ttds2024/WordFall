@@ -134,7 +134,14 @@ export function setupLeaderboard(
     }
   }
 
-  function makeRow(rankValue: number, nameValue: string, scoreValue: number, gamesValue?: number, isYou = false): HTMLLIElement {
+  function makeRow(
+    rankValue: number,
+    nameValue: string,
+    scoreValue: number,
+    gamesValue?: number,
+    isYou = false,
+    avatarUrl?: string | null,
+  ): HTMLLIElement {
     const item = document.createElement('li');
     item.className = `leaderboard-row${isYou ? ' is-you' : ''}`;
     item.style.gridTemplateColumns = mode === 'pvp'
@@ -145,7 +152,22 @@ export function setupLeaderboard(
     rank.textContent = String(rankValue);
     const name = document.createElement('span');
     name.className = 'leaderboard-name';
-    name.textContent = nameValue;
+    if (avatarUrl) {
+      const avatar = document.createElement('img');
+      avatar.className = 'leaderboard-avatar';
+      avatar.alt = '';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.decoding = 'async';
+      avatar.loading = 'lazy';
+      avatar.referrerPolicy = 'no-referrer';
+      avatar.addEventListener('error', () => avatar.remove(), { once: true });
+      avatar.src = avatarUrl;
+      name.append(avatar);
+    }
+    const nameText = document.createElement('span');
+    nameText.className = 'leaderboard-name-text';
+    nameText.textContent = nameValue;
+    name.append(nameText);
     item.append(rank, name);
     if (mode === 'pvp') {
       const games = document.createElement('span');
@@ -185,12 +207,12 @@ export function setupLeaderboard(
         status.textContent = result.entries.length ? '' : t(language(), 'leaderboardEmpty');
         for (const [index, entry] of result.entries.slice(0, 10).entries()) {
           list.append(makeRow(index + 1, entry.name, entry.rating,
-            entry.wins + entry.losses + entry.draws, entry.isYou));
+            entry.wins + entry.losses + entry.draws, entry.isYou, entry.avatarUrl));
         }
         if (result.player && result.player.rank > 10) {
           ownPosition.hidden = false;
           ownRow.append(makeRow(result.player.rank, result.player.name, result.player.rating,
-            result.player.wins + result.player.losses + result.player.draws, true));
+            result.player.wins + result.player.losses + result.player.draws, true, result.player.avatarUrl));
         }
       } else {
         const challenge = await fetchDailyChallenge(requestedLanguage);
@@ -199,14 +221,14 @@ export function setupLeaderboard(
         status.textContent = result.entries.length ? challenge.date : t(requestedLanguage, 'dailyLeaderboardEmpty');
         for (const [index, entry] of result.entries.slice(0, 10).entries()) {
           list.append(makeRow(index + 1, entry.name, entry.score, undefined,
-            result.player?.playerId === entry.playerId));
+            result.player?.playerId === entry.playerId, entry.avatarUrl));
         }
         const playerIsDisplayed = result.player
           ? result.entries.slice(0, 10).some(entry => entry.playerId === result.player!.playerId)
           : false;
         if (result.player && !playerIsDisplayed) {
           ownPosition.hidden = false;
-          ownRow.append(makeRow(result.player.rank, result.player.name, result.player.score, undefined, true));
+          ownRow.append(makeRow(result.player.rank, result.player.name, result.player.score, undefined, true, result.player.avatarUrl));
         }
       }
     } catch {
