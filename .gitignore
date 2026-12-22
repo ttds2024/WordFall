@@ -14,3 +14,6 @@ ios
 # .NET build output (server/)
 bin
 obj
+
+# BenchmarkDotNet generated reports
+BenchmarkDotNet.Artifacts/

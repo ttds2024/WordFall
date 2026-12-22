@@ -42,6 +42,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test server/WordFall.slnx
+      - name: Build BenchmarkDotNet project
+        run: dotnet build server/WordFall.Server.Benchmarks/WordFall.Server.Benchmarks.csproj --configuration Release
 
   # Build the production image and exercise the Compose server service.
   container:
