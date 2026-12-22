@@ -90,6 +90,24 @@ export function setupShop(options: ShopOptions): void {
   const close = options.dialog.querySelector<HTMLButtonElement>('#shop-close')!;
   const ru = () => options.language() === 'ru';
   const text = (en: string, russian: string) => ru() ? russian : en;
+  function ownedQuantityLabel(itemKey: 'joker' | 'shield', quantity: number): string {
+    if (!ru()) {
+      const noun = itemKey === 'joker'
+        ? (quantity === 1 ? 'Joker' : 'Jokers')
+        : (quantity === 1 ? 'Shield' : 'Shields');
+      return `You have ${quantity.toLocaleString('en')} ${noun}`;
+    }
+
+    const plural = new Intl.PluralRules('ru').select(quantity);
+    const nouns = itemKey === 'joker'
+      ? { one: 'джокер', few: 'джокера', many: 'джокеров', other: 'джокеров' }
+      : { one: 'щит', few: 'щита', many: 'щитов', other: 'щитов' };
+    const noun = plural === 'one' ? nouns.one
+      : plural === 'few' ? nouns.few
+        : plural === 'many' ? nouns.many
+          : nouns.other;
+    return `У вас ${quantity.toLocaleString('ru')} ${noun}`;
+  }
   let busy = false;
   let rewardGems = 25;
 
@@ -261,16 +279,15 @@ export function setupShop(options: ShopOptions): void {
         shieldImage.className = 'shop-shield-image';
         icon.append(shieldImage);
       }
-      const owned = document.createElement('span');
-      owned.className = 'shop-owned-count';
-      owned.textContent = String(item.ownedQuantity);
-      owned.setAttribute('role', 'img');
-      owned.setAttribute('aria-label', text(`Owned: ${item.ownedQuantity}`, `В наличии: ${item.ownedQuantity}`));
-      visual.append(icon, owned);
+      visual.append(icon);
       const details = document.createElement('div');
       details.className = 'shop-product-details';
       const title = document.createElement('h3');
       title.textContent = isJoker ? text('Joker', 'Джокер') : text('Shield', 'Щит');
+      const owned = document.createElement('p');
+      owned.className = 'shop-owned-count';
+      owned.dataset.quantity = String(item.ownedQuantity);
+      owned.textContent = ownedQuantityLabel(item.itemKey, item.ownedQuantity);
       const description = document.createElement('p');
       description.textContent = isJoker
         ? text('Use a wildcard to complete a word.', 'Заменяет недостающую букву при составлении слова.')
@@ -298,7 +315,7 @@ export function setupShop(options: ShopOptions): void {
       increase.disabled = busy || !item.canAfford;
       increase.addEventListener('click', () => void purchase(item.itemKey));
       controls.append(decrease, increase);
-      details.append(title, description);
+      details.append(title, owned, description);
       card.append(visual, details, meta, controls);
       products.append(card);
     }
@@ -355,7 +372,7 @@ export function setupShop(options: ShopOptions): void {
       });
       products.querySelectorAll<HTMLButtonElement>('.shop-decrease').forEach((button, index) => {
         const item = products.children[index] as HTMLElement | undefined;
-        button.disabled = Number(item?.querySelector('.shop-owned-count')?.textContent ?? 0) <= 0;
+        button.disabled = Number(item?.querySelector<HTMLElement>('.shop-owned-count')?.dataset.quantity ?? 0) <= 0;
       });
     }
   }
@@ -414,7 +431,7 @@ export function setupShop(options: ShopOptions): void {
       });
       products.querySelectorAll<HTMLButtonElement>('.shop-decrease').forEach((button, index) => {
         const item = products.children[index] as HTMLElement | undefined;
-        button.disabled = Number(item?.querySelector('.shop-owned-count')?.textContent ?? 0) <= 0;
+        button.disabled = Number(item?.querySelector<HTMLElement>('.shop-owned-count')?.dataset.quantity ?? 0) <= 0;
       });
     }
   }
