@@ -36,6 +36,18 @@ public sealed class ProviderDbContextModelTests
     }
 
     [Fact]
+    public void PlayerProfileAvatarIsOptionalAndStoredOnThePlayer()
+    {
+        using var context = CreateContext();
+        var player = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(PlayerEntity))!;
+        var avatar = player.FindProperty(nameof(PlayerEntity.AvatarUrl))!;
+
+        Assert.True(avatar.IsNullable);
+        Assert.Equal(2048, avatar.GetMaxLength());
+        Assert.Equal("avatar_url", avatar.GetColumnName(StoreObjectIdentifier.Table("players", null)));
+    }
+
+    [Fact]
     public void ExternalIdentitySubjectIsUniqueWithinOneProviderDatabase()
     {
         using var context = CreateContext();

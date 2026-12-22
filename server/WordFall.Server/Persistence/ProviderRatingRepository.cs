@@ -183,7 +183,7 @@ public sealed class ProviderRatingRepository(ProviderDbContextFactory databases)
             .ThenByDescending(x => x.Wins)
             .ThenBy(x => x.DisplayName)
             .Take(Math.Clamp(limit, 1, 100))
-            .Select(x => new RatingEntry(x.PlayerId, x.DisplayName, x.Rating, x.Wins, x.Losses, x.Draws))
+            .Select(x => new RatingEntry(x.PlayerId, x.DisplayName, x.Rating, x.Wins, x.Losses, x.Draws, x.Player.AvatarUrl))
             .ToListAsync(cancellationToken);
         return entries;
     }
@@ -198,7 +198,7 @@ public sealed class ProviderRatingRepository(ProviderDbContextFactory databases)
             .OrderByDescending(x => x.Rating)
             .ThenByDescending(x => x.Wins)
             .ThenBy(x => x.DisplayName)
-            .Select(x => new RatingEntry(x.PlayerId, x.DisplayName, x.Rating, x.Wins, x.Losses, x.Draws))
+            .Select(x => new RatingEntry(x.PlayerId, x.DisplayName, x.Rating, x.Wins, x.Losses, x.Draws, x.Player.AvatarUrl))
             .ToListAsync(cancellationToken);
         var index = ordered.FindIndex(x => x.PlayerId == playerId);
         return index < 0 ? null : (ordered[index], index + 1);

@@ -1,7 +1,7 @@
 namespace WordFall.Server;
 
 public sealed record RatingEntry(
-    string PlayerId, string Name, int Rating, int Wins, int Losses, int Draws);
+    string PlayerId, string Name, int Rating, int Wins, int Losses, int Draws, string? AvatarUrl = null);
 
 public sealed record RatingUpdate(RatingEntry First, int FirstDelta, RatingEntry Second, int SecondDelta);
 

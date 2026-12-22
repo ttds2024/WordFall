@@ -48,15 +48,22 @@ public sealed class PlayerAuthServiceIntegrationTests
 
             var auth = new PlayerAuthService(databases, new PlayerTokenService(configuration), configuration);
             const int concurrentLogins = 12;
+            const string avatarUrl = "https://sun9-1.userapi.com/profile/test.jpg";
             var results = await Task.WhenAll(Enumerable.Range(0, concurrentLogins).Select(index =>
                 auth.AuthenticateExternalAsync(
-                    PlayerProviders.Vk, "same-vk-subject", $"Player {index}", CancellationToken.None)));
+                    PlayerProviders.Vk, "same-vk-subject", $"Player {index}", CancellationToken.None, avatarUrl)));
 
             Assert.Single(results.Select(result => result.PlayerId).Distinct());
             Assert.Equal(concurrentLogins, results.Select(result => result.RefreshToken).Distinct().Count());
 
             await using var verify = databases.Create(PlayerProviders.Vk);
             Assert.Equal(1, await verify.Players.CountAsync());
+            var persistedPlayer = await verify.Players.SingleAsync();
+            Assert.Equal(avatarUrl, persistedPlayer.AvatarUrl);
+            Assert.False(await auth.UpdateAvatarAsync(
+                PlayerProviders.Vk, persistedPlayer.PlayerId, "https://untrusted.example/avatar.jpg"));
+            await verify.Entry(persistedPlayer).ReloadAsync();
+            Assert.Equal(avatarUrl, persistedPlayer.AvatarUrl);
             Assert.Equal(1, await verify.ExternalIdentities.CountAsync());
             Assert.Equal(concurrentLogins, await verify.PlayerSessions.CountAsync());
             Assert.Equal(1, await verify.GemWallets.CountAsync());

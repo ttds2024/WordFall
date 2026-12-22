@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace WordFall.Server;
 
-public sealed record VkVerifiedProfile(string UserId, string Name);
+public sealed record VkVerifiedProfile(string UserId, string Name, string? AvatarUrl);
 
 /// <summary>
 /// Validates a VK ID access token by asking VK ID for the user profile from the server.
@@ -44,6 +44,9 @@ public sealed class VkIdentityService(HttpClient http, IConfiguration configurat
         var first = user.TryGetProperty("first_name", out var firstName) ? firstName.GetString() : null;
         var last = user.TryGetProperty("last_name", out var lastName) ? lastName.GetString() : null;
         var name = string.Join(" ", new[] { first, last }.Where(part => !string.IsNullOrWhiteSpace(part)));
-        return new VkVerifiedProfile(userId, string.IsNullOrWhiteSpace(name) ? "VK Player" : name);
+        var avatarUrl = user.TryGetProperty("avatar", out var avatar) && avatar.ValueKind == JsonValueKind.String
+            ? avatar.GetString()
+            : null;
+        return new VkVerifiedProfile(userId, string.IsNullOrWhiteSpace(name) ? "VK Player" : name, avatarUrl);
     }
 }

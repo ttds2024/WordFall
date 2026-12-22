@@ -51,7 +51,7 @@ public sealed class ProviderDailyChallengeRepository(ProviderDbContextFactory da
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new DailyChallengeEntry(entry.PlayerId, entry.DisplayName, entry.Score, entry.Language, entry.ChallengeDate);
+        return new DailyChallengeEntry(entry.PlayerId, entry.DisplayName, entry.Score, entry.Language, entry.ChallengeDate, player.AvatarUrl);
     }
 
     public async Task<IReadOnlyList<DailyChallengeEntry>> GetLeaderboardAsync(
@@ -68,7 +68,7 @@ public sealed class ProviderDailyChallengeRepository(ProviderDbContextFactory da
             .OrderByDescending(x => x.Score)
             .ThenBy(x => x.DisplayName)
             .Take(Math.Clamp(limit, 1, 100))
-            .Select(x => new DailyChallengeEntry(x.PlayerId, x.DisplayName, x.Score, x.Language, x.ChallengeDate))
+            .Select(x => new DailyChallengeEntry(x.PlayerId, x.DisplayName, x.Score, x.Language, x.ChallengeDate, x.Player.AvatarUrl))
             .ToListAsync(cancellationToken);
     }
 
@@ -83,7 +83,7 @@ public sealed class ProviderDailyChallengeRepository(ProviderDbContextFactory da
         await using var db = databases.Create(provider);
         var entry = await db.DailyChallengeScores.AsNoTracking()
             .Where(x => x.ChallengeDate == date && x.Language == language && x.PlayerId == playerId)
-            .Select(x => new DailyChallengeEntry(x.PlayerId, x.DisplayName, x.Score, x.Language, x.ChallengeDate))
+            .Select(x => new DailyChallengeEntry(x.PlayerId, x.DisplayName, x.Score, x.Language, x.ChallengeDate, x.Player.AvatarUrl))
             .SingleOrDefaultAsync(cancellationToken);
         if (entry is null) return null;
 

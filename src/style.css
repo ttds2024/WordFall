@@ -978,6 +978,29 @@ dialog .primary {
   user-select: all;
 }
 
+.leaderboard-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.leaderboard-avatar {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.leaderboard-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Switchable PvP / Daily Challenge leaderboard. */
 .leaderboard {
   width: min(420px, calc(100vw - 32px));
