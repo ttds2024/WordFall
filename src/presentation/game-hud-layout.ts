@@ -1098,6 +1098,41 @@ export function setupGameHudLayout(): void {
       transform: none;
       object-fit: contain;
     }
+    /* PvP: use the same four evenly spaced bottom actions as Daily Challenge. */
+    #app[data-mode='pvp'] .powerup-dock {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      justify-items: center;
+      align-items: center;
+      justify-content: stretch;
+      gap: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    #app[data-mode='pvp'] .powerup-dock .powerup-slot {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      flex: none;
+      justify-content: center;
+    }
+    #app[data-mode='pvp'] .powerup-dock #joker-slot,
+    #app[data-mode='pvp'] .powerup-dock #shield-slot {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+    }
+    #app[data-mode='pvp'] .powerup-dock #joker-button,
+    #app[data-mode='pvp'] .powerup-dock #shield-counter {
+      margin-inline: auto;
+    }
+    #app[data-mode='pvp'] .powerup-dock #sound-slot,
+    #app[data-mode='pvp'] .powerup-dock #menu-slot {
+      justify-content: center;
+    }
+
     /* PvP displays the player's actual Shop stock beside Joker and Shield. */
     #app[data-mode='pvp'] .powerup-dock .powerup-slot .joker-count,
     #app[data-mode='pvp'] .powerup-dock .powerup-slot .shield-counter b {
