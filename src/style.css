@@ -1313,22 +1313,22 @@ dialog .primary {
 }
 
 .menu-options #menu-leaderboard {
-  background: #7886d9;
-  border-color: #7886d9;
+  background: #6378c4;
+  border-color: #6378c4;
   color: #ffffff;
 }
 
 .menu-options #play-online {
-  background: #ff8a24;
-  border-color: #ff8a24;
-  color: var(--bg);
+  background: #f4932d;
+  border-color: #f4932d;
+  color: #ffffff;
 }
 
 .menu-options #play-daily {
-  background: #a83fe0;
-  border-color: #a83fe0;
+  background: #963acb;
+  border-color: #963acb;
   box-shadow: 0 5px 0 #69249a;
-  color: white;
+  color: #ffffff;
 }
 
 .menu-secondary-action {
@@ -1354,8 +1354,8 @@ dialog .primary {
 
 /* Play vs AI gets a calm teal accent to stand out as the primary action. */
 .menu-options #play-bot {
-  background: #35b99a;
-  border-color: #35b99a;
+  background: #299f87;
+  border-color: #299f87;
   color: #ffffff;
 }
 
