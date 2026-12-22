@@ -31,6 +31,7 @@ public sealed class ProviderDbContext(DbContextOptions<ProviderDbContext> option
             e.HasKey(x => x.PlayerId).HasName("players_pkey");
             e.Property(x => x.PlayerId).HasColumnName("player_id").HasMaxLength(32).IsRequired();
             e.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(64).IsRequired();
+            e.Property(x => x.AvatarUrl).HasColumnName("avatar_url").HasMaxLength(2048);
             e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
             e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
         });
@@ -275,6 +276,7 @@ public sealed class PlayerEntity
 {
     public string PlayerId { get; set; } = "";
     public string DisplayName { get; set; } = "Player";
+    public string? AvatarUrl { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
     public ICollection<ExternalIdentityEntity> Identities { get; set; } = new List<ExternalIdentityEntity>();
