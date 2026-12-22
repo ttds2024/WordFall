@@ -1150,14 +1150,14 @@ export function setupGameHudLayout(): void {
     }
 
     /* Daily Challenge owns finite Joker / Shield stock: keep each count legible beside its icon. */
-    #app[data-mode='daily'] .powerup-dock #joker-slot,
-    #app[data-mode='daily'] .powerup-dock #shield-slot {
+    :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #joker-slot,
+    :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #shield-slot {
       flex: 0 0 76px;
       min-width: 76px;
       max-width: 76px;
     }
-    #app[data-mode='daily'] .powerup-dock #joker-button,
-    #app[data-mode='daily'] .powerup-dock #shield-counter {
+    :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #joker-button,
+    :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #shield-counter {
       position: relative;
       flex: 0 0 72px;
       width: 72px;
@@ -1165,19 +1165,19 @@ export function setupGameHudLayout(): void {
       height: 44px;
       min-height: 44px;
     }
-    #app[data-mode='daily'] .powerup-dock #joker-button .joker-star,
-    #app[data-mode='daily'] .powerup-dock #shield-counter .shield-icon {
+    :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #joker-button .joker-star,
+    :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #shield-counter .shield-icon {
       position: absolute;
       top: 50%;
       right: auto;
       bottom: auto;
-      left: 7px;
-      width: 27px;
-      height: 27px;
+      left: 3px;
+      width: 40px;
+      height: 40px;
       transform: translateY(-50%);
     }
-    #app[data-mode='daily'] .powerup-dock #joker-button .joker-count,
-    #app[data-mode='daily'] .powerup-dock #shield-counter #shield-count {
+    :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #joker-button .joker-count,
+    :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #shield-counter #shield-count {
       position: absolute;
       top: 50%;
       right: 4px;
@@ -1200,28 +1200,28 @@ export function setupGameHudLayout(): void {
       z-index: 1;
     }
     @media (max-width: 599px) {
-      #app[data-mode='daily'] .powerup-dock #joker-slot,
-      #app[data-mode='daily'] .powerup-dock #shield-slot {
+      :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #joker-slot,
+      :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #shield-slot {
         flex-basis: 70px;
         min-width: 70px;
         max-width: 70px;
       }
-      #app[data-mode='daily'] .powerup-dock #joker-button,
-      #app[data-mode='daily'] .powerup-dock #shield-counter {
+      :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #joker-button,
+      :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #shield-counter {
         flex-basis: 66px;
         width: 66px;
         min-width: 66px;
         height: 40px;
         min-height: 40px;
       }
-      #app[data-mode='daily'] .powerup-dock #joker-button .joker-star,
-      #app[data-mode='daily'] .powerup-dock #shield-counter .shield-icon {
-        left: 6px;
-        width: 24px;
-        height: 24px;
+      :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #joker-button .joker-star,
+      :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #shield-counter .shield-icon {
+        left: 3px;
+        width: 36px;
+        height: 36px;
       }
-      #app[data-mode='daily'] .powerup-dock #joker-button .joker-count,
-      #app[data-mode='daily'] .powerup-dock #shield-counter #shield-count {
+      :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #joker-button .joker-count,
+      :is(#app[data-mode='daily'], #app[data-mode='pvp']) .powerup-dock #shield-counter #shield-count {
         right: 3px;
         min-width: 23px;
         height: 23px;
