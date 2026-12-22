@@ -3,7 +3,7 @@ using System.Text;
 
 namespace WordFall.Server;
 
-public sealed record DailyChallengeEntry(string PlayerId, string Name, int Score, string Language, string Date);
+public sealed record DailyChallengeEntry(string PlayerId, string Name, int Score, string Language, string Date, string? AvatarUrl = null);
 public sealed record DailyChallengeSubmission(string PlayerId, string Name, int Score, string Language, string Date);
 
 /// <summary>Deterministic daily seed schedule; contains no persistence or player state.</summary>
