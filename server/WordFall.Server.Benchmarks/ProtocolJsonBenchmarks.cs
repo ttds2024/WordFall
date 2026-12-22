@@ -21,7 +21,7 @@ public class ProtocolJsonBenchmarks
         900,
         4);
 
-    [Benchmark(Baseline = true)]
+    [Benchmark]
     public ClientMessage? DeserializeClientFrame() => Json.Read(ClientWordFrame);
 
     [Benchmark]
