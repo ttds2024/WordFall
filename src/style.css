@@ -2045,7 +2045,7 @@ button:active:not(:disabled) {
   #shop-products .shop-product{grid-template-columns:60px minmax(0,1fr) 68px;grid-template-areas:"visual details controls" "visual meta controls";gap:7px;padding:8px}
   #shop-products .shop-product-visual{gap:4px}
   #shop-products .shop-product-icon{flex-basis:36px;width:36px;height:36px;font-size:21px}
-  #shop-products .shop-owned-count{min-width:20px;height:19px;padding:0 1px;border-width:1px;font-size:10px}
+  #shop-products .shop-owned-count{margin:2px 0 4px;font-size:11px;line-height:1.25}
   #shop-products .shop-product-meta{padding-left:0;border-left:0;gap:3px;flex-direction:row;align-items:center;flex-wrap:wrap}
   #shop-products .shop-product-meta .shop-product-price{font-size:11px;white-space:normal}
   #shop-products .shop-quantity-controls{gap:8px}
@@ -2064,24 +2064,14 @@ button:active:not(:disabled) {
 }
 
 
-/* Owned inventory count sits beside the Joker / Shield icon. */
+/* Spell out the player's actual owned stock in the item details. */
 #shop-products .shop-owned-count {
-  position: static;
-  display: grid;
-  flex: 0 0 auto;
-  box-sizing: border-box;
-  place-items: center;
-  min-width: 24px;
-  height: 22px;
-  margin: 0;
-  padding: 0 2px;
-  border: 1px solid #263b45;
-  border-radius: 999px;
-  background: var(--yellow);
-  color: #17262d;
-  font-size: 11px;
-  line-height: 1;
-  font-weight: 900;
+  display: block;
+  margin: 3px 0 6px;
+  color: #8fe36c;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
