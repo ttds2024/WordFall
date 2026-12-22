@@ -39,7 +39,6 @@ import back1Url from './images/back_1.jpg';
 import back2Url from './images/back_2.jpg';
 import back3Url from './images/back_3.jpg';
 import back4Url from './images/back_4.jpg';
-import back5Url from './images/back_5.jpg';
 
 const TOAST_MS = 1400;
 /** A joker from the player's stock in the word being built; it is not a tile on the field. */
@@ -52,7 +51,6 @@ const BACKGROUND_IMAGE_URLS: Record<BackgroundImage, string> = {
   back_2: back2Url,
   back_3: back3Url,
   back_4: back4Url,
-  back_5: back5Url,
 };
 
 function applyBackgroundImage(backgroundImage: BackgroundImage): void {

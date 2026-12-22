@@ -4,7 +4,7 @@ import type { Language } from './i18n';
 export type Theme = 'halloween' | '8bit';
 
 /** Background artwork randomly selected for every new round. */
-export const BACKGROUND_IMAGES = ['back_1', 'back_2', 'back_3', 'back_4', 'back_5'] as const;
+export const BACKGROUND_IMAGES = ['back_1', 'back_2', 'back_3', 'back_4'] as const;
 export type BackgroundImage = (typeof BACKGROUND_IMAGES)[number];
 
 /** Selects one of the bundled backgrounds; the random source is injectable for tests. */

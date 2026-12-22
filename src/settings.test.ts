@@ -63,17 +63,17 @@ describe('settings', () => {
 });
 
 describe('randomBackgroundImage', () => {
-  it('contains exactly the five requested game backgrounds', () => {
-    expect(BACKGROUND_IMAGES).toEqual(['back_1', 'back_2', 'back_3', 'back_4', 'back_5']);
+  it('contains only the four available game backgrounds', () => {
+    expect(BACKGROUND_IMAGES).toEqual(['back_1', 'back_2', 'back_3', 'back_4']);
   });
 
   it('can select every background from the random range', () => {
-    expect([0, 0.2, 0.4, 0.6, 0.8].map(value => randomBackgroundImage(() => value)))
+    expect([0, 0.25, 0.5, 0.75].map(value => randomBackgroundImage(() => value)))
       .toEqual(BACKGROUND_IMAGES);
   });
 
   it('keeps the selection inside the available range', () => {
     expect(randomBackgroundImage(() => -1)).toBe('back_1');
-    expect(randomBackgroundImage(() => 1)).toBe('back_5');
+    expect(randomBackgroundImage(() => 1)).toBe('back_4');
   });
 });
