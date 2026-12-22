@@ -282,16 +282,20 @@ export function setupShop(options: ShopOptions): void {
       visual.append(icon);
       const details = document.createElement('div');
       details.className = 'shop-product-details';
+      const heading = document.createElement('div');
+      heading.className = 'shop-product-heading';
       const title = document.createElement('h3');
       title.textContent = isJoker ? text('Joker', 'Джокер') : text('Shield', 'Щит');
+      const description = document.createElement('p');
+      description.className = 'shop-product-description';
+      description.textContent = isJoker
+        ? text('Use a wildcard to complete a word.', 'Заменяет недостающую букву при составлении слова.')
+        : text('Protects your selected letters from a bomb blast.', 'Защищает выбранные буквы от взрыва тыквы.');
+      heading.append(title, description);
       const owned = document.createElement('p');
       owned.className = 'shop-owned-count';
       owned.dataset.quantity = String(item.ownedQuantity);
       owned.textContent = ownedQuantityLabel(item.itemKey, item.ownedQuantity);
-      const description = document.createElement('p');
-      description.textContent = isJoker
-        ? text('Use a wildcard to complete a word.', 'Заменяет недостающую букву при составлении слова.')
-        : text('Protects your selected letters from a bomb blast.', 'Защищает выбранные буквы от взрыва тыквы.');
       const price = document.createElement('b');
       price.className = 'shop-product-price';
       price.textContent = `${text('Cost', 'Стоимость')}: ${item.priceGems} ${text('Gem', 'Gem')}`;
@@ -315,7 +319,7 @@ export function setupShop(options: ShopOptions): void {
       increase.disabled = busy || !item.canAfford;
       increase.addEventListener('click', () => void purchase(item.itemKey));
       controls.append(decrease, increase);
-      details.append(title, owned, description);
+      details.append(heading, owned);
       card.append(visual, details, meta, controls);
       products.append(card);
     }
