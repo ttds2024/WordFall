@@ -95,14 +95,18 @@ export function setupShop(options: ShopOptions): void {
       const noun = itemKey === 'joker'
         ? (quantity === 1 ? 'Joker' : 'Jokers')
         : (quantity === 1 ? 'Shield' : 'Shields');
-      return `You have ${quantity.toLocaleString('en') } ${noun}`;
+      return `You have ${quantity.toLocaleString('en')} ${noun}`;
     }
 
     const plural = new Intl.PluralRules('ru').select(quantity);
     const nouns = itemKey === 'joker'
       ? { one: 'джокер', few: 'джокера', many: 'джокеров', other: 'джокеров' }
       : { one: 'щит', few: 'щита', many: 'щитов', other: 'щитов' };
-    return `У вас ${quantity.toLocaleString('ru')} ${nouns[plural]}`;
+    const noun = plural === 'one' ? nouns.one
+      : plural === 'few' ? nouns.few
+        : plural === 'many' ? nouns.many
+          : nouns.other;
+    return `У вас ${quantity.toLocaleString('ru')} ${noun}`;
   }
   let busy = false;
   let rewardGems = 25;
