@@ -123,7 +123,11 @@ export function setupShop(options: ShopOptions): void {
       card.className = 'shop-product shop-gem-product';
       const icon = document.createElement('div');
       icon.className = 'shop-product-icon';
-      icon.textContent = '◆';
+      const gemImage = document.createElement('img');
+      gemImage.src = './src/images/gems.png';
+      gemImage.alt = '';
+      gemImage.setAttribute('aria-hidden', 'true');
+      icon.append(gemImage);
       const details = document.createElement('div');
       details.className = 'shop-product-details';
       const title = document.createElement('h3');
