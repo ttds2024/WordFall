@@ -26,7 +26,8 @@ public sealed class PlayerAuthService(
     private static readonly TimeSpan RefreshLifetime = TimeSpan.FromDays(30);
 
     public async Task<PlayerAuthResult> AuthenticateExternalAsync(
-        string provider, string subject, string? displayName, CancellationToken cancellationToken)
+        string provider, string subject, string? displayName, CancellationToken cancellationToken,
+        string? avatarUrl = null)
     {
         if (provider is not (PlayerProviders.Vk or PlayerProviders.Yandex))
             throw new ArgumentOutOfRangeException(nameof(provider), "External authentication supports VK and Yandex only.");
@@ -40,7 +41,7 @@ public sealed class PlayerAuthService(
             try
             {
                 return await AuthenticateExternalAttemptAsync(
-                    provider, subjectHash, displayName, cancellationToken);
+                    provider, subjectHash, displayName, avatarUrl, cancellationToken);
             }
             catch (DbUpdateException exception) when (
                 attempt < maxAttempts && IsExternalIdentityConflict(exception))
@@ -55,7 +56,8 @@ public sealed class PlayerAuthService(
     }
 
     private async Task<PlayerAuthResult> AuthenticateExternalAttemptAsync(
-        string provider, string subjectHash, string? displayName, CancellationToken cancellationToken)
+        string provider, string subjectHash, string? displayName, string? avatarUrl,
+        CancellationToken cancellationToken)
     {
         await using var db = databases.Create(provider);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -64,6 +66,7 @@ public sealed class PlayerAuthService(
             .SingleOrDefaultAsync(x => x.ProviderSubjectHash == subjectHash, cancellationToken);
 
         var now = DateTimeOffset.UtcNow;
+        var safeAvatarUrl = CleanAvatarUrl(provider, avatarUrl);
         PlayerEntity player;
         if (identity is null)
         {
@@ -71,6 +74,7 @@ public sealed class PlayerAuthService(
             {
                 PlayerId = Guid.NewGuid().ToString("N"),
                 DisplayName = CleanDisplayName(displayName),
+                AvatarUrl = safeAvatarUrl,
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
             };
@@ -92,6 +96,7 @@ public sealed class PlayerAuthService(
                 .FromSqlInterpolated($"SELECT * FROM players WHERE player_id = {identity.PlayerId} FOR UPDATE")
                 .SingleAsync(cancellationToken);
             player.DisplayName = CleanDisplayName(displayName, player.DisplayName);
+            if (safeAvatarUrl is not null) player.AvatarUrl = safeAvatarUrl;
             player.UpdatedAtUtc = now;
         }
 
@@ -133,6 +138,27 @@ public sealed class PlayerAuthService(
         // A single SaveChangesAsync is already atomic for relational providers.
         // Avoid opening an explicit transaction around this one save on every Guest login.
         return await CreateSessionAsync(db, provider, player, cancellationToken);
+    }
+
+    /// <summary>Updates only the authenticated player's provider-hosted profile picture.</summary>
+    public async Task<bool> UpdateAvatarAsync(
+        string provider, string playerId, string? avatarUrl,
+        CancellationToken cancellationToken = default)
+    {
+        var safeAvatarUrl = CleanAvatarUrl(provider, avatarUrl);
+        if (safeAvatarUrl is null || string.IsNullOrWhiteSpace(playerId) || playerId.Length > 32)
+            return false;
+
+        await using var db = databases.Create(provider);
+        var player = await db.Players.SingleOrDefaultAsync(
+            x => x.PlayerId == playerId, cancellationToken);
+        if (player is null) return false;
+        if (string.Equals(player.AvatarUrl, safeAvatarUrl, StringComparison.Ordinal)) return true;
+
+        player.AvatarUrl = safeAvatarUrl;
+        player.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     public async Task<PlayerAuthResult?> RefreshAsync(
@@ -277,6 +303,25 @@ public sealed class PlayerAuthService(
         return new PlayerAuthResult(
             provider, player.PlayerId, player.DisplayName, access.AccessToken,
             access.ExpiresAtUtc, refresh);
+    }
+
+    private static string? CleanAvatarUrl(string provider, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length > 2048 ||
+            !Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort ||
+            !string.IsNullOrEmpty(uri.UserInfo))
+            return null;
+
+        var host = uri.IdnHost.ToLowerInvariant();
+        var trustedHost = provider switch
+        {
+            PlayerProviders.Vk => host == "vk.com" || host.EndsWith(".vk.com", StringComparison.Ordinal) ||
+                host == "userapi.com" || host.EndsWith(".userapi.com", StringComparison.Ordinal),
+            PlayerProviders.Yandex => host == "avatars.yandex.net",
+            _ => false
+        };
+        return trustedHost ? uri.AbsoluteUri : null;
     }
 
     private static string Hash(string value) =>
