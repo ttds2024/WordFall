@@ -1,7 +1,6 @@
 import clickedUrl from './audio/clicked.mp3';
 import successUrl from './audio/success.mp3';
 import purchaseUrl from './audio/purchase.mp3';
-import epicMusicUrl from './audio/epic.mp3';
 import backMusicUrl from './audio/back.mp3';
 
 export type SoundName = 'clicked' | 'success' | 'purchase';
@@ -24,22 +23,14 @@ export class Sounds {
   private context: AudioContext | null = null;
   private readonly buffers = new Map<SoundName, Promise<AudioBuffer | null>>();
   private pauses = 0;
-  private readonly musicTracks = [new Audio(epicMusicUrl), new Audio(backMusicUrl)];
-  private currentMusicTrack = 0;
+  private readonly musicTrack = new Audio(backMusicUrl);
 
   constructor() {
     // Prepare effects before the player needs them. The context remains suspended until a gesture.
     this.audio();
 
-    for (const track of this.musicTracks) {
-      track.loop = false;
-      track.preload = 'auto';
-      track.addEventListener('ended', () => {
-        if (track !== this.musicTracks[this.currentMusicTrack] || !this.enabled) return;
-        this.currentMusicTrack = (this.currentMusicTrack + 1) % this.musicTracks.length;
-        this.startMusic();
-      });
-    }
+    this.musicTrack.loop = true;
+    this.musicTrack.preload = 'auto';
 
     if (typeof document !== 'undefined') {
       for (const type of ['pointerdown', 'touchend', 'click', 'keydown']) {
@@ -49,23 +40,19 @@ export class Sounds {
     }
   }
 
-  /** Starts the current background track; the next track starts automatically when it ends. */
+  /** Starts the background music track. */
   startMusic(): void {
     if (!this.enabled) return;
-    const track = this.musicTracks[this.currentMusicTrack];
-    if (!track || !track.paused) return;
-    void track.play().catch(() => {
+    if (!this.musicTrack.paused) return;
+    void this.musicTrack.play().catch(() => {
       // Autoplay restrictions are handled by retrying on the next user interaction.
     });
   }
 
-  /** Stops background music immediately and resets both tracks for the next round. */
+  /** Stops background music immediately and resets it for the next round. */
   stopMusic(): void {
-    for (const track of this.musicTracks) {
-      track.pause();
-      track.currentTime = 0;
-    }
-    this.currentMusicTrack = 0;
+    this.musicTrack.pause();
+    this.musicTrack.currentTime = 0;
   }
 
   /** Play a decoded effect immediately. A sound that misses its timing window is dropped. */
