@@ -13,7 +13,6 @@ public class MatchStateClaimWordBenchmarks
     private string _word = "";
     private string _mismatchedWord = "";
     private double _elapsedMs;
-    private MatchState _state = null!;
 
     [GlobalSetup]
     public void Setup()
@@ -33,12 +32,17 @@ public class MatchStateClaimWordBenchmarks
         _elapsedMs = (letters[^1].Index + 1) * (double)MatchState.SpawnIntervalMs;
     }
 
-    [InvocationSetup]
-    public void ResetMatchState() => _state = new MatchState(Seed, "en", _words);
+    [Benchmark(Baseline = true)]
+    public WordResult CreateStateAndClaimValidWord()
+    {
+        var state = new MatchState(Seed, "en", _words);
+        return state.ClaimWord(0, _tiles, _word, _elapsedMs);
+    }
 
     [Benchmark]
-    public WordResult ClaimValidWord() => _state.ClaimWord(0, _tiles, _word, _elapsedMs);
-
-    [Benchmark]
-    public WordResult RejectMismatchedWord() => _state.ClaimWord(0, _tiles, _mismatchedWord, _elapsedMs);
+    public WordResult CreateStateAndRejectMismatchedWord()
+    {
+        var state = new MatchState(Seed, "en", _words);
+        return state.ClaimWord(0, _tiles, _mismatchedWord, _elapsedMs);
+    }
 }
