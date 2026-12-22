@@ -28,7 +28,6 @@ public class WordListLookupBenchmarks
     private WordList _words = null!;
     private string _existingWord = "";
     private string _missingWord = "";
-    private string _mixedCaseWord = "";
 
     [Params("en", "ru")]
     public string Language { get; set; } = "en";
@@ -47,7 +46,6 @@ public class WordListLookupBenchmarks
                            word == word.ToLowerInvariant() &&
                            _words.Contains(word));
 
-        _mixedCaseWord = $"  {_existingWord.ToUpperInvariant()}  ";
         var repeatedLetter = Language == "ru" ? 'я' : 'z';
         _missingWord = new string(repeatedLetter, 64);
         while (_words.Contains(_missingWord))
@@ -59,6 +57,31 @@ public class WordListLookupBenchmarks
 
     [Benchmark]
     public bool ContainsMissingWord() => _words.Contains(_missingWord);
+}
+
+[MemoryDiagnoser]
+public class WordListNormalizationBenchmarks
+{
+    private string _mixedCaseWord = "";
+
+    [Params("en", "ru")]
+    public string Language { get; set; } = "en";
+
+    [GlobalSetup]
+    public void Setup()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Data", $"words_{Language}.txt");
+        var text = File.ReadAllText(path);
+        var words = WordList.Parse(text, Language);
+        var existingWord = text
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Trim())
+            .First(word => word.Length >= WordList.MinWordLength &&
+                           word == word.ToLowerInvariant() &&
+                           words.Contains(word));
+
+        _mixedCaseWord = $"  {existingWord.ToUpperInvariant()}  ";
+    }
 
     [Benchmark]
     public string NormalizeWord() => WordList.Normalize(_mixedCaseWord);
