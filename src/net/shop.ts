@@ -1,4 +1,5 @@
 import bridge from '@vkontakte/vk-bridge';
+import gemsIconUrl from '../images/gems.png';
 import { serverUrl } from './match';
 import { clearPendingShopPurchaseKey, endShopPurchase, getPendingShopPurchaseKey, tryBeginShopPurchase } from './shop-idempotency';
 
@@ -124,7 +125,7 @@ export function setupShop(options: ShopOptions): void {
       const icon = document.createElement('div');
       icon.className = 'shop-product-icon';
       const gemImage = document.createElement('img');
-      gemImage.src = './src/images/gems.png';
+      gemImage.src = gemsIconUrl;
       gemImage.alt = '';
       gemImage.setAttribute('aria-hidden', 'true');
       icon.append(gemImage);
