@@ -3,6 +3,7 @@ import type { Language } from '../i18n';
 
 export interface LeaderboardEntry {
   name: string;
+  avatarUrl?: string | null;
   rating: number;
   wins: number;
   losses: number;
