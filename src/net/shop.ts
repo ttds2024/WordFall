@@ -319,7 +319,7 @@ export function setupShop(options: ShopOptions): void {
       increase.disabled = busy || !item.canAfford;
       increase.addEventListener('click', () => void purchase(item.itemKey));
       controls.append(decrease, increase);
-      details.append(title, owned, description);
+      details.append(heading, owned);
       card.append(visual, details, meta, controls);
       products.append(card);
     }
