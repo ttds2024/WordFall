@@ -50,8 +50,14 @@ async function createProviderSession(provider: Profile['provider'], accessToken:
   return postSession(endpoint(provider === 'vk' ? '/auth/v2/vk' : '/auth/v2/yandex'), { accessToken });
 }
 
-async function createLaunchSession(launchParams: string, name?: string): Promise<AccountSession> {
-  return postSession(endpoint('/auth/v2/vk/launch'), { launchParams, name: name ?? 'VK Player' });
+async function createLaunchSession(
+  launchParams: string,
+  name?: string,
+  avatarUrl?: string,
+): Promise<AccountSession> {
+  const body: Record<string, string> = { launchParams, name: name ?? 'VK Player' };
+  if (avatarUrl) body.avatarUrl = avatarUrl;
+  return postSession(endpoint('/auth/v2/vk/launch'), body);
 }
 
 async function createGuestSession(name: string): Promise<AccountSession> {
@@ -73,6 +79,7 @@ function accessTokenIsFresh(session: AccountSession): boolean {
 export function setupAuth(
   language: () => Language,
   vkPlayerName: () => string | undefined = () => undefined,
+  vkPlayerAvatar: () => string | undefined = () => undefined,
 ): {
   name(): string | undefined;
   playerId(): string | undefined;
@@ -87,6 +94,28 @@ export function setupAuth(
   };
   let profile: Profile | undefined = loadProfile(storage);
   let session: AccountSession | undefined = loadSession(storage);
+  let syncedAvatarKey = '';
+
+  async function syncProfileAvatar(): Promise<void> {
+    const avatarUrl = profile?.avatar;
+    if (!avatarUrl || !session?.accessToken) return;
+    const syncKey = `${session.playerId}:${avatarUrl}`;
+    if (syncKey === syncedAvatarKey) return;
+    try {
+      const response = await fetch(endpoint('/profile/v2/avatar'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.accessToken}`,
+        },
+        body: JSON.stringify({ avatarUrl }),
+        referrerPolicy: 'no-referrer',
+      });
+      if (response.ok) syncedAvatarKey = syncKey;
+    } catch {
+      // The leaderboard simply omits the photo until the profile image can be synced.
+    }
+  }
 
   async function ensureIdentitySession(): Promise<void> {
     if (!serverUrl()) return;
@@ -152,10 +181,14 @@ export function setupAuth(
 
   const launchParams = new URLSearchParams(location.search);
   const launchPromise = serverUrl() && launchParams.has('vk_user_id') && launchParams.has('sign')
-    ? createLaunchSession(location.search, vkPlayerName())
+    ? createLaunchSession(location.search, vkPlayerName(), vkPlayerAvatar())
         .then((accountSession) => {
           session = accountSession;
-          profile = { provider: 'vk', name: accountSession.name };
+          profile = {
+            provider: 'vk',
+            name: vkPlayerName() ?? accountSession.name,
+            avatar: vkPlayerAvatar(),
+          };
           saveSession(storage, session);
           saveProfile(storage, profile);
           history.replaceState(history.state, '', cleanUrl(new URL(location.href)));
@@ -165,6 +198,7 @@ export function setupAuth(
 
   const readyPromise = Promise.all([launchPromise, finishRedirect()])
     .then(() => ensureIdentitySession())
+    .then(() => syncProfileAvatar())
     .catch(() => {});
 
   return {
@@ -173,6 +207,6 @@ export function setupAuth(
     sessionToken: () => session?.accessToken,
     accessToken: () => session?.accessToken,
     provider: () => session?.provider,
-    ready: async () => { await readyPromise; await ensureIdentitySession(); },
+    ready: async () => { await readyPromise; await ensureIdentitySession(); await syncProfileAvatar(); },
   };
 }
