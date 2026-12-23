@@ -2322,12 +2322,9 @@ button:active:not(:disabled) {
   .vs-player-rating { font-size: 8px; }
 }
 
-/* Mobile shop layout: keep the Gems artwork inside its tile and let the dialog scroll. */
+/* Mobile shop layout: keep the Gems artwork inside its tile without vertical scrolling. */
 .shop-dialog {
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  overflow: hidden;
   max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
 }
 
