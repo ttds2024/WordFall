@@ -176,6 +176,14 @@ export function setupShop(options: ShopOptions): void {
     const labelElement = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-label');
     if (labelElement) {
       labelElement.textContent = label;
+      const hintElement = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-reward');
+      if (hintElement) hintElement.textContent = `(+${rewardGems} Gems)`;
+      else {
+        const hint = document.createElement('span');
+        hint.className = 'shop-rewarded-ad-reward';
+        hint.textContent = `(+${rewardGems} Gems)`;
+        rewardedAdButton.append(hint);
+      }
       return;
     }
     const icon = document.createElement('span');
@@ -185,7 +193,10 @@ export function setupShop(options: ShopOptions): void {
     const textElement = document.createElement('span');
     textElement.className = 'shop-rewarded-ad-label';
     textElement.textContent = label;
-    rewardedAdButton.replaceChildren(icon, textElement);
+    const hintElement = document.createElement('span');
+    hintElement.className = 'shop-rewarded-ad-reward';
+    hintElement.textContent = `(+${rewardGems} Gems)`;
+    rewardedAdButton.replaceChildren(icon, textElement, hintElement);
   }
 
   async function loadDailyRewardStatus(token: string): Promise<void> {
