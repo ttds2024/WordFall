@@ -1,7 +1,6 @@
 import clickedUrl from './audio/clicked.mp3';
 import successUrl from './audio/success.mp3';
 import purchaseUrl from './audio/purchase.mp3';
-import backMusicUrl from './audio/back.mp3';
 
 export type SoundName = 'clicked' | 'success' | 'purchase';
 
@@ -23,14 +22,10 @@ export class Sounds {
   private context: AudioContext | null = null;
   private readonly buffers = new Map<SoundName, Promise<AudioBuffer | null>>();
   private pauses = 0;
-  private readonly musicTrack = new Audio(backMusicUrl);
 
   constructor() {
     // Prepare effects before the player needs them. The context remains suspended until a gesture.
     this.audio();
-
-    this.musicTrack.loop = true;
-    this.musicTrack.preload = 'auto';
 
     if (typeof document !== 'undefined') {
       for (const type of ['pointerdown', 'touchend', 'click', 'keydown']) {
@@ -40,20 +35,11 @@ export class Sounds {
     }
   }
 
-  /** Starts the background music track. */
-  startMusic(): void {
-    if (!this.enabled) return;
-    if (!this.musicTrack.paused) return;
-    void this.musicTrack.play().catch(() => {
-      // Autoplay restrictions are handled by retrying on the next user interaction.
-    });
-  }
+  /** Background music is intentionally disabled; retained for existing callers. */
+  startMusic(): void {}
 
-  /** Stops background music immediately and resets it for the next round. */
-  stopMusic(): void {
-    this.musicTrack.pause();
-    this.musicTrack.currentTime = 0;
-  }
+  /** Background music is intentionally disabled; retained for existing callers. */
+  stopMusic(): void {}
 
   /** Play a decoded effect immediately. A sound that misses its timing window is dropped. */
   play(name: SoundName): void {
