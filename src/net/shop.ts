@@ -173,30 +173,20 @@ export function setupShop(options: ShopOptions): void {
   }
 
   function setRewardedAdButtonLabel(label: string): void {
-    const labelElement = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-label');
-    if (labelElement) {
-      labelElement.textContent = label;
-      const hintElement = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-reward');
-      if (hintElement) hintElement.textContent = `(+${rewardGems} Gems)`;
-      else {
-        const hint = document.createElement('span');
-        hint.className = 'shop-rewarded-ad-reward';
-        hint.textContent = `(+${rewardGems} Gems)`;
-        rewardedAdButton.append(hint);
-      }
-      return;
-    }
-    const icon = document.createElement('span');
+    const icon = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-icon') ?? document.createElement('span');
     icon.className = 'shop-rewarded-ad-icon';
     icon.setAttribute('aria-hidden', 'true');
     icon.textContent = '⚡';
-    const textElement = document.createElement('span');
-    textElement.className = 'shop-rewarded-ad-label';
-    textElement.textContent = label;
-    const hintElement = document.createElement('span');
+    const labelElement = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-label') ?? document.createElement('span');
+    labelElement.className = 'shop-rewarded-ad-label';
+    labelElement.textContent = label;
+    const hintElement = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-reward') ?? document.createElement('span');
     hintElement.className = 'shop-rewarded-ad-reward';
-    hintElement.textContent = `(+${rewardGems} Gems)`;
-    rewardedAdButton.replaceChildren(icon, textElement, hintElement);
+    hintElement.textContent = ru()
+      ? `(+${rewardGems} Gems за просмотр рекламы)`
+      : `(+${rewardGems} Gems for watching an ad)`;
+    // Keep the reward explanation first, followed by the action label.
+    rewardedAdButton.replaceChildren(icon, hintElement, labelElement);
   }
 
   async function loadDailyRewardStatus(token: string): Promise<void> {
