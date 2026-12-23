@@ -204,7 +204,7 @@ export function setupShop(options: ShopOptions): void {
     rewardGems = data.rewardGems;
     rewardedAdButton.disabled = busy || !data.eligible;
     setRewardedAdButtonLabel(data.eligible
-      ? ''
+      ? 'Gems recharging'
       : text('Daily limit reached', 'Дневной лимит исчерпан'));
     rewardedAdStatus.textContent = text(
       `${data.remainingToday} of ${data.dailyLimit} ad views remaining today.`,
