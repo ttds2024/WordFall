@@ -89,8 +89,21 @@ export function setupShop(options: ShopOptions): void {
   const rewardedAdButton = options.dialog.querySelector<HTMLButtonElement>('#shop-rewarded-ad')!;
   const rewardedAdStatus = options.dialog.querySelector<HTMLElement>('#shop-rewarded-ad-status')!;
   const close = options.dialog.querySelector<HTMLButtonElement>('#shop-close')!;
+  const title = options.dialog.querySelector<HTMLElement>('#shop-title')!;
+  const walletLabel = options.dialog.querySelector<HTMLElement>('.shop-wallet-summary small')!;
+  const itemsTitle = options.dialog.querySelector<HTMLElement>('#shop-items-title')!;
+  const gemsTitle = options.dialog.querySelector<HTMLElement>('#shop-gems-title')!;
   const ru = () => options.language() === 'ru';
   const text = (en: string, russian: string) => ru() ? russian : en;
+
+  function updateStaticLabels(): void {
+    options.button.querySelector('span')!.textContent = text('Inventory', 'Инвентарь');
+    title.textContent = text('Inventory', 'Инвентарь');
+    close.setAttribute('aria-label', text('Close inventory', 'Закрыть инвентарь'));
+    walletLabel.textContent = text('Your balance:', 'Ваш баланс:');
+    itemsTitle.textContent = text('Items', 'Предметы');
+    gemsTitle.textContent = text('Get more Gems', 'Пополнить Gems');
+  }
   function ownedQuantityLabel(itemKey: 'joker' | 'shield', quantity: number): string {
     if (!ru()) {
       const noun = itemKey === 'joker'
@@ -446,7 +459,9 @@ export function setupShop(options: ShopOptions): void {
   }
 
   options.button.hidden = document.documentElement.dataset.runtimePlatform !== 'vk_games';
+  updateStaticLabels();
   options.button.addEventListener('click', () => {
+    updateStaticLabels();
     setStatus(text('Loading shop…', 'Загружаем магазин…'));
     options.dialog.showModal();
     void load().catch((error: unknown) => {
