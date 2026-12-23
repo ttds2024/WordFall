@@ -2321,3 +2321,94 @@ button:active:not(:disabled) {
 @media (max-width: 380px) {
   .vs-player-rating { font-size: 8px; }
 }
+
+/* Mobile shop layout: keep the Gems artwork inside its tile and let the dialog scroll. */
+.shop-dialog {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+}
+
+#shop-gem-products .shop-product-icon {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+#shop-gem-products .shop-product-icon img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+@media (max-width: 480px) {
+  .shop-dialog {
+    width: calc(100vw - 20px);
+    max-width: 460px;
+    padding: 14px 12px;
+  }
+
+  .shop-gem-topup-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  #shop-gem-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #shop-gem-products .shop-gem-product {
+    min-width: 0;
+    padding: 10px 8px;
+  }
+
+  #shop-gem-products .shop-product-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  #shop-gem-products .shop-product-icon img {
+    width: 30px;
+    height: 30px;
+  }
+
+  #shop-gem-products .shop-product-details h3 {
+    font-size: 13px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+
+  #shop-gem-products .shop-product-price {
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: normal;
+  }
+
+  #shop-gem-products .shop-buy {
+    min-height: 40px;
+    padding: 8px 6px;
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .shop-rewarded-ad-wrap {
+    width: 100%;
+  }
+
+  .shop-rewarded-ad {
+    min-height: 42px;
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+
+  .shop-rewarded-ad-status {
+    font-size: 10px;
+  }
+}
