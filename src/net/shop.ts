@@ -180,13 +180,8 @@ export function setupShop(options: ShopOptions): void {
     const labelElement = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-label') ?? document.createElement('span');
     labelElement.className = 'shop-rewarded-ad-label';
     labelElement.textContent = label;
-    const hintElement = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-reward') ?? document.createElement('span');
-    hintElement.className = 'shop-rewarded-ad-reward';
-    hintElement.textContent = ru()
-      ? `(+${rewardGems} Gems за просмотр рекламы)`
-      : `(+${rewardGems} Gems for watching an ad)`;
-    // Keep the reward explanation first, followed by the action label.
-    rewardedAdButton.replaceChildren(icon, hintElement, labelElement);
+    // Keep the button focused on the action; show the reward below it.
+    rewardedAdButton.replaceChildren(icon, labelElement);
   }
 
   async function loadDailyRewardStatus(token: string): Promise<void> {
@@ -197,8 +192,8 @@ export function setupShop(options: ShopOptions): void {
       ? 'Gems recharging'
       : text('Daily limit reached', 'Дневной лимит исчерпан'));
     rewardedAdStatus.textContent = text(
-      `${data.remainingToday} of ${data.dailyLimit} ad views remaining today.`,
-      `Осталось просмотров сегодня: ${data.remainingToday} из ${data.dailyLimit}.`,
+      `+${rewardGems} Gems for watching an ad`,
+      `+${rewardGems} Gems за просмотр рекламы`,
     );
   }
 
