@@ -2409,3 +2409,20 @@ button:active:not(:disabled) {
     font-size: 10px;
   }
 }
+
+/* Rewarded-ad action: lightning marks Gems recharging; keep the label concise. */
+.shop-rewarded-ad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.shop-rewarded-ad-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-size: 22px;
+  line-height: 1;
+}
+.shop-rewarded-ad-label { min-width: 0; }
