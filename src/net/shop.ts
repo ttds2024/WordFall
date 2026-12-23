@@ -172,13 +172,40 @@ export function setupShop(options: ShopOptions): void {
     renderGemProducts(items.filter((item) => item.itemKey === 'gems_100' || item.itemKey === 'gems_500'));
   }
 
+  function setRewardedAdButtonLabel(label: string): void {
+    const labelElement = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-label');
+    if (labelElement) {
+      labelElement.textContent = label;
+      const hintElement = rewardedAdButton.querySelector<HTMLElement>('.shop-rewarded-ad-reward');
+      if (hintElement) hintElement.textContent = `(+${rewardGems} Gems)`;
+      else {
+        const hint = document.createElement('span');
+        hint.className = 'shop-rewarded-ad-reward';
+        hint.textContent = `(+${rewardGems} Gems)`;
+        rewardedAdButton.append(hint);
+      }
+      return;
+    }
+    const icon = document.createElement('span');
+    icon.className = 'shop-rewarded-ad-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '⚡';
+    const textElement = document.createElement('span');
+    textElement.className = 'shop-rewarded-ad-label';
+    textElement.textContent = label;
+    const hintElement = document.createElement('span');
+    hintElement.className = 'shop-rewarded-ad-reward';
+    hintElement.textContent = `(+${rewardGems} Gems)`;
+    rewardedAdButton.replaceChildren(icon, textElement, hintElement);
+  }
+
   async function loadDailyRewardStatus(token: string): Promise<void> {
     const data = await request<DailyRewardStatus>('/economy/v3/rewarded-ad/status', token);
     rewardGems = data.rewardGems;
     rewardedAdButton.disabled = busy || !data.eligible;
-    rewardedAdButton.textContent = data.eligible
-      ? text(`Watch ad · +${data.rewardGems} Gems`, `Посмотреть рекламу · +${data.rewardGems} Gems`)
-      : text('Daily limit reached', 'Дневной лимит исчерпан');
+    setRewardedAdButtonLabel(data.eligible
+      ? 'Gems recharging'
+      : text('Daily limit reached', 'Дневной лимит исчерпан'));
     rewardedAdStatus.textContent = text(
       `${data.remainingToday} of ${data.dailyLimit} ad views remaining today.`,
       `Осталось просмотров сегодня: ${data.remainingToday} из ${data.dailyLimit}.`,
@@ -189,7 +216,7 @@ export function setupShop(options: ShopOptions): void {
     if (busy || rewardedAdButton.disabled) return;
     busy = true;
     rewardedAdButton.disabled = true;
-    rewardedAdButton.textContent = text('Loading ad…', 'Загружаем рекламу…');
+    setRewardedAdButtonLabel(text('Loading ad…', 'Загружаем рекламу…'));
     setStatus(text(`Watch the video to receive ${rewardGems} Gems.`, `Досмотрите видео, чтобы получить ${rewardGems} Gems.`));
     try {
       await options.ready();
