@@ -2433,3 +2433,26 @@ button:active:not(:disabled) {
   white-space: nowrap;
   opacity: 0.9;
 }
+
+
+/* Keep every rewarded-ad button child inside the button on narrow screens. */
+.shop-rewarded-ad {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.shop-rewarded-ad-icon {
+  position: static;
+  inset: auto;
+  transform: none;
+  flex: 0 0 auto;
+}
+.shop-rewarded-ad-label,
+.shop-rewarded-ad-reward {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
