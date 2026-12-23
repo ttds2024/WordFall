@@ -2426,3 +2426,10 @@ button:active:not(:disabled) {
   line-height: 1;
 }
 .shop-rewarded-ad-label { min-width: 0; }
+
+.shop-rewarded-ad-reward {
+  font-size: 0.85em;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0.9;
+}
