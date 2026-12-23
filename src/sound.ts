@@ -1,6 +1,7 @@
 import clickedUrl from './audio/clicked.mp3';
 import successUrl from './audio/success.mp3';
 import purchaseUrl from './audio/purchase.mp3';
+import backgroundMusicUrl from './audio/background-music.mp3';
 
 export type SoundName = 'clicked' | 'success' | 'purchase';
 
@@ -13,17 +14,23 @@ const URLS: Record<SoundName, string> = {
 const LATE_MS = 400;
 
 /**
- * Sound effects use one Web Audio context. All short effects are fetched and decoded up front,
- * so normal gameplay sounds start immediately instead of waiting for the first decode.
+ * Sound effects use one Web Audio context. Background music uses a looping media element
+ * so it can continue independently while the game is active.
  */
 export class Sounds {
   /** Off means silent; set from Settings. */
   enabled = true;
   private context: AudioContext | null = null;
   private readonly buffers = new Map<SoundName, Promise<AudioBuffer | null>>();
+  private readonly musicTrack = new Audio(backgroundMusicUrl);
+  private musicRequested = false;
   private pauses = 0;
 
   constructor() {
+    this.musicTrack.loop = true;
+    this.musicTrack.preload = 'auto';
+    this.musicTrack.volume = 0.35;
+
     // Prepare effects before the player needs them. The context remains suspended until a gesture.
     this.audio();
 
@@ -35,11 +42,18 @@ export class Sounds {
     }
   }
 
-  /** Background music is intentionally disabled; retained for existing callers. */
-  startMusic(): void {}
+  /** Starts looping background music when the active mode and sound setting allow it. */
+  startMusic(): void {
+    this.musicRequested = true;
+    this.wakeMusic();
+  }
 
-  /** Background music is intentionally disabled; retained for existing callers. */
-  stopMusic(): void {}
+  /** Stops background music immediately and resets it for the next round. */
+  stopMusic(): void {
+    this.musicRequested = false;
+    this.musicTrack.pause();
+    this.musicTrack.currentTime = 0;
+  }
 
   /** Play a decoded effect immediately. A sound that misses its timing window is dropped. */
   play(name: SoundName): void {
@@ -60,12 +74,13 @@ export class Sounds {
   }
 
   /**
-   * Temporarily suspends effects, for example while a rewarded ad plays its own audio.
-   * The returned function resumes effects and is safe to call more than once.
+   * Temporarily suspends audio, for example while a rewarded ad plays its own audio.
+   * The returned function resumes audio and is safe to call more than once.
    */
   pauseSound(): () => void {
     this.pauses++;
     this.context?.suspend().catch(() => {});
+    this.musicTrack.pause();
     let resumed = false;
     return () => {
       if (resumed) return;
@@ -123,11 +138,28 @@ export class Sounds {
     ) {
       void this.context.resume().catch(() => {});
     }
+    this.wakeMusic();
   };
+
+  private wakeMusic(): void {
+    if (
+      !this.musicRequested ||
+      !this.enabled ||
+      this.pauses > 0 ||
+      (typeof document !== 'undefined' && document.visibilityState === 'hidden') ||
+      !this.musicTrack.paused
+    ) {
+      return;
+    }
+    void this.musicTrack.play().catch(() => {
+      // Browser autoplay restrictions are handled by retrying on the next user interaction.
+    });
+  }
 
   private onVisibilityChange = (): void => {
     if (document.visibilityState === 'hidden') {
       void this.context?.suspend().catch(() => {});
+      this.musicTrack.pause();
     } else {
       this.wake();
     }
