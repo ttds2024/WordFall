@@ -916,15 +916,22 @@ export function startApp(
     },
   });
 
-  // One delegated handler covers every UI button. Capture runs before a button's
-  // action, so the sound toggle itself still clicks when switching sound off.
-  document.addEventListener('click', (event) => {
-    if (!settings.sound) return;
-    const target = event.target;
-    if (!(target instanceof Element)) return;
+  // Play on pointerdown rather than click: click fires only after pointer release,
+  // which makes the sound feel late. Capture keeps this ahead of the button action.
+  const playButtonClickSound = (target: EventTarget | null): void => {
+    if (!settings.sound || !(target instanceof Element)) return;
     const button = target.closest('button');
     if (!button || button.disabled) return;
     sounds.play('clicked');
+  };
+  document.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    playButtonClickSound(event.target);
+  }, true);
+  // Preserve click sounds for keyboard users; ignore held-key repeats.
+  document.addEventListener('keydown', (event) => {
+    if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
+    playButtonClickSound(event.target);
   }, true);
 
   ui.menuSettings.addEventListener('click', settingsDialog.open);
